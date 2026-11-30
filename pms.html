@@ -2584,130 +2584,1373 @@ html.dark .instruction-modal-footer {
         }
     </style>
     <link rel="stylesheet" href="tailwind.css">
+    <style id="modern-ui-system">
+        /* ==========================================================================
+           PRISM CLINIOSPHERE — MODERN CLINICAL DESIGN SYSTEM (DESKTOP / TAB / PHONE)
+           ========================================================================== */
+        :root {
+            --cs-bg: #f5f7fb;
+            --cs-bg-accent-1: rgba(79, 70, 229, 0.06);
+            --cs-bg-accent-2: rgba(16, 185, 129, 0.05);
+            --cs-surface: rgba(255, 255, 255, 0.94);
+            --cs-surface-solid: #ffffff;
+            --cs-surface-muted: #f8fafc;
+            --cs-surface-subtle: #f1f5f9;
+            --cs-border: rgba(15, 23, 42, 0.08);
+            --cs-border-strong: rgba(15, 23, 42, 0.14);
+            --cs-text: #0f172a;
+            --cs-text-secondary: #475569;
+            --cs-text-muted: #64748b;
+            --cs-accent: #4f46e5;
+            --cs-accent-hover: #4338ca;
+            --cs-accent-soft: rgba(79, 70, 229, 0.09);
+            --cs-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+            --cs-shadow-md: 0 1px 3px rgba(15, 23, 42, 0.04), 0 10px 28px -10px rgba(15, 23, 42, 0.08);
+            --cs-shadow-lg: 0 4px 12px rgba(15, 23, 42, 0.06), 0 20px 44px -14px rgba(15, 23, 42, 0.14);
+            --cs-radius-lg: 1.125rem;
+            --cs-radius-md: 0.875rem;
+            --cs-radius-sm: 0.75rem;
+        }
+
+        html.dark, body.dark-mode {
+            --cs-bg: #070b14;
+            --cs-bg-accent-1: rgba(99, 102, 241, 0.12);
+            --cs-bg-accent-2: rgba(16, 185, 129, 0.07);
+            --cs-surface: rgba(15, 23, 42, 0.86);
+            --cs-surface-solid: #0f172a;
+            --cs-surface-muted: #111a2e;
+            --cs-surface-subtle: #1e293b;
+            --cs-border: rgba(148, 163, 184, 0.12);
+            --cs-border-strong: rgba(148, 163, 184, 0.22);
+            --cs-text: #f8fafc;
+            --cs-text-secondary: #cbd5e1;
+            --cs-text-muted: #94a3b8;
+            --cs-accent: #6366f1;
+            --cs-accent-hover: #818cf8;
+            --cs-accent-soft: rgba(99, 102, 241, 0.16);
+            --cs-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+            --cs-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.38), 0 14px 32px -12px rgba(0, 0, 0, 0.55);
+            --cs-shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.55), 0 24px 60px -12px rgba(0, 0, 0, 0.7);
+        }
+
+        body {
+            background-color: var(--cs-bg) !important;
+            background-image:
+                radial-gradient(900px 520px at 92% -4%, var(--cs-bg-accent-1), transparent 60%),
+                radial-gradient(760px 460px at 8% 102%, var(--cs-bg-accent-2), transparent 60%);
+            background-attachment: fixed;
+            color: var(--cs-text);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Tabular alignment on all metrics, rupee amounts, counts & dates */
+        [id^="stat-"], [id^="reg-"], [id^="fin-"], [id^="pd-payment"], [id^="pd-due"],
+        [id^="pd-wallet"], [id^="pd-rate"], [id^="audit-stat-"], [id^="tim-"],
+        #billing-totals-text, #live-time-text, table td, table th {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ============================================================
+           MODERN ARCHITECTURAL LOCK SCREEN (SPLIT DESKTOP / GLASS MOBILE)
+           ============================================================ */
+        #lock-screen {
+            background:
+                radial-gradient(920px 580px at 10% 8%, rgba(79, 70, 229, 0.22), transparent 60%),
+                radial-gradient(820px 540px at 92% 88%, rgba(16, 185, 129, 0.16), transparent 60%),
+                radial-gradient(640px 420px at 55% 45%, rgba(56, 189, 248, 0.12), transparent 65%),
+                linear-gradient(155deg, #f1f5ff 0%, #e7ecfd 48%, #f8fafc 100%) !important;
+        }
+        html.dark #lock-screen, body.dark-mode #lock-screen {
+            background:
+                radial-gradient(920px 580px at 10% 8%, rgba(99, 102, 241, 0.28), transparent 60%),
+                radial-gradient(820px 540px at 92% 88%, rgba(16, 185, 129, 0.15), transparent 60%),
+                linear-gradient(155deg, #050814 0%, #0b1120 55%, #0f172a 100%) !important;
+        }
+        .lock-grid-bg {
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(79, 70, 229, 0.055) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(79, 70, 229, 0.055) 1px, transparent 1px);
+            background-size: 46px 46px;
+            mask-image: radial-gradient(circle at center, rgba(0,0,0,0.85) 28%, transparent 82%);
+            -webkit-mask-image: radial-gradient(circle at center, rgba(0,0,0,0.85) 28%, transparent 82%);
+            pointer-events: none;
+            z-index: 1;
+        }
+        html.dark .lock-grid-bg, body.dark-mode .lock-grid-bg {
+            background-image: linear-gradient(rgba(129, 140, 248, 0.07) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(129, 140, 248, 0.07) 1px, transparent 1px);
+        }
+        #lock-screen .lock-card {
+            max-width: min(920px, calc(100vw - 2.5rem)) !important;
+            width: 100% !important;
+            padding: 0 !important;
+            border-radius: 1.75rem !important;
+            background: rgba(255, 255, 255, 0.88) !important;
+            border: 1px solid rgba(255, 255, 255, 0.92) !important;
+            box-shadow:
+                0 30px 70px -18px rgba(15, 23, 42, 0.24),
+                0 12px 30px -10px rgba(79, 70, 229, 0.18),
+                inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+            display: grid !important;
+            grid-template-columns: 1.06fr 1fr !important;
+            overflow: hidden !important;
+            text-align: left !important;
+        }
+        html.dark #lock-screen .lock-card, body.dark-mode #lock-screen .lock-card {
+            background: rgba(15, 23, 42, 0.9) !important;
+            border: 1px solid rgba(148, 163, 184, 0.18) !important;
+            box-shadow: 0 32px 80px -16px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+        }
+        /* Left Showcase Pane */
+        .lock-showcase-pane {
+            position: relative;
+            padding: 2.35rem 2.25rem 2rem;
+            background: linear-gradient(155deg, #090e1c 0%, #172554 52%, #1e1b4b 100%);
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 1.5rem;
+            overflow: hidden;
+        }
+        .lock-showcase-pane::before {
+            content: '';
+            position: absolute;
+            width: 340px;
+            height: 340px;
+            top: -120px;
+            right: -90px;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.45) 0%, rgba(99, 102, 241, 0) 70%);
+            filter: blur(22px);
+            pointer-events: none;
+        }
+        .lock-showcase-pane::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+            background-size: 32px 32px;
+            mask-image: linear-gradient(180deg, rgba(0,0,0,0.65), transparent 90%);
+            -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.65), transparent 90%);
+            pointer-events: none;
+        }
+        .lock-showcase-top {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+        .lock-status-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.35rem 0.78rem;
+            border-radius: 9999px;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            color: #a7f3d0;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.11em;
+            text-transform: uppercase;
+        }
+        .lock-showcase-clock {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+        .lock-showcase-clock-time {
+            display: block;
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: #e2e8f0;
+            line-height: 1.1;
+        }
+        .lock-showcase-clock-date {
+            display: block;
+            font-size: 10px;
+            font-weight: 600;
+            color: #94a3b8;
+        }
+        .lock-showcase-hero {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.85rem;
+        }
+        .lock-showcase-emblem {
+            position: relative;
+            width: 68px;
+            height: 68px;
+            border-radius: 9999px;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(99, 102, 241, 0.24));
+            border: 1.5px solid rgba(255, 255, 255, 0.28);
+            box-shadow: 0 18px 40px -8px rgba(79, 70, 229, 0.65), 0 0 0 6px rgba(99, 102, 241, 0.12);
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .lock-showcase-emblem img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 9999px;
+        }
+        .lock-showcase-title {
+            font-size: 1.85rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.12;
+            margin: 0;
+            background: linear-gradient(135deg, #ffffff 0%, #c7d2fe 60%, #a5f3fc 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .lock-showcase-sub {
+            font-size: 0.86rem;
+            line-height: 1.5;
+            color: #cbd5e1;
+            font-weight: 500;
+            margin: 0;
+            max-width: 34ch;
+        }
+        .lock-showcase-features {
+            position: relative;
+            z-index: 2;
+            display: grid;
+            gap: 0.55rem;
+        }
+        .lock-feature-pill {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            padding: 0.65rem 0.85rem;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        .lock-feature-ic {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: rgba(99, 102, 241, 0.22);
+            color: #a5b4fc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .lock-feature-txt strong {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #f8fafc;
+            line-height: 1.2;
+        }
+        .lock-feature-txt span {
+            display: block;
+            font-size: 10px;
+            font-weight: 500;
+            color: #94a3b8;
+        }
+        /* Right Auth Pane */
+        .lock-auth-pane {
+            padding: 2.25rem 2.35rem 1.85rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-width: 0;
+            background: var(--cs-surface);
+        }
+        html.dark .lock-auth-pane, body.dark-mode .lock-auth-pane {
+            background: rgba(15, 23, 42, 0.72);
+        }
+        #lock-screen .lock-brand-header {
+            display: none;
+            text-align: center;
+            margin-bottom: 1.25rem;
+        }
+        .lock-auth-heading {
+            margin-bottom: 1.15rem;
+        }
+        .lock-auth-heading h2 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: var(--cs-text);
+            margin: 0 0 0.2rem;
+        }
+        .lock-auth-heading p {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--cs-text-muted);
+            margin: 0;
+        }
+        /* Segmented Mode Tabs */
+        .lock-mode-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            padding: 4px;
+            border-radius: 14px;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 1.35rem;
+        }
+        html.dark .lock-mode-tabs, body.dark-mode .lock-mode-tabs {
+            background: rgba(2, 6, 23, 0.65);
+            border-color: rgba(148, 163, 184, 0.16);
+        }
+        .lock-mode-tab {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 0.55rem 0.75rem;
+            border-radius: 10px;
+            border: none;
+            background: transparent;
+            font-size: 11.5px;
+            font-weight: 800;
+            color: #64748b;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .lock-mode-tab.is-active {
+            background: #ffffff;
+            color: #4f46e5;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+        }
+        html.dark .lock-mode-tab.is-active, body.dark-mode .lock-mode-tab.is-active {
+            background: rgba(30, 41, 59, 0.95);
+            color: #a5b4fc;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+        }
+        .lock-user-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 9999px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            font-size: 11px;
+            font-weight: 700;
+            color: #475569;
+        }
+        html.dark .lock-user-chip, body.dark-mode .lock-user-chip {
+            background: rgba(30, 41, 59, 0.75);
+            border-color: rgba(148, 163, 184, 0.2);
+            color: #cbd5e1;
+        }
+        #lock-screen .lock-logo-box {
+            width: 62px !important;
+            height: 62px !important;
+            margin: 0 auto 0.75rem !important;
+            border-radius: 9999px !important;
+            background: linear-gradient(145deg, rgba(99, 102, 241, 0.15), rgba(56, 189, 248, 0.12)) !important;
+            border: 1.5px solid rgba(79, 70, 229, 0.28) !important;
+            box-shadow: 0 12px 28px -8px rgba(79, 70, 229, 0.35), 0 0 0 5px rgba(79, 70, 229, 0.06) !important;
+            padding: 4px !important;
+        }
+        #lock-screen .lock-logo-img {
+            border-radius: 9999px;
+            object-fit: cover;
+        }
+        #lock-screen .lock-brand-title {
+            color: var(--cs-text) !important;
+            font-size: 1.45rem !important;
+            font-weight: 800 !important;
+            margin-bottom: 0.15rem !important;
+        }
+        #lock-screen .lock-brand-sub {
+            color: var(--cs-accent) !important;
+            font-size: 0.78rem !important;
+        }
+        #lock-mpin-submit, #lock-submit {
+            position: relative;
+            overflow: hidden;
+            border-radius: 15px !important;
+            background: linear-gradient(135deg, #4f46e5 0%, #4338ca 55%, #3730a3 100%) !important;
+            box-shadow: 0 14px 28px -8px rgba(79, 70, 229, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+            min-height: 52px !important;
+            padding: 0.9rem 1.35rem !important;
+            font-size: 0.82rem !important;
+            letter-spacing: 0.08em !important;
+        }
+        #lock-mpin-submit:hover, #lock-submit:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 18px 34px -8px rgba(79, 70, 229, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.34) !important;
+        }
+        #lock-mpin-submit i, #lock-submit i {
+            transition: transform 0.2s ease;
+        }
+        #lock-mpin-submit:hover i, #lock-submit:hover i {
+            transform: translateX(3px);
+        }
+        .lock-mpin-boxes {
+            gap: 10px !important;
+        }
+        .mpin-box {
+            border-radius: 16px !important;
+            height: 62px !important;
+            background: #f8fafc !important;
+            border: 1.5px solid #dbe2ee !important;
+            box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.03), 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+            color: var(--cs-text) !important;
+            font-size: 1.45rem !important;
+            font-weight: 800 !important;
+            transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        }
+        html.dark .mpin-box, body.dark-mode .mpin-box {
+            background: rgba(15, 23, 42, 0.78) !important;
+            border-color: rgba(148, 163, 184, 0.22) !important;
+        }
+        .lock-mpin-input-container:focus-within .mpin-box {
+            border-color: rgba(79, 70, 229, 0.45) !important;
+        }
+        .mpin-box.active {
+            border-color: #4f46e5 !important;
+            background: #ffffff !important;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14), 0 4px 12px rgba(79, 70, 229, 0.1) !important;
+        }
+        .mpin-box.filled {
+            border-color: #4f46e5 !important;
+            background: #eef2ff !important;
+            transform: translateY(-1px) scale(1.02);
+            box-shadow: 0 6px 14px -4px rgba(79, 70, 229, 0.22) !important;
+        }
+        html.dark .mpin-box.active, body.dark-mode .mpin-box.active,
+        html.dark .mpin-box.filled, body.dark-mode .mpin-box.filled {
+            background: rgba(79, 70, 229, 0.2) !important;
+            border-color: #818cf8 !important;
+        }
+        .mpin-box.active::after { background: #4f46e5 !important; }
+        .lock-card .lock-switch-link {
+            display: none !important;
+        }
+        .lock-card-footer {
+            border-top: 1px solid var(--cs-border) !important;
+            color: var(--cs-text-muted) !important;
+            font-size: 0.73rem !important;
+            margin-top: 1.35rem !important;
+            padding-top: 1rem !important;
+            flex-wrap: wrap;
+            text-align: center;
+        }
+        /* Portrait Tablet & Mobile Phone collapse cleanly to luxury single card */
+        @media (max-width: 899px) {
+            #lock-screen .lock-card {
+                max-width: min(430px, 100%) !important;
+                grid-template-columns: 1fr !important;
+            }
+            .lock-showcase-pane {
+                display: none !important;
+            }
+            #lock-screen .lock-brand-header {
+                display: block !important;
+            }
+            .lock-auth-heading {
+                display: none !important;
+            }
+            .lock-auth-pane {
+                padding: 1.85rem 1.65rem 1.5rem !important;
+            }
+        }
+        @media (max-width: 480px) {
+            #lock-screen {
+                padding: max(1rem, env(safe-area-inset-top, 1rem)) 1rem max(1rem, env(safe-area-inset-bottom, 1rem)) 1rem !important;
+            }
+            #lock-screen .lock-card {
+                border-radius: 1.5rem !important;
+            }
+            .lock-auth-pane {
+                padding: 1.5rem 1.25rem 1.25rem !important;
+            }
+            .mpin-box {
+                height: 54px !important;
+                border-radius: 14px !important;
+            }
+        }
+
+        /* Refined Surface & Card Hierarchy */
+        .glass-card {
+            background-color: var(--cs-surface) !important;
+            backdrop-filter: blur(18px) saturate(165%) !important;
+            -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
+            border: 1px solid var(--cs-border) !important;
+            border-radius: var(--cs-radius-lg) !important;
+            box-shadow: var(--cs-shadow-md) !important;
+        }
+        .glass-card:hover {
+            border-color: rgba(79, 70, 229, 0.22) !important;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05), 0 14px 30px -10px rgba(79, 70, 229, 0.12) !important;
+        }
+        body.dark-mode .glass-card:not([class*="bg-gradient"]) {
+            background-color: var(--cs-surface) !important;
+            border-color: var(--cs-border) !important;
+        }
+        body.dark-mode .glass-card:hover {
+            border-color: rgba(129, 140, 248, 0.28) !important;
+        }
+
+        /* Tame oversized 40px legacy radii on non-pill cards/containers */
+        #app-root .glass-card[class*="rounded-"],
+        #tab-log-session [class*="rounded-[2"],
+        #tab-visit-registry [class*="rounded-[2"],
+        #tab-patients [class*="rounded-[2"],
+        #tab-billing [class*="rounded-[2"],
+        #tab-inquiry [class*="rounded-[2"],
+        #tab-audit [class*="rounded-[2"],
+        #tab-finance [class*="rounded-[2"],
+        #tab-enroll [class*="rounded-[2"] {
+            border-radius: var(--cs-radius-lg) !important;
+        }
+
+        /* Desktop Sidebar Modernization */
+        #sidebar {
+            width: 15.75rem !important;
+            padding: 1rem 0.875rem !important;
+            background: rgba(255, 255, 255, 0.92) !important;
+            backdrop-filter: blur(20px) saturate(180%) !important;
+            border-right: 1px solid var(--cs-border) !important;
+            box-shadow: 1px 0 0 rgba(15, 23, 42, 0.02);
+        }
+        body.dark-mode #sidebar {
+            background: rgba(10, 15, 28, 0.94) !important;
+            border-right-color: var(--cs-border) !important;
+        }
+        #sidebar .nav-btn {
+            border-radius: 0.75rem !important;
+            padding: 0.625rem 0.875rem !important;
+            font-size: 0.8125rem !important;
+            font-weight: 600 !important;
+            min-height: 42px;
+            color: var(--cs-text-secondary);
+        }
+        #sidebar .nav-btn:hover:not(.sidebar-active) {
+            background-color: var(--cs-accent-soft) !important;
+            color: var(--cs-accent) !important;
+        }
+        .sidebar-active {
+            background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%) !important;
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            box-shadow: 0 8px 18px -6px rgba(79, 70, 229, 0.45) !important;
+            transform: none !important;
+        }
+
+        /* Modern Form Inputs (Accessible 44px height) */
+        #app-root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+        #app-root select,
+        div[id$="-modal"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+        div[id$="-modal"] select {
+            min-height: 44px;
+            border-radius: var(--cs-radius-sm) !important;
+            border-width: 1px !important;
+            border-color: var(--cs-border-strong) !important;
+            font-size: 0.875rem;
+        }
+        #app-root textarea,
+        div[id$="-modal"] textarea {
+            border-radius: var(--cs-radius-sm) !important;
+            border-width: 1px !important;
+            border-color: var(--cs-border-strong) !important;
+        }
+        /* Keep composite inputs inside wrapper border cleanly flush */
+        #tab-enroll .flex.items-center > #en-salutation,
+        #tab-enroll .flex.items-center > #en-name,
+        #tab-inquiry .flex.items-center > #iq-salutation,
+        #tab-inquiry .flex.items-center > #iq-name,
+        #patient-search-input,
+        #record-search-input {
+            border-width: 0 !important;
+            box-shadow: none !important;
+            background: transparent !important;
+        }
+
+        /* Refined Table Surfaces */
+        #app-root table thead tr th {
+            background: rgba(248, 250, 252, 0.96) !important;
+            border-bottom: 1px solid var(--cs-border-strong) !important;
+            font-size: 0.6875rem !important;
+            letter-spacing: 0.06em !important;
+            color: var(--cs-text-muted) !important;
+            padding: 0.875rem 1.125rem !important;
+        }
+        body.dark-mode #app-root table thead tr th {
+            background: rgba(15, 23, 42, 0.96) !important;
+            border-bottom-color: var(--cs-border-strong) !important;
+        }
+        #app-root table tbody tr td {
+            padding-top: 0.875rem;
+            padding-bottom: 0.875rem;
+        }
+
+        /* Overview KPI Cards Clean Polish */
+        #tab-overview [class*="border-l-"] {
+            border-left-width: 3px !important;
+        }
+        #overview-greeting-card {
+            border-radius: var(--cs-radius-lg) !important;
+            background: var(--cs-surface) !important;
+            border: 1px solid var(--cs-border) !important;
+            box-shadow: var(--cs-shadow-sm) !important;
+        }
+        #overview-hero-collection-btn {
+            background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%) !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
+            box-shadow: 0 12px 28px -8px rgba(79, 70, 229, 0.45) !important;
+        }
+
+        /* Preserve Exact Approved Active Caseload Cards (White surface, 82px, clean balance & LOG SESSION) */
+        #active-cases-grid > [data-name] {
+            background-color: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 0.875rem !important;
+            min-height: 82px !important;
+            padding: 12px 12px !important;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+        }
+        #active-cases-grid > [data-name]:hover {
+            border-color: #c7d2fe !important;
+            box-shadow: 0 8px 20px -8px rgba(79, 70, 229, 0.18) !important;
+        }
+        body.dark-mode #active-cases-grid > [data-name],
+        html.dark #active-cases-grid > [data-name] {
+            background-color: #0f172a !important;
+            border-color: rgba(148, 163, 184, 0.16) !important;
+        }
+        .log-case-btn {
+            border-radius: 0.5rem !important;
+            min-height: 0 !important;
+        }
+
+        /* Due & Ending Soon Row Polish */
+        .due-soon-row {
+            border-radius: 0.875rem !important;
+            background: var(--cs-surface-solid) !important;
+            border: 1px solid var(--cs-border) !important;
+            padding: 0.75rem 0.875rem !important;
+        }
+        body.dark-mode .due-soon-row {
+            background: var(--cs-surface-muted) !important;
+            border-color: var(--cs-border) !important;
+        }
+
+        /* Modals Clean Architectural Geometry */
+        div[id$="-modal"]:not(#bill-modal) > div {
+            border-radius: 1.25rem !important;
+            border: 1px solid var(--cs-border-strong) !important;
+            box-shadow: var(--cs-shadow-lg) !important;
+        }
+        body.dark-mode div[id$="-modal"]:not(#bill-modal) > div {
+            background-color: #0f172a !important;
+        }
+        div[id$="-modal"] button {
+            min-height: 40px;
+        }
+
+        /* ==========================================================================
+           TABLET & MOBILE STICKY HEADER, FLOATING DOCK & VIEWPORT ERGONOMICS
+           ========================================================================== */
+        @media (max-width: 1024px) {
+            main {
+                padding: 0.875rem 1rem 6.5rem 1rem !important;
+            }
+            main > header {
+                position: sticky;
+                top: 0;
+                z-index: 40;
+                margin: -0.875rem -1rem 1rem -1rem !important;
+                padding: max(0.75rem, env(safe-area-inset-top, 0.75rem)) 1rem 0.75rem 1rem !important;
+                background: rgba(245, 247, 251, 0.84) !important;
+                backdrop-filter: blur(20px) saturate(180%) !important;
+                -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+                border-bottom: 1px solid var(--cs-border) !important;
+            }
+            body.dark-mode main > header, html.dark main > header {
+                background: rgba(7, 11, 20, 0.84) !important;
+            }
+            #notif-bell-btn, #mobile-settings-btn {
+                min-width: 42px;
+                min-height: 42px;
+                border-radius: 0.875rem !important;
+            }
+            #mobile-settings-menu {
+                width: min(296px, calc(100vw - 1.5rem)) !important;
+                border-radius: 1.25rem !important;
+            }
+            /* Prevent toolbar horizontal overflow in Finance, Registry, Dues */
+            #tab-finance .flex, #dues-widget-card > div:nth-child(2) {
+                flex-wrap: wrap !important;
+            }
+        }
+
+        /* Tablet Dedicated Floating Pill Dock (768px - 1024px) */
+        @media (min-width: 768px) and (max-width: 1023px) {
+            main {
+                padding: 1rem 1.5rem 6.75rem 1.5rem !important;
+            }
+            main > header {
+                margin: -1rem -1.5rem 1.25rem -1.5rem !important;
+                padding: max(0.875rem, env(safe-area-inset-top, 0.875rem)) 1.5rem 0.875rem 1.5rem !important;
+            }
+            #mobile-bottom-nav {
+                left: 50% !important;
+                right: auto !important;
+                transform: translateX(-50%) !important;
+                width: min(560px, calc(100vw - 2rem)) !important;
+                bottom: max(0.875rem, env(safe-area-inset-bottom, 0.875rem)) !important;
+                border-radius: 1.25rem !important;
+                border: 1px solid var(--cs-border-strong) !important;
+                padding: 0.4rem 0.5rem !important;
+                box-shadow: 0 14px 36px -10px rgba(15, 23, 42, 0.22) !important;
+            }
+            #mobile-more-sheet {
+                left: 50% !important;
+                right: auto !important;
+                transform: translateX(-50%) !important;
+                width: min(560px, calc(100vw - 2rem)) !important;
+                bottom: 5.5rem !important;
+                border-radius: 1.25rem !important;
+                border: 1px solid var(--cs-border-strong) !important;
+                box-shadow: 0 24px 50px -12px rgba(15, 23, 42, 0.28) !important;
+            }
+            div[id$="-modal"]:not(#bill-modal) {
+                padding: 1.5rem !important;
+            }
+        }
+
+        /* Mobile Phone Optimization (<= 767px) */
+        @media (max-width: 767px) {
+            main {
+                padding: 0.75rem 0.75rem calc(5.5rem + env(safe-area-inset-bottom, 0px)) 0.75rem !important;
+            }
+            main > header {
+                margin: -0.75rem -0.75rem 0.875rem -0.75rem !important;
+                padding: max(0.65rem, env(safe-area-inset-top, 0.65rem)) 0.75rem 0.65rem 0.75rem !important;
+            }
+            #mobile-bottom-nav {
+                padding: 0.35rem 0.35rem max(0.45rem, env(safe-area-inset-bottom, 0.45rem)) !important;
+                border-top: 1px solid var(--cs-border-strong) !important;
+            }
+            .mobile-nav-btn {
+                min-height: 46px;
+                border-radius: 0.75rem !important;
+                font-size: 9px !important;
+            }
+            #mobile-more-sheet {
+                bottom: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
+                border-radius: 1.35rem 1.35rem 0 0 !important;
+            }
+            /* Prevent iOS auto-zoom on form fields */
+            #app-root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+            #app-root select,
+            #app-root textarea,
+            div[id$="-modal"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+            div[id$="-modal"] select,
+            div[id$="-modal"] textarea {
+                font-size: 16px !important;
+            }
+            /* Exercise patient combobox row stacks cleanly on small screens */
+            #ex-patient-combobox-wrap {
+                flex-basis: 100% !important;
+            }
+            /* Session calendar drawer & day tiles thumb comfort */
+            #calendar-grid button, .calendar-day-btn {
+                min-height: 40px !important;
+            }
+            /* Registry controls wrap nicely on phone */
+            #tab-visit-registry .flex.gap-2\.5 {
+                flex-wrap: wrap !important;
+            }
+            #registry-search-input {
+                flex: 1 1 100% !important;
+            }
+            #reg-print-btn, #reg-download-btn {
+                flex: 1 1 auto !important;
+                justify-content: center !important;
+                min-height: 44px;
+            }
+        }
+
+        /* Mobile Bottom-Sheet Dialogs (<= 640px) */
+        @media (max-width: 640px) {
+            html .fixed.inset-0[id$="-modal"]:not(#bill-modal):not(#ex-custom-modal):not(#enroll-custom-ex-modal):not(#lock-screen):not(#sidebar-overlay) {
+                align-items: flex-end !important;
+                padding: 0 !important;
+                overflow-y: hidden !important;
+            }
+            html .fixed.inset-0[id$="-modal"]:not(#bill-modal):not(#ex-custom-modal):not(#enroll-custom-ex-modal):not(#lock-screen):not(#sidebar-overlay) > div {
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                border-radius: 1.35rem 1.35rem 0 0 !important;
+                max-height: 92dvh !important;
+                overflow-y: auto !important;
+                padding: 1.25rem 1rem max(1.35rem, env(safe-area-inset-bottom, 1.35rem)) !important;
+                border-bottom: none !important;
+            }
+            html .fixed.inset-0#ex-custom-modal:not(#bill-modal):not(#lock-screen):not(#sidebar-overlay):not(#mobile-more-backdrop),
+            html .fixed.inset-0#enroll-custom-ex-modal:not(#bill-modal):not(#lock-screen):not(#sidebar-overlay):not(#mobile-more-backdrop) {
+                align-items: center !important;
+                padding: 0.75rem !important;
+            }
+            html .fixed.inset-0#ex-custom-modal > div,
+            html .fixed.inset-0#enroll-custom-ex-modal > div {
+                border-radius: 1.25rem !important;
+                max-height: 90dvh !important;
+                overflow-y: auto !important;
+            }
+        }
+
+        /* Keep auto-logout status inside Settings menu rather than front-page header */
+        #auto-logout-paused-pill {
+            display: none !important;
+        }
+        #mobile-settings-menu {
+            max-height: min(80dvh, 620px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+        /* ============================================================
+           ANIMATED WELCOME SCREEN & AUTO SCREENSAVER
+           ============================================================ */
+        #cs-welcome-screensaver {
+            position: fixed;
+            inset: 0;
+            z-index: 9500;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: max(1.25rem, env(safe-area-inset-top, 1.25rem)) 1.25rem max(1.25rem, env(safe-area-inset-bottom, 1.25rem)) 1.25rem;
+            background: radial-gradient(circle at 20% 20%, #172554 0%, #0b1120 45%, #030712 100%);
+            color: #f8fafc;
+            overflow: hidden;
+            opacity: 0;
+            transform: scale(1.015);
+            transition: opacity 480ms cubic-bezier(0.16, 1, 0.3, 1), transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #cs-welcome-screensaver.cs-ws-visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+        #cs-welcome-screensaver.cs-ws-leaving {
+            opacity: 0;
+            transform: scale(1.02);
+            pointer-events: none;
+        }
+        .cs-ws-orb {
+            position: absolute;
+            border-radius: 9999px;
+            filter: blur(85px);
+            pointer-events: none;
+            will-change: transform, opacity;
+        }
+        .cs-ws-orb-1 {
+            width: clamp(260px, 42vw, 560px);
+            height: clamp(260px, 42vw, 560px);
+            top: -14%;
+            left: -10%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.45) 0%, rgba(99, 102, 241, 0) 70%);
+            animation: csOrbFloatA 16s ease-in-out infinite alternate;
+        }
+        .cs-ws-orb-2 {
+            width: clamp(240px, 38vw, 520px);
+            height: clamp(240px, 38vw, 520px);
+            bottom: -16%;
+            right: -10%;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.28) 0%, rgba(14, 165, 233, 0.14) 45%, rgba(16, 185, 129, 0) 72%);
+            animation: csOrbFloatB 20s ease-in-out infinite alternate;
+        }
+        .cs-ws-orb-3 {
+            width: clamp(180px, 28vw, 380px);
+            height: clamp(180px, 28vw, 380px);
+            top: 42%;
+            left: 55%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.26) 0%, rgba(139, 92, 246, 0) 70%);
+            animation: csOrbFloatA 22s ease-in-out infinite alternate-reverse;
+        }
+        .cs-ws-grid-bg {
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+            background-size: 44px 44px;
+            mask-image: radial-gradient(circle at center, rgba(0,0,0,0.85) 20%, transparent 80%);
+            pointer-events: none;
+        }
+        .cs-ws-stage {
+            position: relative;
+            z-index: 2;
+            width: min(560px, 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 1rem;
+        }
+        #cs-welcome-screensaver[data-mode="screensaver"] .cs-ws-stage {
+            animation: csSaverDrift 28s ease-in-out infinite alternate;
+        }
+        .cs-ws-emblem-wrap {
+            position: relative;
+            width: 96px;
+            height: 96px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: csFadeUp 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        .cs-ws-emblem-ring {
+            position: absolute;
+            inset: -8px;
+            border-radius: 30px;
+            background: conic-gradient(from 0deg, rgba(99, 102, 241, 0.8), rgba(56, 189, 248, 0.6), rgba(16, 185, 129, 0.75), rgba(139, 92, 246, 0.8), rgba(99, 102, 241, 0.8));
+            opacity: 0.65;
+            filter: blur(10px);
+            animation: csRingSpin 8s linear infinite;
+        }
+        .cs-ws-emblem-card {
+            position: relative;
+            width: 86px;
+            height: 86px;
+            border-radius: 26px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 20px 50px -10px rgba(79, 70, 229, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            backdrop-filter: blur(18px);
+        }
+        .cs-ws-emblem-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 14px;
+        }
+        .cs-ws-ecg {
+            width: 164px;
+            height: 30px;
+            opacity: 0.9;
+            margin-top: -0.25rem;
+            animation: csFadeUp 700ms 100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        .cs-ws-ecg-path {
+            fill: none;
+            stroke: url(#csEcgGrad);
+            stroke-width: 2.4;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 240;
+            stroke-dashoffset: 240;
+            animation: csEcgPulse 2.4s ease-in-out infinite;
+        }
+        .cs-ws-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.35rem 0.9rem;
+            border-radius: 9999px;
+            background: rgba(99, 102, 241, 0.16);
+            border: 1px solid rgba(129, 140, 248, 0.32);
+            color: #c7d2fe;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            animation: csFadeUp 650ms 120ms cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        .cs-ws-clock-block {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.25rem;
+            animation: csFadeUp 700ms 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        #cs-welcome-screensaver[data-mode="screensaver"] .cs-ws-clock-block {
+            display: flex;
+        }
+        .cs-ws-clock-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 0.35rem;
+            font-variant-numeric: tabular-nums;
+        }
+        .cs-ws-clock-hm {
+            font-size: clamp(3rem, 9vw, 5.25rem);
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1;
+            background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .cs-ws-clock-ampm {
+            font-size: clamp(0.85rem, 2.2vw, 1.2rem);
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            color: #818cf8;
+            text-transform: uppercase;
+        }
+        .cs-ws-clock-date {
+            font-size: clamp(0.8rem, 2vw, 0.95rem);
+            font-weight: 600;
+            color: #94a3b8;
+            letter-spacing: 0.04em;
+        }
+        .cs-ws-hero-card {
+            width: 100%;
+            padding: clamp(1.1rem, 3vw, 1.65rem) clamp(1rem, 3.5vw, 1.85rem);
+            border-radius: 26px;
+            background: rgba(15, 23, 42, 0.62);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            backdrop-filter: blur(24px);
+            box-shadow: 0 24px 60px -15px rgba(2, 6, 23, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.55rem;
+            animation: csFadeUp 700ms 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        .cs-ws-title {
+            font-size: clamp(1.35rem, 4.2vw, 2.15rem);
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            line-height: 1.2;
+            color: #ffffff;
+            margin: 0;
+        }
+        .cs-ws-title-name {
+            background: linear-gradient(135deg, #818cf8 0%, #38bdf8 52%, #34d399 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .cs-ws-sub {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #94a3b8;
+            margin: 0;
+        }
+        .cs-ws-meta {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.45rem;
+            margin-top: 0.25rem;
+        }
+        .cs-ws-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.28rem 0.7rem;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            font-size: 11px;
+            font-weight: 700;
+            color: #cbd5e1;
+        }
+        .cs-ws-progress-wrap {
+            width: min(260px, 80%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.45rem;
+            margin-top: 0.35rem;
+            animation: csFadeUp 700ms 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        #cs-welcome-screensaver[data-mode="screensaver"] .cs-ws-progress-wrap {
+            display: none;
+        }
+        .cs-ws-progress-track {
+            width: 100%;
+            height: 4px;
+            border-radius: 9999px;
+            background: rgba(148, 163, 184, 0.18);
+            overflow: hidden;
+        }
+        .cs-ws-progress-bar {
+            height: 100%;
+            width: 0%;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #6366f1, #38bdf8, #34d399);
+        }
+        #cs-welcome-screensaver.cs-ws-anim-run[data-mode="welcome"] .cs-ws-progress-bar {
+            animation: csProgressFill 2250ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .cs-ws-hint {
+            margin-top: 0.35rem;
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+            letter-spacing: 0.04em;
+            animation: csFadeUp 700ms 320ms cubic-bezier(0.16, 1, 0.3, 1) both, csHintPulse 3s ease-in-out 1s infinite;
+        }
+        @keyframes csOrbFloatA {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(40px, 28px) scale(1.12); }
+        }
+        @keyframes csOrbFloatB {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(-36px, -30px) scale(1.15); }
+        }
+        @keyframes csRingSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes csFadeUp {
+            0% { opacity: 0; transform: translateY(16px) scale(0.97); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes csEcgPulse {
+            0% { stroke-dashoffset: 240; opacity: 0.35; }
+            55% { stroke-dashoffset: 0; opacity: 1; }
+            100% { stroke-dashoffset: -240; opacity: 0.35; }
+        }
+        @keyframes csProgressFill {
+            0% { width: 6%; }
+            50% { width: 72%; }
+            100% { width: 100%; }
+        }
+        @keyframes csSaverDrift {
+            0% { transform: translate(0px, 0px); }
+            33% { transform: translate(10px, -12px); }
+            66% { transform: translate(-12px, 8px); }
+            100% { transform: translate(6px, 10px); }
+        }
+        @keyframes csHintPulse {
+            0%, 100% { opacity: 0.55; }
+            50% { opacity: 1; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .cs-ws-orb, .cs-ws-emblem-ring, .cs-ws-ecg-path, #cs-welcome-screensaver[data-mode="screensaver"] .cs-ws-stage, .cs-ws-hint {
+                animation: none !important;
+            }
+        }
+
+        /* Print safety */
+        @media print {
+            body { background: #ffffff !important; background-image: none !important; }
+            .glass-card { box-shadow: none !important; backdrop-filter: none !important; }
+            #cs-welcome-screensaver { display: none !important; }
+        }
+    </style>
 </head>
 
 <body class="text-slate-900 min-h-screen flex">
 
     <!-- ---------- PASSWORD LOCK SCREEN ---------- -->
     <div id="lock-screen">
-        <!-- Ambient subtle background lighting -->
+        <!-- Ambient subtle background lighting & grid -->
+        <div class="lock-grid-bg" aria-hidden="true"></div>
         <div class="lock-ambient-glow glow-1"></div>
         <div class="lock-ambient-glow glow-2"></div>
 
-        <!-- Minimal Centered Frosted Glass Login Card -->
+        <!-- Architectural Split Showcase + Frosted Auth Portal -->
         <div class="lock-card" id="lock-card">
-            <!-- Brand & Logo -->
-            <div class="lock-brand-header">
-                <div class="lock-logo-box">
-                    <img src="prismapplogo.png" onerror="this.onerror=null; this.src='prism1.png';" alt="Prism Logo" class="lock-logo-img">
+            <!-- Left Desktop/Tablet Clinical Showcase Pane -->
+            <div class="lock-showcase-pane" aria-hidden="true">
+                <div class="lock-showcase-top">
+                    <span class="lock-status-chip">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>Live Clinical Portal</span>
+                    </span>
+                    <div class="lock-showcase-clock">
+                        <span id="lock-showcase-time" class="lock-showcase-clock-time">--:--</span>
+                        <span id="lock-showcase-date" class="lock-showcase-clock-date">ClinioSphere Cloud</span>
+                    </div>
                 </div>
-                <h1 class="lock-brand-title">ClinioSphere</h1>
-                <p class="lock-brand-sub">Practice Management Portal</p>
+
+                <div class="lock-showcase-hero">
+                    <div class="lock-showcase-emblem">
+                        <img src="prismapplogo.png" onerror="this.onerror=null; this.src='prism1.png';" alt="Prism Logo">
+                    </div>
+                    <div>
+                        <h2 class="lock-showcase-title">Prism ClinioSphere</h2>
+                        <p class="lock-showcase-sub mt-1.5">Precision physiotherapy workflows, pain recovery analytics, and real-time clinic financials in one workspace.</p>
+                    </div>
+                </div>
+
+                <div class="lock-showcase-features">
+                    <div class="lock-feature-pill">
+                        <div class="lock-feature-ic"><i data-lucide="activity" class="w-4 h-4"></i></div>
+                        <div class="lock-feature-txt">
+                            <strong>SOAP EMR &amp; VAS Tracking</strong>
+                            <span>Interactive pain charts &amp; longitudinal recovery curves</span>
+                        </div>
+                    </div>
+                    <div class="lock-feature-pill">
+                        <div class="lock-feature-ic"><i data-lucide="wallet" class="w-4 h-4"></i></div>
+                        <div class="lock-feature-txt">
+                            <strong>Smart Wallet &amp; Package Engine</strong>
+                            <span>Automatic session deduction &amp; instant GST receipts</span>
+                        </div>
+                    </div>
+                    <div class="lock-feature-pill">
+                        <div class="lock-feature-ic"><i data-lucide="shield-check" class="w-4 h-4"></i></div>
+                        <div class="lock-feature-txt">
+                            <strong>Device PIN &amp; Auto-Screensaver</strong>
+                            <span>Protected clinical views across desktop, tab &amp; phone</span>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <!-- Login Form -->
-            <div class="lock-form-body">
-                <!-- Device PIN Quick Login Panel (Default, No ID Needed) -->
-                <div id="lock-mpin-panel">
-                    <div class="text-center mb-4">
-                        <div class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 mb-1.5 shadow-xs border border-indigo-100 dark:border-indigo-900/50">
-                            <i data-lucide="smartphone" class="w-5 h-5"></i>
-                        </div>
-                        <div class="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider">Device Quick PIN</div>
-                        <div id="lock-mpin-username-display" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">Enter 4-Digit Device PIN &bull; Instant Access</div>
+            <!-- Right / Mobile Frosted Auth Pane -->
+            <div class="lock-auth-pane">
+                <!-- Mobile/Tablet Compact Brand Header -->
+                <div class="lock-brand-header">
+                    <div class="lock-logo-box">
+                        <img src="prismapplogo.png" onerror="this.onerror=null; this.src='prism1.png';" alt="Prism Logo" class="lock-logo-img">
                     </div>
-
-                    <div class="lock-field">
-                        <div class="lock-mpin-input-container">
-                            <div class="lock-mpin-boxes" id="lock-mpin-dots">
-                                <span class="mpin-box" data-i="0"></span>
-                                <span class="mpin-box" data-i="1"></span>
-                                <span class="mpin-box" data-i="2"></span>
-                                <span class="mpin-box" data-i="3"></span>
-                            </div>
-
-                            <input
-                                type="tel"
-                                id="lock-mpin-input"
-                                maxlength="4"
-                                inputmode="numeric"
-                                pattern="[0-9]*"
-                                autocomplete="one-time-code"
-                                aria-label="Enter 4-digit Device PIN"
-                                oninput="renderMPinDots()"
-                                onkeydown="if(event.key==='Enter')checkMPinLogin()"
-                                autofocus
-                            >
-                        </div>
-                    </div>
-                    <button id="lock-mpin-submit" onclick="checkMPinLogin()">
-                        <span>Unlock</span>
-                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                    </button>
-
-                    <!-- Phone Biometrics Shortcut for mPIN panel -->
-                    <button type="button" id="lock-mpin-biometric-btn" onclick="triggerBiometricLogin()" class="hidden w-full mt-2.5 py-2.5 px-3 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
-                        <i data-lucide="fingerprint" class="w-4 h-4"></i>
-                        <span>Unlock with Fingerprint / Face ID</span>
-                    </button>
-
-                    <button type="button" class="lock-switch-link" onclick="showPasswordLogin()">Sign In with Username & Password instead</button>
+                    <h1 class="lock-brand-title">ClinioSphere</h1>
+                    <p class="lock-brand-sub">Practice Management Portal</p>
                 </div>
 
-                <!-- Password Fallback Panel -->
-                <div id="lock-password-panel" class="hidden">
-                    <!-- Username -->
-                    <div class="lock-field">
-                        <label class="lock-field-label" for="lock-username">
-                            <i data-lucide="user" class="w-3.5 h-3.5"></i>
-                            <span>Username</span>
-                        </label>
-                        <div class="lock-input-wrap">
-                            <span class="lock-input-icon"><i data-lucide="user-check" class="w-4 h-4"></i></span>
-                            <input type="text" id="lock-username" placeholder="Enter username" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('lock-password').focus()">
-                        </div>
-                    </div>
+                <!-- Desktop Clean Heading -->
+                <div class="lock-auth-heading">
+                    <h2>Welcome back</h2>
+                    <p>Unlock your workspace to continue patient care.</p>
+                </div>
 
-                    <!-- Password -->
-                    <div class="lock-field">
-                        <label class="lock-field-label" for="lock-password">
-                            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-                            <span>Password</span>
-                        </label>
-                        <div class="lock-input-wrap">
-                            <span class="lock-input-icon"><i data-lucide="key-round" class="w-4 h-4"></i></span>
-                            <input type="password" id="lock-password" placeholder="Enter password" autocomplete="current-password" onkeydown="if(event.key==='Enter')checkLockPassword()">
-                            <button type="button" class="lock-toggle-visibility" onclick="toggleLockPasswordVisibility()" aria-label="Toggle password visibility">
-                                <i data-lucide="eye" class="w-4 h-4" id="lock-eye-icon"></i>
+                <!-- Segmented Auth Mode Switcher -->
+                <div class="lock-mode-tabs" role="tablist" aria-label="Sign in method">
+                    <button type="button" id="lock-tab-mpin" role="tab" aria-selected="true" class="lock-mode-tab is-active" onclick="showMPinPanel()">
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                        <span>Device PIN</span>
+                    </button>
+                    <button type="button" id="lock-tab-password" role="tab" aria-selected="false" class="lock-mode-tab" onclick="showPasswordLogin()">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                        <span>Password</span>
+                    </button>
+                </div>
+
+                <!-- Login Form -->
+                <div class="lock-form-body">
+                    <!-- Device PIN Quick Login Panel (Default, No ID Needed) -->
+                    <div id="lock-mpin-panel">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="lock-user-chip">
+                                <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                                <span id="lock-mpin-username-display" class="truncate max-w-[210px]">Enter 4-Digit Device PIN &bull; Instant Access</span>
+                            </span>
+                            <button type="button" id="lock-mpin-eye-btn" onclick="toggleMPinVisibility()" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer" title="Show or hide PIN digits" aria-label="Show or hide PIN">
+                                <i data-lucide="eye" id="lock-mpin-eye-icon" class="w-4 h-4"></i>
                             </button>
                         </div>
+
+                        <div class="lock-field">
+                            <div class="lock-mpin-input-container">
+                                <div class="lock-mpin-boxes" id="lock-mpin-dots">
+                                    <span class="mpin-box" data-i="0"></span>
+                                    <span class="mpin-box" data-i="1"></span>
+                                    <span class="mpin-box" data-i="2"></span>
+                                    <span class="mpin-box" data-i="3"></span>
+                                </div>
+
+                                <input
+                                    type="tel"
+                                    id="lock-mpin-input"
+                                    maxlength="4"
+                                    inputmode="numeric"
+                                    pattern="[0-9]*"
+                                    autocomplete="one-time-code"
+                                    aria-label="Enter 4-digit Device PIN"
+                                    oninput="renderMPinDots()"
+                                    onkeydown="if(event.key==='Enter')checkMPinLogin()"
+                                    autofocus
+                                >
+                            </div>
+                        </div>
+                        <button id="lock-mpin-submit" onclick="checkMPinLogin()">
+                            <span>Unlock Workspace</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+
+                        <!-- Phone Biometrics Shortcut for mPIN panel -->
+                        <button type="button" id="lock-mpin-biometric-btn" onclick="triggerBiometricLogin()" class="hidden w-full mt-2.5 py-2.5 px-3 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
+                            <i data-lucide="fingerprint" class="w-4 h-4"></i>
+                            <span>Unlock with Fingerprint / Face ID</span>
+                        </button>
+
+                        <button type="button" class="lock-switch-link" onclick="showPasswordLogin()">Sign In with Username & Password instead</button>
                     </div>
 
-                    <!-- Submit Button -->
-                    <button id="lock-submit" onclick="checkLockPassword()">
-                        <span id="lock-submit-label">Sign In</span>
-                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                        <span class="lock-spinner" id="lock-spinner"></span>
-                    </button>
+                    <!-- Password Fallback Panel -->
+                    <div id="lock-password-panel" class="hidden">
+                        <!-- Username -->
+                        <div class="lock-field">
+                            <label class="lock-field-label" for="lock-username">
+                                <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                                <span>Username</span>
+                            </label>
+                            <div class="lock-input-wrap">
+                                <span class="lock-input-icon"><i data-lucide="user-check" class="w-4 h-4"></i></span>
+                                <input type="text" id="lock-username" placeholder="Enter username" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('lock-password').focus()">
+                            </div>
+                        </div>
 
-                    <!-- Phone Biometric (Fingerprint / Face ID) Button -->
-                    <button type="button" id="lock-biometric-btn" onclick="triggerBiometricLogin()" class="hidden w-full mt-3 py-3 px-4 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer shadow-sm">
-                        <i data-lucide="fingerprint" class="w-4 h-4"></i>
-                        <span>Unlock with Biometrics (Face ID / Fingerprint)</span>
-                    </button>
+                        <!-- Password -->
+                        <div class="lock-field">
+                            <label class="lock-field-label" for="lock-password">
+                                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                                <span>Password</span>
+                            </label>
+                            <div class="lock-input-wrap">
+                                <span class="lock-input-icon"><i data-lucide="key-round" class="w-4 h-4"></i></span>
+                                <input type="password" id="lock-password" placeholder="Enter password" autocomplete="current-password" onkeydown="if(event.key==='Enter')checkLockPassword()">
+                                <button type="button" class="lock-toggle-visibility" onclick="toggleLockPasswordVisibility()" aria-label="Toggle password visibility">
+                                    <i data-lucide="eye" class="w-4 h-4" id="lock-eye-icon"></i>
+                                </button>
+                            </div>
+                        </div>
 
-                    <button type="button" id="lock-mpin-toggle" class="lock-switch-link" onclick="showMPinPanel()">Unlock with Device PIN instead</button>
+                        <!-- Submit Button -->
+                        <button id="lock-submit" onclick="checkLockPassword()">
+                            <span id="lock-submit-label">Sign In</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            <span class="lock-spinner" id="lock-spinner"></span>
+                        </button>
+
+                        <!-- Phone Biometric (Fingerprint / Face ID) Button -->
+                        <button type="button" id="lock-biometric-btn" onclick="triggerBiometricLogin()" class="hidden w-full mt-3 py-3 px-4 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer shadow-sm">
+                            <i data-lucide="fingerprint" class="w-4 h-4"></i>
+                            <span>Unlock with Biometrics (Face ID / Fingerprint)</span>
+                        </button>
+
+                        <button type="button" id="lock-mpin-toggle" class="lock-switch-link" onclick="showMPinPanel()">Unlock with Device PIN instead</button>
+                    </div>
+
+                    <!-- Error Display -->
+                    <div id="lock-error"></div>
                 </div>
 
-                <!-- Error Display -->
-                <div id="lock-error"></div>
+                <!-- Minimal Card Footer -->
+                <div class="lock-card-footer">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i>
+                    <span>256-Bit Protected &bull; Prism Healthcare Systems</span>
+                </div>
             </div>
-
-            <!-- Minimal Card Footer -->
-            <div class="lock-card-footer">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                <span>Prism Healthcare Systems &bull; Secure Portal</span>
-                        </div>
         </div>
     </div>
 
@@ -2791,14 +4034,13 @@ html.dark .instruction-modal-footer {
         </aside>
 
         <main class="flex-1 min-w-0 p-3.5 sm:p-6 lg:p-10 relative overflow-y-auto overflow-x-hidden h-screen">
-            <header class="flex justify-between items-center mb-5 lg:mb-8">
-                <div class="flex items-center gap-3">
-                    <!-- Circular Black Logo Badge (Tap to open Mobile Navigation) -->
-                    <div class="w-12 h-12 rounded-full overflow-hidden flex items-center justify-center bg-black border border-slate-200/80 dark:border-slate-800 shadow-sm p-0.5 flex-shrink-0 block lg:hidden cursor-pointer active:scale-95 transition-transform" onclick="toggleMobileMoreSheet()" title="Open Navigation Menu" role="button">
-                        <img src="prismapplogo.png" class="h-full w-full object-contain rounded-full" alt="Logo">
+            <header class="flex justify-between items-center mb-5 lg:mb-8 gap-2">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <!-- Logo Badge (Tap to open Mobile/Tablet Navigation) -->
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden flex items-center justify-center bg-black border border-slate-200/80 dark:border-slate-700 shadow-sm p-0.5 flex-shrink-0 block lg:hidden cursor-pointer active:scale-95 transition-transform" onclick="toggleMobileMoreSheet()" title="Open Navigation Menu" role="button">
+                        <img src="prismapplogo.png" class="h-full w-full object-contain rounded-lg" alt="Logo">
                     </div>
-                    <div class="flex flex-col justify-center">
-                        <!-- Live Indicator & ClinioSphere Label (Exact match to screenshot) -->
+                    <div class="flex flex-col justify-center min-w-0">
                         <div class="flex items-center gap-1.5 mb-0.5">
                             <span class="relative flex h-2 w-2">
                                 <span id="status-bulb-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -2807,29 +4049,24 @@ html.dark .instruction-modal-footer {
                             <span class="text-[10px] font-black tracking-wider text-indigo-600 dark:text-indigo-400 uppercase">ClinioSphere</span>
                         </div>
 
-                        <!-- Clean Bold Title -->
-                        <h1 id="tab-title" class="text-2xl lg:text-3xl font-black tracking-tight text-slate-900 dark:text-white uppercase leading-none">Dashboard</h1>
+                        <h1 id="tab-title" class="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900 dark:text-white leading-none truncate">Dashboard</h1>
 
-                        <!-- Dynamic Personalized User Greeting -->
-                        <p id="user-greeting-header" class="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
+                        <p id="user-greeting-header" class="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5 truncate">
                             <span id="user-greeting-prefix">Good morning,</span>
-                            <span id="user-greeting-name" class="font-bold text-slate-800 dark:text-slate-200">Administrator</span>
-                            <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span id="user-greeting-name" class="font-bold text-slate-800 dark:text-slate-200 truncate">Administrator</span>
+                            <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0"></span>
                         </p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <!-- Connection status hidden on mobile, visible on desktop -->
-                    <div id="connection-status" class="hidden lg:flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-sm text-[10px] font-black uppercase">
+                <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+                    <!-- Connection status visible on tablet & desktop -->
+                    <div id="connection-status" class="hidden md:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-xs text-[10px] font-black uppercase">
                         <span id="connection-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
                         <span id="connection-text" class="text-emerald-600">Online</span>
                     </div>
 
-                    <!-- AUTO-LOGOUT PAUSED INDICATOR (tap to resume) -->
-                    <button id="auto-logout-paused-pill" onclick="toggleAutoLogoutPause()" class="hidden items-center gap-1.5 px-3 py-2 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 shadow-sm text-[10px] font-black uppercase text-amber-700 dark:text-amber-300 cursor-pointer" title="Auto-logout is paused — tap to resume">
-                        <i data-lucide="pause" class="w-3.5 h-3.5"></i>
-                        <span>Auto-logout paused</span>
-                    </button>
+                    <!-- AUTO-LOGOUT PAUSED INDICATOR (Moved into Settings menu; kept hidden on front page) -->
+                    <button id="auto-logout-paused-pill" onclick="toggleAutoLogoutPause()" class="hidden" style="display:none !important" aria-hidden="true" tabindex="-1"></button>
 
                     <!-- ADMIN HUB EXECUTIVE TRIGGER (Admin Only) -->
                     <button id="header-admin-hub-btn" onclick="openAdminHubModal()" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white shadow-sm hover:shadow active:scale-95 transition-all text-xs font-black uppercase cursor-pointer" title="Clinic Administrator Command Center">
@@ -2973,16 +4210,33 @@ html.dark .instruction-modal-footer {
                                 <span class="text-[9px] px-2 py-0.5 rounded-lg bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300 font-black uppercase">Bio</span>
                             </button>
 
-                            <!-- Option: Pause Auto-Logout (Available for All Users) -->
-                            <button onclick="toggleAutoLogoutPause();" class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-[0.98] transition-all cursor-pointer">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
+                            <!-- Option: Pause Auto-Logout (Kept cleanly inside Settings for All Users) -->
+                            <button id="settings-auto-logout-btn" onclick="toggleAutoLogoutPause();" class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-[0.98] transition-all cursor-pointer">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div id="settings-auto-logout-icon" class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
                                         <i data-lucide="pause" class="w-4 h-4"></i>
                                     </div>
-                                    <span>Pause Auto-Logout</span>
+                                    <div class="text-left min-w-0">
+                                        <span class="block truncate">Pause Auto-Logout</span>
+                                        <span id="settings-auto-logout-sub" class="block text-[9.5px] font-semibold text-slate-400 dark:text-slate-500">Locks after 5 min idle</span>
+                                    </div>
                                 </div>
-                                <span id="auto-logout-pause-badge" class="text-[9px] px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-black uppercase">On &bull; 5 min</span>
+                                <span id="auto-logout-pause-badge" class="text-[9px] px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-black uppercase shrink-0">On &bull; 5 min</span>
                             </button>
+
+                            <!-- Option: Welcome & Auto Screensaver -->
+                            <div class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">
+                                <button type="button" onclick="toggleMobileSettingsMenu(); if(typeof startScreensaver==='function')startScreensaver();" class="flex-1 flex items-center gap-2.5 text-left text-xs font-bold text-slate-700 dark:text-slate-200 active:scale-[0.98] transition-all cursor-pointer min-w-0">
+                                    <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
+                                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span class="block truncate">Screensaver</span>
+                                        <span class="block text-[9.5px] font-semibold text-slate-400 dark:text-slate-500 truncate">Tap to launch now</span>
+                                    </div>
+                                </button>
+                                <button type="button" id="screensaver-idle-badge" onclick="cycleScreensaverTimeout(event)" title="Tap to change automatic idle screensaver delay" class="text-[9px] px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-black uppercase shrink-0 hover:bg-indigo-200 dark:hover:bg-indigo-900 transition-colors cursor-pointer">Auto &bull; 1m</button>
+                            </div>
 
                             <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
 
@@ -3265,24 +4519,24 @@ html.dark .instruction-modal-footer {
   <!-- ── 6. OUTSTANDING DUES CARD (ADMIN ONLY) ── -->
   <div id="dues-widget-card" class="glass-card p-4 sm:p-6 rounded-xl shadow-xs border border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 relative overflow-hidden">
     <div class="h-1 w-full absolute top-0 left-0 bg-gradient-to-r from-rose-500 via-amber-500 to-rose-400"></div>
-    <div class="flex items-center justify-between mb-3 sm:mb-5 pb-2.5 sm:pb-3 border-b border-slate-100 dark:border-slate-800">
-      <div>
+    <div class="flex flex-wrap items-center justify-between gap-2.5 mb-3 sm:mb-5 pb-2.5 sm:pb-3 border-b border-slate-100 dark:border-slate-800">
+      <div class="min-w-0">
         <div class="flex items-center gap-1.5 sm:gap-2">
           <h4 class="text-xs font-black uppercase text-slate-800 dark:text-slate-200 tracking-wider">Outstanding Dues</h4>
           <span class="px-2 py-0.5 rounded-full text-[8px] font-black uppercase bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/80 dark:border-amber-900/40">Pending</span>
         </div>
         <p class="text-[8.5px] sm:text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase mt-0.5 tracking-wider">Patient Accounts Requiring Follow-Up</p>
       </div>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="openBatchReminderModal()" class="text-[8.5px] sm:text-[9px] font-black bg-[#25D366] hover:bg-[#20BA5F] text-white px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg uppercase shadow-xs flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer active:scale-95" title="Send WhatsApp reminders to patients with outstanding dues">
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button type="button" onclick="openBatchReminderModal()" class="text-[9px] font-black bg-[#25D366] hover:bg-[#20BA5F] text-white px-2.5 sm:px-3 py-1.5 rounded-lg uppercase shadow-xs flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer active:scale-95" title="Send WhatsApp reminders to patients with outstanding dues">
           <i data-lucide="send" class="w-3 h-3"></i>
           <span>Batch Remind</span>
         </button>
-        <button type="button" id="show-snoozed-btn" onclick="toggleShowSnoozed()" class="text-[8.5px] sm:text-[9px] font-black bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg uppercase flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer active:scale-95" title="Show/hide snoozed patients">
+        <button type="button" id="show-snoozed-btn" onclick="toggleShowSnoozed()" class="text-[9px] font-black bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 px-2.5 sm:px-3 py-1.5 rounded-lg uppercase flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer active:scale-95" title="Show/hide snoozed patients">
           <i data-lucide="eye-off" class="w-3 h-3"></i>
           <span id="snoozed-btn-label">Snoozed</span>
         </button>
-        <span class="text-[8.5px] sm:text-[9px] font-black bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg uppercase border border-rose-200/80 dark:border-rose-900 shadow-xs flex items-center gap-1 sm:gap-1.5">
+        <span class="text-[9px] font-black bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 px-2.5 sm:px-3 py-1.5 rounded-lg uppercase border border-rose-200/80 dark:border-rose-900 shadow-xs flex items-center gap-1 sm:gap-1.5">
           <i data-lucide="clock" class="w-3 h-3"></i>
           <span class="hidden sm:inline">Action</span> Required
         </span>
@@ -3295,7 +4549,7 @@ html.dark .instruction-modal-footer {
   <!-- ── 8. PACKAGE ENDING SOON CARD (ADMIN ONLY) ── -->
   <div id="ending-soon-widget-card" class="glass-card p-4 sm:p-6 rounded-xl shadow-xs border border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 relative overflow-hidden">
     <div class="h-1 w-full absolute top-0 left-0 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400"></div>
-    <div class="flex items-center justify-between mb-3 sm:mb-5 pb-2.5 sm:pb-3 border-b border-slate-100 dark:border-slate-800">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-5 pb-2.5 sm:pb-3 border-b border-slate-100 dark:border-slate-800">
       <div>
         <div class="flex items-center gap-1.5 sm:gap-2">
           <h4 class="text-xs font-black uppercase text-slate-800 dark:text-slate-200 tracking-wider">Package Ending Soon</h4>
@@ -3721,6 +4975,21 @@ html.dark .instruction-modal-footer {
                                 </div>
                             </div>
 
+                            <!-- Enrollment Baseline VAS Pain Score (0 - 10) -->
+                            <div class="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/70 mb-3">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label class="text-[10px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5 cursor-pointer">
+                                        <input type="checkbox" id="en-vas-enabled" onchange="updateEnrollVasUI(true)" class="accent-indigo-600 rounded">
+                                        <span>Baseline VAS Pain Score (0–10)</span>
+                                    </label>
+                                    <span id="en-vas-badge" class="px-2 py-0.5 rounded-full text-[9px] font-black bg-slate-100 text-slate-500 border border-slate-200">Not Recorded</span>
+                                </div>
+                                <input type="range" id="en-vas-slider" min="0" max="10" value="4" onpointerdown="onEnrollVasTouched()" oninput="onEnrollVasTouched()" onchange="onEnrollVasTouched()" class="w-full h-2 rounded-lg appearance-none cursor-pointer accent-indigo-600 bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500">
+                                <div class="flex justify-between text-[8px] font-black text-slate-400 mt-0.5 px-0.5">
+                                    <span>0 None</span><span>3 Mild</span><span>5 Moderate</span><span>7 Severe</span><span>10 Max</span>
+                                </div>
+                            </div>
+
                             <div class="flex items-center justify-between ml-1 mb-1">
                                 <span class="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 tracking-wider">Recorded Anatomic Findings</span>
                                 <span class="text-[9px] font-bold text-slate-400 uppercase">SOAP Baseline</span>
@@ -4071,9 +5340,9 @@ html.dark .instruction-modal-footer {
                         <!-- Backdrop overlay for mobile bottom sheet -->
                         <div id="session-drawer-backdrop" onclick="toggleSessionDrawer(false)" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[9990] hidden lg:hidden max-lg:opacity-0 transition-opacity duration-300"></div>
 
-                        <!-- Calendar Logging Container with mobile drawer properties -->
+                        <!-- Calendar Logging Container with mobile/tablet drawer properties -->
                         <div id="session-form-container" class="glass-card p-6 lg:p-8 rounded-[2.5rem] lg:rounded-[3rem] shadow-2xl sticky lg:top-4 h-fit border-slate-200/70 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 z-[200]
-                            max-lg:fixed max-lg:bottom-0 max-lg:left-0 max-lg:right-0 max-lg:h-fit max-lg:max-h-[92vh] max-lg:overflow-y-auto max-lg:rounded-t-[2.5rem] max-lg:border-t max-lg:border-slate-200/80 dark:max-lg:border-slate-800
+                            max-lg:fixed max-lg:bottom-0 max-lg:left-0 max-lg:right-0 md:max-w-2xl md:mx-auto max-lg:h-fit max-lg:max-h-[92vh] max-lg:overflow-y-auto max-lg:rounded-t-[1.5rem] max-lg:border-t max-lg:border-slate-200/80 dark:max-lg:border-slate-800
                             max-lg:bg-white dark:max-lg:bg-slate-900 max-lg:p-5 max-lg:pb-10 max-lg:z-[9999]
                             max-lg:translate-y-full max-lg:transition-transform max-lg:duration-300 max-lg:ease-out">
                             
@@ -4275,13 +5544,13 @@ html.dark .instruction-modal-footer {
                         </div>
                         <div>
                             <label class="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 block mb-2 ml-1 tracking-wider">Search Registered Visits</label>
-                            <div class="flex gap-2.5">
-                                <input type="text" id="registry-search-input" onkeyup="filterRegistryTable()" placeholder="Patient name or clinical ID..." class="flex-1 p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 transition-all text-sm placeholder:text-slate-400">
-                                <button type="button" id="reg-print-btn" onclick="printDailyRegistry()" class="toolbar-btn bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 flex-shrink-0 px-5 rounded-2xl font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-md transition-all active:scale-95 cursor-pointer" title="Print today's register">
+                            <div class="flex flex-wrap gap-2.5">
+                                <input type="text" id="registry-search-input" onkeyup="filterRegistryTable()" placeholder="Patient name or clinical ID..." class="flex-1 min-w-[200px] p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 transition-all text-sm placeholder:text-slate-400">
+                                <button type="button" id="reg-print-btn" onclick="printDailyRegistry()" class="toolbar-btn bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 flex-shrink-0 px-4 py-3 rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer" title="Print today's register">
                                     <i data-lucide="printer" class="w-4 h-4"></i>
                                     <span>Print</span>
                                 </button>
-                                <button id="reg-download-btn" onclick="openRegistryDownloadModal()" class="toolbar-btn bg-slate-900 dark:bg-slate-800 text-white hover:bg-slate-800 dark:hover:bg-slate-700 flex-shrink-0 px-5 rounded-2xl font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-md transition-all active:scale-95 cursor-pointer" title="Download Registry CSV">
+                                <button id="reg-download-btn" onclick="openRegistryDownloadModal()" class="toolbar-btn bg-slate-900 dark:bg-slate-800 text-white hover:bg-slate-800 dark:hover:bg-slate-700 flex-shrink-0 px-4 py-3 rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer" title="Download Registry CSV">
                                     <i data-lucide="download" class="w-4 h-4"></i> 
                                     <span>Download CSV</span>
                                 </button>
@@ -4500,7 +5769,7 @@ html.dark .instruction-modal-footer {
                         <!-- Patient Selection Bar: Single Clean Row -->
                         <div class="bg-slate-50/70 dark:bg-slate-950/40 p-3.5 sm:p-4 rounded-2xl border border-slate-200/60 dark:border-slate-800/60 relative z-30">
                             <label class="text-[9px] font-black uppercase text-slate-400 dark:text-slate-500 block mb-1.5 ml-1 tracking-wider">Prescribing For (Active Patient):</label>
-                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5" style="display: flex; gap: 10px; align-items: center;">
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                                 <!-- Searchable Patient Combobox -->
                                 <div class="relative flex-1" id="ex-patient-combobox-wrap" style="position: relative; flex: 1; width: 100%;">
                                     <div class="relative flex items-center ex-combobox-input-inner" style="position: relative; width: 100%; display: flex; align-items: center;">
@@ -4857,12 +6126,12 @@ html.dark .instruction-modal-footer {
                                 <h4 class="text-xs font-black uppercase text-slate-800 dark:text-slate-200 tracking-wider">Inquiry Follow-up Registry</h4>
                                 <p class="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase mt-0.5">Manage patient inquiries, follow-up reminders & enrollments</p>
                             </div>
-                            <div class="flex items-center gap-3 w-full md:w-auto">
-                                <div class="relative flex-1 md:w-64">
+                            <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full md:w-auto">
+                                <div class="relative flex-1 min-w-[200px] md:w-64">
                                     <input type="text" id="iq-search-input" onkeyup="filterIqTable()" placeholder="Search inquiries..." class="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500">
                                     <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none"></i>
                                 </div>
-                                <div class="flex bg-slate-200/80 dark:bg-slate-950 p-1 rounded-xl gap-1 text-[9px] font-black uppercase border border-slate-200 dark:border-slate-800">
+                                <div class="flex bg-slate-200/80 dark:bg-slate-950 p-1 rounded-xl gap-1 text-[9px] font-black uppercase border border-slate-200 dark:border-slate-800 shrink-0">
                                     <button id="iq-filter-pending" onclick="setIqFilter('pending')" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-sm transition-all cursor-pointer">Pending</button>
                                     <button id="iq-filter-confirmed" onclick="setIqFilter('confirmed')" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer">Confirmed</button>
                                     <button id="iq-filter-all" onclick="setIqFilter('all')" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer">All</button>
@@ -5056,12 +6325,12 @@ html.dark .instruction-modal-footer {
                             </div>
                             <p class="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-slate-500 mt-1">Collection, expenditure, commission & net saving — collection uses session fees, the same basis as the dashboard</p>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <label for="fin-month" class="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400">Month</label>
-                            <input type="month" id="fin-month" onchange="renderFinanceTab()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-slate-800 dark:text-slate-100 cursor-pointer">
-                            <button onclick="saveMonthlyFinance()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase shadow-sm cursor-pointer whitespace-nowrap">Save Totals</button>
-                            <button onclick="downloadMonthlyFinanceReport()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black uppercase shadow-sm cursor-pointer whitespace-nowrap">Monthly PDF</button>
-                            <button onclick="downloadYearlyFinanceReport()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase shadow-sm cursor-pointer whitespace-nowrap">Yearly PDF</button>
+                            <input type="month" id="fin-month" onchange="renderFinanceTab()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-slate-800 dark:text-slate-100 cursor-pointer flex-1 sm:flex-none min-w-[140px]">
+                            <button onclick="saveMonthlyFinance()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase shadow-sm cursor-pointer whitespace-nowrap">Save Totals</button>
+                            <button onclick="downloadMonthlyFinanceReport()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black uppercase shadow-sm cursor-pointer whitespace-nowrap">Monthly PDF</button>
+                            <button onclick="downloadYearlyFinanceReport()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase shadow-sm cursor-pointer whitespace-nowrap">Yearly PDF</button>
                         </div>
                     </div>
                     <p id="fin-backend-note" class="hidden mt-4 text-[11px] font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900/50 rounded-xl px-3 py-2">Expenses & commission rules need the updated backend file (Prism-Backend-Finance.gs) deployed — collection below is shown from the data already on this device.</p>
@@ -5141,7 +6410,7 @@ html.dark .instruction-modal-footer {
                         </div>
                         <span id="fin-expense-month-total" class="text-[9px] font-black bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg uppercase border border-rose-200/80 dark:border-rose-900 shadow-xs">₹0 this month</span>
                     </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3">
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-2.5 sm:gap-3">
                         <input type="date" id="fin-exp-date" class="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-slate-800 dark:text-slate-100">
                         <select id="fin-exp-category" class="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-slate-800 dark:text-slate-100 cursor-pointer">
                             <option>Rent</option>
@@ -5154,7 +6423,7 @@ html.dark .instruction-modal-footer {
                         </select>
                         <input type="number" id="fin-exp-amount" min="0" placeholder="Amount ₹" class="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-slate-800 dark:text-slate-100">
                         <input type="text" id="fin-exp-note" placeholder="Note (optional)" class="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-slate-800 dark:text-slate-100">
-                        <button onclick="addFinanceExpense()" class="col-span-2 sm:col-span-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black uppercase shadow-sm cursor-pointer">Add Expense</button>
+                        <button onclick="addFinanceExpense()" class="col-span-2 md:col-span-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black uppercase shadow-sm cursor-pointer min-h-[44px]">Add Expense</button>
                     </div>
                     <div id="fin-expense-list" class="space-y-2 mt-4"></div>
                 </div>
@@ -6790,9 +8059,9 @@ html.dark .instruction-modal-footer {
             </div>
         </div>
 
-    <!-- MOBILE "MORE" BOTTOM SHEET / ACTION DRAWER -->
-    <div id="mobile-more-backdrop" onclick="closeMobileMoreSheet()" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 transition-opacity duration-200 lg:hidden"></div>
-    <div id="mobile-more-sheet" class="hidden fixed bottom-[58px] left-0 right-0 bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 rounded-t-3xl shadow-2xl p-4 pb-5 z-40 lg:hidden max-h-[75vh] overflow-y-auto">
+    <!-- MOBILE / TABLET "MORE" SHEET / ACTION DRAWER -->
+    <div id="mobile-more-backdrop" onclick="closeMobileMoreSheet()" class="hidden fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-40 transition-opacity duration-200 lg:hidden"></div>
+    <div id="mobile-more-sheet" class="hidden fixed bottom-[58px] left-0 right-0 bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 rounded-t-3xl shadow-2xl p-4 pb-5 z-40 lg:hidden max-h-[75vh] overflow-y-auto backdrop-blur-2xl">
         <div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-3"></div>
         <div class="flex items-center justify-between px-1 mb-3">
             <span class="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">More Clinical Modules</span>
@@ -6903,8 +8172,8 @@ html.dark .instruction-modal-footer {
         </div>
     </div>
 
-    <!-- MOBILE BOTTOM NAVIGATION (Visible only on Mobile - 5 Equal Grid Columns, 100% Non-Sliding) -->
-        <div id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-slate-950/95 border-t border-slate-200/90 dark:border-slate-800/90 py-1.5 grid grid-cols-5 items-center z-50 shadow-[0_-8px_25px_rgba(0,0,0,0.08)] backdrop-blur-xl">
+    <!-- MOBILE / TABLET BOTTOM DOCK (5 Equal Grid Columns, Pill Floating on Tablet) -->
+        <div id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-slate-950/90 border-t border-slate-200/90 dark:border-slate-800/90 py-1.5 grid grid-cols-5 items-center z-50 shadow-[0_-8px_25px_rgba(15,23,42,0.08)] backdrop-blur-2xl">
             <button onclick="switchTab('overview', this); closeMobileMoreSheet();" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-[8.5px] font-black uppercase transition-all mobile-nav-active cursor-pointer">
                 <i data-lucide="layout-grid" class="w-5 h-5 transition-transform duration-200"></i>
                 <span>Home</span>
@@ -6927,6 +8196,71 @@ html.dark .instruction-modal-footer {
             </button>
         </div>
     </div><!-- /#app-root -->
+
+    <!-- ANIMATED WELCOME SCREEN & AUTOMATIC AMBIENT SCREENSAVER -->
+    <div id="cs-welcome-screensaver" data-mode="welcome" role="dialog" aria-modal="true" aria-label="ClinioSphere Welcome and Screensaver" onclick="handleWelcomeScreensaverTap(event)">
+        <div class="cs-ws-orb cs-ws-orb-1"></div>
+        <div class="cs-ws-orb cs-ws-orb-2"></div>
+        <div class="cs-ws-orb cs-ws-orb-3"></div>
+        <div class="cs-ws-grid-bg"></div>
+
+        <div class="cs-ws-stage">
+            <div class="cs-ws-emblem-wrap">
+                <div class="cs-ws-emblem-ring"></div>
+                <div class="cs-ws-emblem-card">
+                    <img src="prismapplogo.png" onerror="this.onerror=null; this.src='prism1.png';" alt="Prism ClinioSphere Logo">
+                </div>
+            </div>
+
+            <svg class="cs-ws-ecg" viewBox="0 0 180 34" aria-hidden="true">
+                <defs>
+                    <linearGradient id="csEcgGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#818cf8" />
+                        <stop offset="50%" stop-color="#38bdf8" />
+                        <stop offset="100%" stop-color="#34d399" />
+                    </linearGradient>
+                </defs>
+                <path class="cs-ws-ecg-path" d="M2,18 L48,18 L58,18 L66,8 L75,27 L84,4 L93,30 L102,15 L110,18 L178,18" />
+            </svg>
+
+            <div class="cs-ws-badge">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="cs-ws-badge-text">Welcome Back</span>
+            </div>
+
+            <div class="cs-ws-clock-block">
+                <div class="cs-ws-clock-row">
+                    <span id="cs-ws-clock-hm" class="cs-ws-clock-hm">--:--</span>
+                    <span id="cs-ws-clock-ampm" class="cs-ws-clock-ampm">--</span>
+                </div>
+                <div id="cs-ws-clock-date" class="cs-ws-clock-date">Loading date...</div>
+            </div>
+
+            <div class="cs-ws-hero-card">
+                <h2 class="cs-ws-title">
+                    <span id="cs-ws-greeting">Good day,</span>
+                    <span id="cs-ws-user" class="cs-ws-title-name">Administrator</span>
+                </h2>
+                <p id="cs-ws-subtitle" class="cs-ws-sub">ClinioSphere &bull; Prism Clinical Intelligence</p>
+                <div class="cs-ws-meta">
+                    <span class="cs-ws-pill">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                        <span id="cs-ws-role">Clinician</span>
+                    </span>
+                    <span class="cs-ws-pill" id="cs-ws-session-pill">SESS-Active</span>
+                    <span class="cs-ws-pill" id="cs-ws-status-pill">Workspace Ready</span>
+                </div>
+            </div>
+
+            <div class="cs-ws-progress-wrap">
+                <div class="cs-ws-progress-track">
+                    <div class="cs-ws-progress-bar"></div>
+                </div>
+            </div>
+
+            <p id="cs-ws-hint" class="cs-ws-hint">Tap anywhere or press any key to enter workspace</p>
+        </div>
+    </div>
 
     <script>
         // ─── 1. CLIENT SHIELD & SPEED OPTIMIZER ───
@@ -7017,12 +8351,8 @@ html.dark .instruction-modal-footer {
 
         const getLocalISOString = () => new Date().toLocaleDateString('sv-SE');
 function updateLiveClock() {
-    const dateEl = document.getElementById('live-date-text');
-    const timeEl = document.getElementById('live-time-text');
-    if (!dateEl || !timeEl) return;
-    
     const now = new Date();
-    
+
     // Format Date (e.g., Wed, 29 Jul 2026)
     const dateStr = now.toLocaleDateString('en-IN', {
         timeZone: 'Asia/Kolkata',
@@ -7031,7 +8361,7 @@ function updateLiveClock() {
         month: 'short',
         year: 'numeric'
     });
-    
+
     // Format Time (e.g., 05:00:48 PM)
     const timeStr = now.toLocaleTimeString('en-IN', {
         timeZone: 'Asia/Kolkata',
@@ -7040,9 +8370,44 @@ function updateLiveClock() {
         second: '2-digit',
         hour12: true
     });
-    
-    dateEl.innerText = dateStr;
-    timeEl.innerText = timeStr;
+
+    const dateEl = document.getElementById('live-date-text');
+    const timeEl = document.getElementById('live-time-text');
+    if (dateEl && timeEl) {
+        dateEl.innerText = dateStr;
+        timeEl.innerText = timeStr;
+    }
+
+    // Keep Lock Showcase clock synced
+    const lsTimeEl = document.getElementById('lock-showcase-time');
+    const lsDateEl = document.getElementById('lock-showcase-date');
+    if (lsTimeEl && lsDateEl) {
+        lsTimeEl.innerText = timeStr;
+        lsDateEl.innerText = dateStr;
+    }
+
+    // Keep Ambient Screensaver Clock in sync (no duplicate timer needed)
+    const wsHmEl = document.getElementById('cs-ws-clock-hm');
+    const wsAmpmEl = document.getElementById('cs-ws-clock-ampm');
+    const wsDateEl = document.getElementById('cs-ws-clock-date');
+    if (wsHmEl && wsAmpmEl && wsDateEl) {
+        const hmFull = now.toLocaleTimeString('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+        });
+        const parts = hmFull.trim().split(/\s+/);
+        wsHmEl.innerText = parts[0] || hmFull;
+        wsAmpmEl.innerText = (parts[1] || '').toUpperCase();
+        wsDateEl.innerText = now.toLocaleDateString('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            weekday: 'long',
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric'
+        });
+    }
 }
 updateLiveClock();
 setInterval(updateLiveClock, 1000);
@@ -7081,7 +8446,14 @@ setInterval(updateLiveClock, 1000);
     if (typeof updateUserGreeting === 'function') updateUserGreeting();
     if (typeof applyRolePermissions === 'function') applyRolePermissions();
     if (typeof updateAutoLogoutPauseUI === 'function') updateAutoLogoutPauseUI();
+    if (typeof updateScreensaverIdleUI === 'function') updateScreensaverIdleUI();
     if (typeof markActiveSortMenuItem === 'function') markActiveSortMenuItem();
+
+    // Animate Welcome Screen once right after interactive login
+    if (window._pendingWelcomeScreen) {
+        window._pendingWelcomeScreen = false;
+        if (typeof window.showWelcomeScreen === 'function') window.showWelcomeScreen();
+    }
 
     // Initialize the inactivity tracking timer immediately upon unlock
     if (window.resetInactivityTimer) resetInactivityTimer();
@@ -7490,7 +8862,33 @@ async function checkLockPassword() {
 
 let mpinVisible = false;
 
+        function toggleMPinVisibility() {
+            mpinVisible = !mpinVisible;
+            const icon = document.getElementById('lock-mpin-eye-icon');
+            if (icon) {
+                icon.setAttribute('data-lucide', mpinVisible ? 'eye-off' : 'eye');
+                if (window.lucide) lucide.createIcons({ root: icon.parentElement || document });
+            }
+            renderMPinDots();
+        }
+
+        function syncLockModeTabs(isPin) {
+            const tPin = document.getElementById('lock-tab-mpin');
+            const tPwd = document.getElementById('lock-tab-password');
+            if (tPin) {
+                tPin.classList.toggle('is-active', !!isPin);
+                tPin.setAttribute('aria-selected', isPin ? 'true' : 'false');
+            }
+            if (tPwd) {
+                tPwd.classList.toggle('is-active', !isPin);
+                tPwd.setAttribute('aria-selected', !isPin ? 'true' : 'false');
+            }
+            const errEl = document.getElementById('lock-error');
+            if (errEl) errEl.innerText = '';
+        }
+
         function showMPinPanel() {
+            syncLockModeTabs(true);
             const savedUser = localStorage.getItem('prism_device_user') || localStorage.getItem('prism_mpin_user');
             const displayEl = document.getElementById('lock-mpin-username-display');
             if (displayEl) {
@@ -7528,6 +8926,7 @@ let mpinVisible = false;
         }
 
         function showPasswordLogin() {
+            syncLockModeTabs(false);
             const pwdPanel = document.getElementById('lock-password-panel');
             if (pwdPanel) pwdPanel.classList.remove('hidden');
             const pinPanel = document.getElementById('lock-mpin-panel');
@@ -8218,6 +9617,9 @@ if (saveBtnEl) saveBtnEl.addEventListener('click', () => {
 // ---- Render findings list into the Enroll tab ----
 function renderFindings(){
   if (!entriesEl) return;
+  if (typeof window.syncEnrollVasFromBodyChart === 'function') {
+    window.syncEnrollVasFromBodyChart(entries);
+  }
   if (!entries.length) {
     if (emptyState) emptyState.style.display = '';
     entriesEl.innerHTML = '';
@@ -10449,6 +11851,11 @@ document.addEventListener('click', function(e) {
                 localStorage.setItem('prism_user', validUser);
             } catch (e) {}
 
+            // Trigger animated Welcome Screen on interactive sign-in (skipped in automated test runs)
+            if (!window._csTestingMode) {
+                window._pendingWelcomeScreen = true;
+            }
+
             updateAuditTelemetryDisplay();
             updateUserGreeting();
 
@@ -12238,7 +13645,7 @@ function getAdvanceSessionLabel(r, p, explicitMode) {
                     id: id,
                     name: rawLookupKey,
                     phone: (r[3] && !String(r[3]).includes('#ERROR')) ? r[3] : '',
-                    diag: r[6] || '',
+                    diag: (typeof window.parseClinicalSessionNote === 'function' ? window.parseClinicalSessionNote(r[6]).cleanNote : String(r[6] || '').replace(/\s*\[[^\]]*(?:VAS:|Mod:|Feedback:)[^\]]*\]\s*$/i, '').trim()) || r[6] || '',
                     doctor: cleanDoctorName(r[16]) || '',
                     logs: [],
                     baseRate: 0,
@@ -12310,7 +13717,8 @@ function getAdvanceSessionLabel(r, p, explicitMode) {
             }
             if (r[4] && (!p.age || p.age === '')) p.age = String(r[4]);
             if (r[5] && (!p.gender || p.gender === '')) p.gender = String(r[5]);
-            if (r[6] && (!p.diag || p.diag === '' || p.diag === 'General Rehab')) p.diag = String(r[6]);
+            const rCleanDiag = (typeof window.parseClinicalSessionNote === 'function' ? window.parseClinicalSessionNote(r[6]).cleanNote : String(r[6] || '').replace(/\s*\[[^\]]*(?:VAS:|Mod:|Feedback:)[^\]]*\]\s*$/i, '').trim());
+            if (rCleanDiag && (!p.diag || p.diag === '' || p.diag === 'General Rehab')) p.diag = rCleanDiag;
             if (r[14] && (!p.address || p.address === '')) p.address = String(r[14]);
             if (r[16] && (!p.doctor || !cleanDoctorName(p.doctor))) {
                 const cDoc = cleanDoctorName(r[16]);
@@ -12340,7 +13748,8 @@ function getAdvanceSessionLabel(r, p, explicitMode) {
                     if (isEnrollRow) p.discount = toNum(r[12]);
                     if (r[4]) p.age = String(r[4]);
                     if (r[5]) p.gender = String(r[5]);
-                    if (r[6]) p.diag = String(r[6]);
+                    const rEnrollCleanDiag = (typeof window.parseClinicalSessionNote === 'function' ? window.parseClinicalSessionNote(r[6]).cleanNote : String(r[6] || '').replace(/\s*\[[^\]]*(?:VAS:|Mod:|Feedback:)[^\]]*\]\s*$/i, '').trim());
+                    if (rEnrollCleanDiag) p.diag = rEnrollCleanDiag;
                     if (r[14]) p.address = String(r[14]);
                 }
                 if (p.baseRate === 0 && fee > 0 && type !== "bill issued" && type !== "case closed" && type !== "case restarted") {
@@ -12993,6 +14402,13 @@ renderTables();
                 const cleanN = stripSalutation(String(nameVal || '')).trim().toLowerCase();
                 return cleanN || String(nameVal || '').trim().toLowerCase();
             };
+            const cleanRegDiag = (v) => {
+                const s = String(v || '').trim();
+                if (!s) return '';
+                return (typeof parseClinicalSessionNote === 'function')
+                    ? (parseClinicalSessionNote(s).baseNote || '')
+                    : s.replace(/\[(?:VAS|Mod|Feedback):[^\]]*\]/gi, '').replace(/\s*\|\s*(?=\||$)/g, '').trim();
+            };
 
             if (Array.isArray(globalData) && globalData.length > 0) {
                 // Pass 1: Gather any advance / package payments recorded for dateVal (single canonical key per patient)
@@ -13018,7 +14434,7 @@ renderTables();
                                 advancePaidOnDateByKey[cKey] = {
                                     id: pId,
                                     name: pName,
-                                    diag: String(r[6] || '').trim(),
+                                    diag: cleanRegDiag(r[6]),
                                     adv: adv,
                                     mode: validMode,
                                     purchased: toNum(r[10]) || 0
@@ -13027,7 +14443,7 @@ renderTables();
                                 advancePaidOnDateByKey[cKey].adv += adv;
                                 if (validMode !== 'Advance') advancePaidOnDateByKey[cKey].mode = validMode;
                                 if (!advancePaidOnDateByKey[cKey].name && pName) advancePaidOnDateByKey[cKey].name = pName;
-                                if (!advancePaidOnDateByKey[cKey].diag && r[6]) advancePaidOnDateByKey[cKey].diag = String(r[6]).trim();
+                                if (!advancePaidOnDateByKey[cKey].diag && r[6]) advancePaidOnDateByKey[cKey].diag = cleanRegDiag(r[6]);
                             }
                         }
                     }
@@ -13116,7 +14532,7 @@ renderTables();
                         localRows.push({
                             id: pId,
                             name: pName,
-                            diag: r[6] || (p ? p.diag : '') || (isDueOrPaymentOnly ? 'Due Payment / Balance Credit' : ''),
+                            diag: cleanRegDiag(r[6]) || (p ? p.diag : '') || (isDueOrPaymentOnly ? 'Due Payment / Balance Credit' : ''),
                             fee: isDueOrPaymentOnly ? 0 : fee,
                             mode: mode,
                             paid: paid,
@@ -14604,6 +16020,14 @@ function saveEnrollment() {
             p.outstandingDue = optDueBal;
         }
 
+        const enrollVasVal = (typeof window.getEnrollBaselineVas === 'function')
+            ? window.getEnrollBaselineVas(typeof entries !== 'undefined' ? entries : [])
+            : null;
+        const hasEnrollVas = (enrollVasVal !== null && !isNaN(enrollVasVal));
+        const session1CondWithVas = (hasEnrollVas && typeof window.composeClinicalSessionNote === 'function')
+            ? window.composeClinicalSessionNote(enrolledDiag, { vas: enrollVasVal })
+            : enrolledDiag;
+
         const nowIso = new Date().toISOString();
         const enrollRow = [
             nowIso,
@@ -14612,7 +16036,7 @@ function saveEnrollment() {
             enrolledPhone,
             enrolledAge,
             enrolledGender,
-            enrolledDiag,
+            isPkgEnroll ? enrolledDiag : session1CondWithVas,
             isPkgEnroll ? "Enrollment (Package)" : "Enrollment + Session 1",
             dateStr,
             optEnrollRate,
@@ -14637,7 +16061,7 @@ function saveEnrollment() {
                 enrolledPhone,
                 enrolledAge,
                 enrolledGender,
-                enrolledDiag,
+                session1CondWithVas,
                 "Rehab Session",
                 dateStr,
                 optEnrollRate,
@@ -14717,6 +16141,8 @@ function saveEnrollment() {
             phone: enrolledPhone,
             secondaryPhone: ph2,
             condition: enrolledDiag,
+            sessionCondition: session1CondWithVas,
+            vasScore: hasEnrollVas ? enrollVasVal : null,
             referredBy: enrolledReferredBy,
             branch: (document.getElementById('en-branch')?.value || '').trim(),
             grossAmount: gross,
@@ -14942,6 +16368,7 @@ function showEnrollmentSuccessPopup(patient) {
             resetEnrollBodyChart();
             if (typeof resetEnrollHepForm === 'function') resetEnrollHepForm();
             if (typeof window.resetEnrollExtrasUI === 'function') window.resetEnrollExtrasUI();
+            if (typeof window.resetEnrollVasUI === 'function') window.resetEnrollVasUI();
             if (typeof window.toggleEnrollPackageMode === 'function') window.toggleEnrollPackageMode();
         }
 
@@ -19793,6 +21220,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             const isOpening = menu.classList.contains('hidden');
             if (isOpening) {
                 if (typeof updateUserGreeting === 'function') updateUserGreeting();
+                if (typeof updateAutoLogoutPauseUI === 'function') updateAutoLogoutPauseUI();
+                if (typeof updateScreensaverIdleUI === 'function') updateScreensaverIdleUI();
                 menu.classList.remove('hidden');
                 if (window.lucide && typeof lucide.createIcons === 'function') {
                     lucide.createIcons();
@@ -19903,7 +21332,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             const rows = [];
             Object.keys(patientLookup).forEach(name => {
                 const p = patientLookup[name];
-                if (!p || p.outstandingDue <= 0) return;
+                const dueAmt = Number(p && p.outstandingDue) || 0;
+                if (!p || dueAmt <= 0) return;
                 const pKey = normId(p.id) || stripSalutation(p.name || name);
                 if (seenDues.has(pKey)) return;
                 seenDues.add(pKey);
@@ -19911,7 +21341,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                     name: p.name || name,
                     id: p.id,
                     phone: p.phone,
-                    due: p.outstandingDue,
+                    due: dueAmt,
                     isSnoozed: snoozed.has(p.id)
                 });
             });
@@ -22230,6 +23660,7 @@ async function confirmMarkPaid() {
         }
 
         async function logoutApp() {
+            if (typeof window.hideWelcomeScreensaver === 'function') window.hideWelcomeScreensaver(true);
             const user = getCurrentUser();
             const sessId = getCurrentSessionId();
             const duration = (typeof getSessionDuration === 'function') ? getSessionDuration() : '1m';
@@ -25026,7 +26457,7 @@ function toggleIqActionsMobile(idVal) {
     }
 }
 
-// ---------- 5-MINUTE AUTO-LOGOUT SYSTEM (DESKTOP & MOBILE RESILIENT) ----------
+// ---------- 5-MINUTE AUTO-LOGOUT & ANIMATED WELCOME / SCREENSAVER SYSTEM ----------
 let inactivityTimeout = null;
 let lastActivityTick = Date.now();
 const INACTIVITY_LIMIT = 5 * 60 * 1000; // 5 minutes in milliseconds
@@ -25034,24 +26465,215 @@ const ACTIVITY_THROTTLE_MS = 3 * 1000;  // 3 seconds throttle for active gesture
 let isAutoLoggingOut = false;
 
 // SAFE-ONLY: Pause auto-logout (frontend only, stored in this browser).
-// While paused, the 5-minute auto-logout never fires — manual logout
-// (and the lock screen) still work. The choice survives refresh.
+// Status & toggle live inside Settings menu rather than the front-page header.
 const AUTO_LOGOUT_PAUSE_KEY = 'prism_auto_logout_paused';
+const SCREENSAVER_IDLE_KEY = 'prism_screensaver_idle_ms';
+const SCREENSAVER_PRESETS = [60000, 120000, 300000, 30000, 0];
+let csWelcomeHideTimer = null;
+let csWelcomeFadeTimer = null;
+let csScreensaverEnteredAt = 0;
+let csScreensaverLastPtr = null;
+
 function isAutoLogoutPaused() {
     try { return localStorage.getItem(AUTO_LOGOUT_PAUSE_KEY) === '1'; } catch (e) { return false; }
 }
+function getScreensaverIdleMs() {
+    try {
+        const raw = localStorage.getItem(SCREENSAVER_IDLE_KEY);
+        if (raw === null || raw === '') return 60000; // Default: 1 min automatic screensaver
+        const n = parseInt(raw, 10);
+        if (SCREENSAVER_PRESETS.includes(n)) return n;
+    } catch (e) {}
+    return 60000;
+}
+function formatScreensaverIdleLabel(ms) {
+    if (!ms || ms <= 0) return 'Off';
+    if (ms < 60000) return `Auto \u2022 ${Math.round(ms / 1000)}s`;
+    return `Auto \u2022 ${Math.round(ms / 60000)}m`;
+}
+function updateScreensaverIdleUI() {
+    const ms = getScreensaverIdleMs();
+    const badge = document.getElementById('screensaver-idle-badge');
+    if (badge) {
+        badge.innerText = formatScreensaverIdleLabel(ms);
+        badge.className = 'text-[9px] px-2.5 py-1 rounded-lg font-black uppercase shrink-0 transition-colors cursor-pointer ' + (
+            ms > 0
+                ? 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200 dark:hover:bg-indigo-900'
+                : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-300 dark:hover:bg-slate-700'
+        );
+    }
+}
+function cycleScreensaverTimeout(e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    const cur = getScreensaverIdleMs();
+    const idx = SCREENSAVER_PRESETS.indexOf(cur);
+    const next = SCREENSAVER_PRESETS[(idx + 1) % SCREENSAVER_PRESETS.length];
+    try { localStorage.setItem(SCREENSAVER_IDLE_KEY, String(next)); } catch (err) {}
+    updateScreensaverIdleUI();
+    checkInactivity();
+    if (typeof showToast === 'function') {
+        showToast(next > 0 ? `Screensaver set to start after ${next < 60000 ? Math.round(next / 1000) + ' seconds' : Math.round(next / 60000) + ' min'} idle` : 'Automatic screensaver turned off', 'info');
+    }
+}
+function getWelcomeContextData() {
+    const hour = new Date().getHours();
+    let greeting = 'Good morning,';
+    if (hour >= 12 && hour < 17) greeting = 'Good afternoon,';
+    else if (hour >= 17 && hour < 21) greeting = 'Good evening,';
+    else if (hour >= 21 || hour < 5) greeting = 'Good night,';
+
+    let displayName = 'Administrator';
+    let roleLabel = 'Clinician';
+    let sessId = 'SESS-Active';
+    try {
+        if (typeof getCurrentUserProfile === 'function') {
+            const prof = getCurrentUserProfile();
+            displayName = (prof && (prof.displayName || prof.name || prof.username)) || (typeof getCurrentUser === 'function' ? getCurrentUser() : 'admin');
+            roleLabel = (prof && prof.role) || (String(displayName).toLowerCase() === 'admin' ? 'Admin' : 'Clinician');
+        } else if (typeof getCurrentUser === 'function') {
+            displayName = getCurrentUser();
+        }
+        if (typeof getCurrentSessionId === 'function') sessId = getCurrentSessionId();
+    } catch (e) {}
+    return { greeting, displayName, roleLabel, sessId };
+}
+function isWelcomeScreensaverOpen() {
+    const el = document.getElementById('cs-welcome-screensaver');
+    return Boolean(el && el.style.display === 'flex' && !el.classList.contains('cs-ws-leaving'));
+}
+function openWelcomeScreensaverOverlay(mode) {
+    const el = document.getElementById('cs-welcome-screensaver');
+    if (!el) return;
+    if (csWelcomeHideTimer) { clearTimeout(csWelcomeHideTimer); csWelcomeHideTimer = null; }
+    if (csWelcomeFadeTimer) { clearTimeout(csWelcomeFadeTimer); csWelcomeFadeTimer = null; }
+
+    const ctx = getWelcomeContextData();
+    const isSaver = mode === 'screensaver';
+    el.setAttribute('data-mode', isSaver ? 'screensaver' : 'welcome');
+
+    const badgeEl = document.getElementById('cs-ws-badge-text');
+    const greetEl = document.getElementById('cs-ws-greeting');
+    const userEl = document.getElementById('cs-ws-user');
+    const subEl = document.getElementById('cs-ws-subtitle');
+    const roleEl = document.getElementById('cs-ws-role');
+    const sessEl = document.getElementById('cs-ws-session-pill');
+    const statusEl = document.getElementById('cs-ws-status-pill');
+    const hintEl = document.getElementById('cs-ws-hint');
+
+    if (badgeEl) badgeEl.innerText = isSaver ? 'Ambient Screensaver' : 'Welcome Back';
+    if (greetEl) greetEl.innerText = ctx.greeting;
+    if (userEl) userEl.innerText = ctx.displayName;
+    if (subEl) subEl.innerText = isSaver ? 'ClinioSphere \u2022 Clinical Standby Mode' : 'ClinioSphere \u2022 Initializing Clinical Workspace';
+    if (roleEl) roleEl.innerText = ctx.roleLabel;
+    if (sessEl) sessEl.innerText = ctx.sessId;
+    if (statusEl) {
+        statusEl.innerText = isSaver
+            ? (isAutoLogoutPaused() ? 'Auto-logout paused (in Settings)' : 'Auto-lock active (5 min)')
+            : 'Workspace Ready';
+    }
+    if (hintEl) {
+        hintEl.innerText = isSaver
+            ? 'Move mouse, tap screen, or press any key to resume'
+            : 'Tap anywhere or press any key to enter workspace';
+    }
+
+    if (typeof updateLiveClock === 'function') updateLiveClock();
+
+    // Close transient header menus when screensaver engages
+    if (isSaver) {
+        const sm = document.getElementById('mobile-settings-menu');
+        if (sm) sm.classList.add('hidden');
+        if (typeof closeNotifPanel === 'function') closeNotifPanel();
+        csScreensaverEnteredAt = Date.now();
+        csScreensaverLastPtr = null;
+    } else {
+        csScreensaverEnteredAt = Date.now();
+    }
+
+    el.classList.remove('cs-ws-visible', 'cs-ws-leaving', 'cs-ws-anim-run');
+    el.style.display = 'flex';
+    void el.offsetWidth;
+    el.classList.add('cs-ws-visible', 'cs-ws-anim-run');
+}
+function hideWelcomeScreensaver(immediate) {
+    const el = document.getElementById('cs-welcome-screensaver');
+    if (!el) return;
+    if (csWelcomeHideTimer) { clearTimeout(csWelcomeHideTimer); csWelcomeHideTimer = null; }
+    if (csWelcomeFadeTimer) { clearTimeout(csWelcomeFadeTimer); csWelcomeFadeTimer = null; }
+    csScreensaverLastPtr = null;
+
+    if (immediate) {
+        el.classList.remove('cs-ws-visible', 'cs-ws-leaving', 'cs-ws-anim-run');
+        el.style.display = 'none';
+        return;
+    }
+    if (el.style.display !== 'flex') return;
+    el.classList.remove('cs-ws-visible');
+    el.classList.add('cs-ws-leaving');
+    csWelcomeFadeTimer = setTimeout(() => {
+        el.style.display = 'none';
+        el.classList.remove('cs-ws-leaving', 'cs-ws-anim-run');
+    }, 460);
+}
+function showWelcomeScreen() {
+    try {
+        if (localStorage.getItem('prism_unlocked') !== '1') return;
+    } catch (e) { return; }
+    openWelcomeScreensaverOverlay('welcome');
+    csWelcomeHideTimer = setTimeout(() => {
+        hideWelcomeScreensaver(false);
+    }, 2350);
+}
+function startScreensaver() {
+    try {
+        if (localStorage.getItem('prism_unlocked') !== '1') return;
+    } catch (e) { return; }
+    const lockEl = document.getElementById('lock-screen');
+    if (lockEl && !lockEl.classList.contains('hidden') && lockEl.style.display !== 'none') return;
+    openWelcomeScreensaverOverlay('screensaver');
+}
+function handleWelcomeScreensaverTap() {
+    if (!isWelcomeScreensaverOpen()) return;
+    if (Date.now() - csScreensaverEnteredAt < 250) return;
+    hideWelcomeScreensaver(false);
+    resetInactivityTimer();
+}
+window.showWelcomeScreen = showWelcomeScreen;
+window.startScreensaver = startScreensaver;
+window.hideWelcomeScreensaver = hideWelcomeScreensaver;
+window.cycleScreensaverTimeout = cycleScreensaverTimeout;
+window.updateScreensaverIdleUI = updateScreensaverIdleUI;
+window.handleWelcomeScreensaverTap = handleWelcomeScreensaverTap;
+
 function updateAutoLogoutPauseUI() {
     const paused = isAutoLogoutPaused();
     const badge = document.getElementById('auto-logout-pause-badge');
     if (badge) {
         badge.innerText = paused ? 'Paused' : 'On \u2022 5 min';
-        badge.className = 'text-[9px] px-2 py-0.5 rounded-lg font-black uppercase ' + (paused ? 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300');
+        badge.className = 'text-[9px] px-2 py-0.5 rounded-lg font-black uppercase shrink-0 ' + (paused ? 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300');
     }
+    const subEl = document.getElementById('settings-auto-logout-sub');
+    if (subEl) {
+        subEl.innerText = paused ? 'Auto-logout disabled \u2022 tap to resume' : 'Locks after 5 min idle';
+    }
+    const rowBtn = document.getElementById('settings-auto-logout-btn');
+    if (rowBtn) {
+        rowBtn.classList.toggle('bg-amber-50/80', paused);
+        rowBtn.classList.toggle('dark:bg-amber-950/40', paused);
+        rowBtn.classList.toggle('ring-1', paused);
+        rowBtn.classList.toggle('ring-amber-200/90', paused);
+        rowBtn.classList.toggle('dark:ring-amber-800/60', paused);
+    }
+    // Keep front-page header free of the auto-logout pill (setting lives in Settings menu)
     const pill = document.getElementById('auto-logout-paused-pill');
     if (pill) {
-        pill.classList.toggle('hidden', !paused);
-        pill.classList.toggle('flex', paused);
-        if (window.lucide) lucide.createIcons({ root: pill });
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+    }
+    const statusEl = document.getElementById('cs-ws-status-pill');
+    const wsEl = document.getElementById('cs-welcome-screensaver');
+    if (statusEl && wsEl && wsEl.getAttribute('data-mode') === 'screensaver') {
+        statusEl.innerText = paused ? 'Auto-logout paused (in Settings)' : 'Auto-lock active (5 min)';
     }
 }
 function toggleAutoLogoutPause() {
@@ -25063,10 +26685,11 @@ function toggleAutoLogoutPause() {
     updateAutoLogoutPauseUI();
     if (paused) {
         if (inactivityTimeout) { clearTimeout(inactivityTimeout); inactivityTimeout = null; }
-        showToast('Auto-logout paused — you will stay logged in on this device until you resume it', 'info');
+        checkInactivity(); // Keep automatic screensaver schedule active even when auto-logout is paused
+        showToast('Auto-logout paused \u2014 manage anytime from Settings', 'info');
     } else {
         resetInactivityTimer();
-        showToast('Auto-logout resumed — you will be logged out after 5 minutes of inactivity', 'info');
+        showToast('Auto-logout resumed \u2014 you will be logged out after 5 minutes of inactivity', 'info');
     }
 }
 
@@ -25102,6 +26725,7 @@ function executeAutoLogout() {
         clearTimeout(inactivityTimeout);
         inactivityTimeout = null;
     }
+    hideWelcomeScreensaver(true);
 
     // 1. Immediately lock UI & hide clinical data for patient privacy on mobile & desktop
     try {
@@ -25160,15 +26784,28 @@ function checkInactivity() {
     const last = getLastActivityTimestamp();
     const elapsed = Date.now() - last;
 
-    if (elapsed >= INACTIVITY_LIMIT) {
+    if (!isAutoLogoutPaused() && elapsed >= INACTIVITY_LIMIT) {
         executeAutoLogout();
         return;
     }
 
-    // Schedule next check precisely for the remaining balance
-    const remaining = Math.max(1000, INACTIVITY_LIMIT - elapsed);
+    const saverMs = getScreensaverIdleMs();
+    if (saverMs > 0 && elapsed >= saverMs && !isWelcomeScreensaverOpen()) {
+        startScreensaver();
+    }
+
+    // Schedule next check for whichever idle milestone comes next
+    const remainingTargets = [];
+    if (!isAutoLogoutPaused()) remainingTargets.push(INACTIVITY_LIMIT - elapsed);
+    if (saverMs > 0 && !isWelcomeScreensaverOpen()) remainingTargets.push(saverMs - elapsed);
+
     if (inactivityTimeout) clearTimeout(inactivityTimeout);
-    inactivityTimeout = setTimeout(checkInactivity, remaining);
+    if (remainingTargets.length > 0) {
+        const nextRemaining = Math.max(1000, Math.min(...remainingTargets));
+        inactivityTimeout = setTimeout(checkInactivity, nextRemaining);
+    } else {
+        inactivityTimeout = null;
+    }
 }
 
 function resetInactivityTimer() {
@@ -25178,11 +26815,36 @@ function resetInactivityTimer() {
 
     updateLastActivity();
     if (inactivityTimeout) clearTimeout(inactivityTimeout);
-    inactivityTimeout = setTimeout(checkInactivity, INACTIVITY_LIMIT);
+    checkInactivity();
 }
 
-// Throttled handler for user interaction events (taps, keystrokes, scroll)
-function onUserActivityThrottled() {
+// Throttled handler for user interaction events (taps, keystrokes, scroll, and waking screensaver)
+function onUserActivityThrottled(ev) {
+    if (isWelcomeScreensaverOpen()) {
+        const wsEl = document.getElementById('cs-welcome-screensaver');
+        const mode = wsEl ? wsEl.getAttribute('data-mode') : 'screensaver';
+        const sinceEnter = Date.now() - csScreensaverEnteredAt;
+        if (mode === 'welcome') {
+            if (ev && ev.type === 'keydown' && (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape')) {
+                hideWelcomeScreensaver(false);
+                resetInactivityTimer();
+            }
+            return;
+        }
+        if (sinceEnter < 350) return;
+        if (ev && ev.type === 'mousemove') {
+            if (typeof ev.clientX !== 'number' || typeof ev.clientY !== 'number') return;
+            if (!csScreensaverLastPtr) {
+                csScreensaverLastPtr = { x: ev.clientX, y: ev.clientY };
+                return;
+            }
+            const dist = Math.hypot(ev.clientX - csScreensaverLastPtr.x, ev.clientY - csScreensaverLastPtr.y);
+            if (dist < 16) return;
+        }
+        hideWelcomeScreensaver(false);
+        resetInactivityTimer();
+        return;
+    }
     const now = Date.now();
     if (now - lastActivityTick < ACTIVITY_THROTTLE_MS) return;
     resetInactivityTimer();
@@ -25191,7 +26853,7 @@ function onUserActivityThrottled() {
 // Complete event coverage: touch gestures on mobile + keyboard/mouse on desktop
 const allActivityEvents = [
     'mousemove', 'scroll', 'touchmove', 'mousedown', 'keypress',
-    'keydown', 'touchstart', 'touchend', 'click', 'pointerdown'
+    'keydown', 'touchstart', 'touchend', 'click', 'pointerdown', 'wheel'
 ];
 allActivityEvents.forEach(eventName => {
     document.addEventListener(eventName, onUserActivityThrottled, { passive: true, capture: true });
@@ -25199,17 +26861,11 @@ allActivityEvents.forEach(eventName => {
 
 // CRITICAL FOR MOBILE:
 // When mobile phone wakes, screen unlocks, or tab returns to foreground:
-// Check whether elapsed time exceeded the inactivity limit while suspended.
+// Check whether elapsed time exceeded auto-logout or screensaver limits while suspended.
 function handleMobileResume() {
     try {
         if (localStorage.getItem('prism_unlocked') !== '1') return;
-        const last = getLastActivityTimestamp();
-        const elapsed = Date.now() - last;
-        if (elapsed >= INACTIVITY_LIMIT) {
-            executeAutoLogout();
-        } else {
-            checkInactivity();
-        }
+        checkInactivity();
     } catch (e) {}
 }
 
@@ -25226,8 +26882,14 @@ setInterval(() => {
     try {
         if (localStorage.getItem('prism_unlocked') === '1') {
             const last = getLastActivityTimestamp();
-            if (Date.now() - last >= INACTIVITY_LIMIT) {
+            const elapsed = Date.now() - last;
+            if (!isAutoLogoutPaused() && elapsed >= INACTIVITY_LIMIT) {
                 executeAutoLogout();
+            } else {
+                const saverMs = getScreensaverIdleMs();
+                if (saverMs > 0 && elapsed >= saverMs && !isWelcomeScreensaverOpen()) {
+                    startScreensaver();
+                }
             }
         }
     } catch (e) {}
@@ -27854,21 +29516,12 @@ window.unlockApp = function() {
         return { text: 'Extreme', cls: 'bg-rose-100 text-rose-800 border-rose-200' };
     };
 
-    window.onSessionVasTouched = function () {
-        const enabledEl = document.getElementById('session-vas-enabled');
-        const sliderEl = document.getElementById('session-vas-slider');
-        if (sliderEl) sliderEl.dataset.touched = '1';
-        if (enabledEl && !enabledEl.checked) enabledEl.checked = true;
-        window.updateSessionVasUI();
-    };
-
-    window.updateSessionVasUI = function () {
-        const enabledEl = document.getElementById('session-vas-enabled');
-        const sliderEl = document.getElementById('session-vas-slider');
-        const badgeEl = document.getElementById('session-vas-badge');
+    window._syncVasControlUI = function (enabledId, sliderId, badgeId) {
+        const enabledEl = document.getElementById(enabledId);
+        const sliderEl = document.getElementById(sliderId);
+        const badgeEl = document.getElementById(badgeId);
         if (!sliderEl || !badgeEl) return;
         const enabled = Boolean(enabledEl && enabledEl.checked);
-        // Keep slider interactive so touching/sliding it auto-enables VAS recording
         sliderEl.disabled = false;
         sliderEl.style.opacity = enabled ? '1' : '0.45';
         if (!enabled) {
@@ -27881,6 +29534,82 @@ window.unlockApp = function() {
         const info = window.getVasLabel(val);
         badgeEl.innerText = `${val} / 10 · ${info.text}`;
         badgeEl.className = `px-2 py-0.5 rounded-full text-[9px] font-black border ${info.cls}`;
+    };
+
+    window.onSessionVasTouched = function () {
+        const enabledEl = document.getElementById('session-vas-enabled');
+        const sliderEl = document.getElementById('session-vas-slider');
+        if (sliderEl) sliderEl.dataset.touched = '1';
+        if (enabledEl && !enabledEl.checked) enabledEl.checked = true;
+        window.updateSessionVasUI();
+    };
+
+    window.updateSessionVasUI = function () {
+        window._syncVasControlUI('session-vas-enabled', 'session-vas-slider', 'session-vas-badge');
+    };
+
+    window.onEnrollVasTouched = function () {
+        const enabledEl = document.getElementById('en-vas-enabled');
+        const sliderEl = document.getElementById('en-vas-slider');
+        if (sliderEl) {
+            sliderEl.dataset.touched = '1';
+            sliderEl.dataset.manual = '1';
+        }
+        if (enabledEl && !enabledEl.checked) enabledEl.checked = true;
+        window.updateEnrollVasUI(false);
+    };
+
+    window.updateEnrollVasUI = function (isManualToggle) {
+        const enabledEl = document.getElementById('en-vas-enabled');
+        const sliderEl = document.getElementById('en-vas-slider');
+        if (isManualToggle && sliderEl && enabledEl) {
+            sliderEl.dataset.manual = enabledEl.checked ? '1' : '0';
+        }
+        window._syncVasControlUI('en-vas-enabled', 'en-vas-slider', 'en-vas-badge');
+    };
+
+    window.resetEnrollVasUI = function () {
+        const sliderEl = document.getElementById('en-vas-slider');
+        if (sliderEl) {
+            sliderEl.value = '4';
+            sliderEl.dataset.touched = '0';
+            sliderEl.dataset.manual = '0';
+        }
+        const enabledEl = document.getElementById('en-vas-enabled');
+        if (enabledEl) enabledEl.checked = false;
+        window.updateEnrollVasUI(false);
+    };
+
+    window.syncEnrollVasFromBodyChart = function (entriesList) {
+        const sliderEl = document.getElementById('en-vas-slider');
+        const enabledEl = document.getElementById('en-vas-enabled');
+        if (!sliderEl || !enabledEl || sliderEl.dataset.manual === '1') return;
+        const pains = (Array.isArray(entriesList) ? entriesList : [])
+            .map(e => (e && e.pain !== null && e.pain !== undefined && e.pain !== '') ? Number(e.pain) : NaN)
+            .filter(v => !isNaN(v) && v >= 0 && v <= 10);
+        if (pains.length > 0) {
+            sliderEl.value = String(Math.max(...pains));
+            sliderEl.dataset.touched = '1';
+            enabledEl.checked = true;
+        } else {
+            sliderEl.value = '4';
+            sliderEl.dataset.touched = '0';
+            enabledEl.checked = false;
+        }
+        window.updateEnrollVasUI(false);
+    };
+
+    window.getEnrollBaselineVas = function (entriesList) {
+        const enabledEl = document.getElementById('en-vas-enabled');
+        const sliderEl = document.getElementById('en-vas-slider');
+        if (sliderEl && enabledEl && enabledEl.checked) {
+            const v = Number(sliderEl.value);
+            return isNaN(v) ? null : Math.max(0, Math.min(10, v));
+        }
+        const pains = (Array.isArray(entriesList) ? entriesList : [])
+            .map(e => (e && e.pain !== null && e.pain !== undefined && e.pain !== '') ? Number(e.pain) : NaN)
+            .filter(v => !isNaN(v) && v >= 0 && v <= 10);
+        return pains.length > 0 ? Math.max(...pains) : null;
     };
 
     window.setQuickSessionFeedback = function (txt) {
@@ -29683,8 +31412,22 @@ window.unlockApp = function() {
                 const afterDupEnrollPayloads = syncedPayloads.filter(p => p && p.action === 'enrollPatient');
                 const dupBlocked = (afterDupEnrollPayloads.length === 1 && !patientLookup['Mrs. Bimla Test']?.logs[1]);
 
-                // Case 2: Package checked -> Enrollment (Package) + Session 1 attended
+                // Case 2: Package checked -> Enrollment (Package) + Session 1 attended + Baseline VAS & Body Chart sync
                 if (pkgChk) { pkgChk.checked = true; window.toggleEnrollPackageMode(); }
+                const enVasEnabledPre = document.getElementById('en-vas-enabled')?.checked === false;
+                let bcVasSyncOk = true;
+                if (typeof window.syncEnrollVasFromBodyChart === 'function') {
+                    window.syncEnrollVasFromBodyChart([{ pain: 5, text: 'Lumbar' }]);
+                    const onSync = document.getElementById('en-vas-enabled')?.checked === true && document.getElementById('en-vas-slider')?.value === '5';
+                    window.syncEnrollVasFromBodyChart([]);
+                    const offSync = document.getElementById('en-vas-enabled')?.checked === false;
+                    bcVasSyncOk = onSync && offSync;
+                }
+                const enVasSliderEl = document.getElementById('en-vas-slider');
+                if (enVasSliderEl && typeof window.onEnrollVasTouched === 'function') {
+                    enVasSliderEl.value = '7';
+                    window.onEnrollVasTouched();
+                }
                 document.getElementById('en-name').value = 'Package Patient';
                 document.getElementById('en-gender').value = 'Male';
                 document.getElementById('en-salutation').value = 'Mr.';
@@ -29700,12 +31443,17 @@ window.unlockApp = function() {
                 saveEnrollment();
                 const pkgPat = patientLookup['Mr. Package Patient'];
                 const pkgPayload = syncedPayloads.find(p => p && p.action === 'enrollPatient' && p.id === 'PHC98/1003');
+                const pkgVasSeries = (pkgPat && typeof window.extractPatientVasSeries === 'function') ? window.extractPatientVasSeries(pkgPat) : [];
                 const pkgOk = Boolean(
+                    enVasEnabledPre && bcVasSyncOk &&
                     pkgPat && pkgPat.logs.length === 2 &&
                     pkgPat.logs[0][7] === 'Enrollment (Package)' &&
                     pkgPat.logs[1][7] === 'Rehab Session' && pkgPat.logs[1][13] === 'Wallet' &&
+                    String(pkgPat.logs[1][6] || '').includes('[VAS: 7/10]') &&
+                    !String(pkgPat.diag || '').includes('[VAS:') &&
+                    pkgVasSeries.length === 1 && pkgVasSeries[0].vas === 7 &&
                     pkgPat.purchased === 10 && pkgPat.sessionsRemaining === 9 && pkgPat.walletBalance === 2430 &&
-                    pkgPayload && pkgPayload.isPackage === true && pkgPayload.markFirstSessionAttended === true
+                    pkgPayload && pkgPayload.isPackage === true && pkgPayload.markFirstSessionAttended === true && pkgPayload.vasScore === 7
                 );
 
                 // Verify local Daily Registry paints Regular once (₹300) + Package once (₹2700) = 2 visits, 0 payment_only rows, ₹3,000 total
@@ -29742,6 +31490,92 @@ window.unlockApp = function() {
                 } catch (e) {}
                 document.getElementById('enroll-success-popup-overlay')?.remove();
                 if (typeof resetEnrollForm === 'function') resetEnrollForm(true);
+            }
+        });
+
+        test('Settings & Welcome/Screensaver', 'Auto-logout pill hidden on front page, stays in Settings, and Welcome + Auto-Screensaver trigger cleanly', () => {
+            const prevPause = localStorage.getItem('prism_auto_logout_paused');
+            const prevSaver = localStorage.getItem('prism_screensaver_idle_ms');
+            const prevUnl = localStorage.getItem('prism_unlocked');
+            const prevAct = localStorage.getItem('prism_last_activity');
+            const prevUser = localStorage.getItem('prism_user');
+            const prevSessUser = sessionStorage.getItem('prism_user');
+            const prevProf = localStorage.getItem('prism_user_profile');
+            const prevAudit = Array.isArray(window.rawAuditData) ? [...window.rawAuditData] : null;
+            const prevPending = window._pendingWelcomeScreen;
+            const lockEl = document.getElementById('lock-screen');
+            const prevLockHidden = lockEl ? lockEl.classList.contains('hidden') : true;
+            try {
+                localStorage.setItem('prism_unlocked', '1');
+                localStorage.removeItem('prism_auto_logout_paused');
+                localStorage.removeItem('prism_user_profile');
+                localStorage.setItem('prism_screensaver_idle_ms', '60000');
+                if (lockEl) lockEl.classList.add('hidden');
+
+                // 1. Pausing auto-logout updates Settings badge while keeping front-page pill hidden
+                toggleAutoLogoutPause();
+                const pillEl = document.getElementById('auto-logout-paused-pill');
+                const pillHidden = !pillEl || (getComputedStyle(pillEl).display === 'none' && pillEl.classList.contains('hidden'));
+                const badgePausedOk = document.getElementById('auto-logout-pause-badge')?.innerText === 'Paused';
+                if (!pillHidden || !badgePausedOk) throw new Error(`Pill/Settings mismatch: pillHidden=${pillHidden}, badge=${document.getElementById('auto-logout-pause-badge')?.innerText}`);
+
+                // 2. Interactive session sets pending welcome & showWelcomeScreen displays welcome mode
+                window._csTestingMode = false;
+                startNewSession('Dr Ravi', 'Password', 'SESS-WS59', true);
+                const pendingSetOk = window._pendingWelcomeScreen === true;
+                window._pendingWelcomeScreen = false;
+                window.showWelcomeScreen();
+                const wsEl = document.getElementById('cs-welcome-screensaver');
+                const shownUser = String(document.getElementById('cs-ws-user')?.innerText || '');
+                const welcomeShownOk = Boolean(
+                    wsEl && wsEl.style.display === 'flex' &&
+                    wsEl.getAttribute('data-mode') === 'welcome' &&
+                    shownUser.includes('Ravi')
+                );
+                if (!pendingSetOk || !welcomeShownOk) throw new Error(`Welcome check failed: pending=${pendingSetOk}, mode=${wsEl?.getAttribute('data-mode')}, user=${shownUser}`);
+
+                // 3. After hiding welcome, exceeding 60s idle auto-starts screensaver even when auto-logout is paused
+                window.hideWelcomeScreensaver(true);
+                updateLastActivity(Date.now() - 65000);
+                checkInactivity();
+                const autoSaverOk = Boolean(
+                    wsEl && wsEl.style.display === 'flex' &&
+                    wsEl.getAttribute('data-mode') === 'screensaver' &&
+                    document.getElementById('cs-ws-clock-hm')?.innerText !== '--:--'
+                );
+                if (!autoSaverOk) throw new Error(`Auto-screensaver check failed: disp=${wsEl?.style.display}, mode=${wsEl?.getAttribute('data-mode')}`);
+
+                // 4. Cycling timeout updates Settings label
+                if (typeof window.cycleScreensaverTimeout === 'function') window.cycleScreensaverTimeout();
+                const cycledVal = document.getElementById('screensaver-idle-badge')?.innerText;
+                if (cycledVal !== 'Auto \u2022 2m') throw new Error(`Cycle badge mismatch: ${cycledVal}`);
+
+                window.hideWelcomeScreensaver(true);
+                return true;
+            } finally {
+                window._pendingWelcomeScreen = prevPending;
+                if (typeof window.hideWelcomeScreensaver === 'function') window.hideWelcomeScreensaver(true);
+                if (lockEl) lockEl.classList.toggle('hidden', prevLockHidden);
+                if (prevPause === null) localStorage.removeItem('prism_auto_logout_paused');
+                else localStorage.setItem('prism_auto_logout_paused', prevPause);
+                if (prevSaver === null) localStorage.removeItem('prism_screensaver_idle_ms');
+                else localStorage.setItem('prism_screensaver_idle_ms', prevSaver);
+                if (prevUnl === null) localStorage.removeItem('prism_unlocked');
+                else localStorage.setItem('prism_unlocked', prevUnl);
+                if (prevAct === null) localStorage.removeItem('prism_last_activity');
+                else localStorage.setItem('prism_last_activity', prevAct);
+                if (prevUser === null) localStorage.removeItem('prism_user');
+                else localStorage.setItem('prism_user', prevUser);
+                if (prevSessUser === null) sessionStorage.removeItem('prism_user');
+                else sessionStorage.setItem('prism_user', prevSessUser);
+                if (prevProf === null) localStorage.removeItem('prism_user_profile');
+                else localStorage.setItem('prism_user_profile', prevProf);
+                if (prevAudit && Array.isArray(window.rawAuditData)) {
+                    window.rawAuditData.length = 0;
+                    window.rawAuditData.push(...prevAudit);
+                }
+                if (typeof updateAutoLogoutPauseUI === 'function') updateAutoLogoutPauseUI();
+                if (typeof updateScreensaverIdleUI === 'function') updateScreensaverIdleUI();
             }
         });
 
@@ -29792,6 +31626,7 @@ window.unlockApp = function() {
         }
         window.updateEnrollExpiryPreview();
         if (typeof window.toggleEnrollPackageMode === 'function') window.toggleEnrollPackageMode();
+        if (typeof window.updateEnrollVasUI === 'function') window.updateEnrollVasUI(false);
         window.updateSessionVasUI();
     });
 })();
