@@ -196,11 +196,16 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
             width: 210mm;
             min-height: 297mm;
             background: white;
-            padding: 20mm;
+            padding: 20mm 20mm 14mm 20mm;
             margin-bottom: 20px;
             box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
             position: relative;
+            display: flex;
+            flex-direction: column;
             box-sizing: border-box;
+        }
+        .bill-page > * {
+            flex-shrink: 0;
         }
 
         .doc-header2 {
@@ -260,15 +265,52 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
         }
 
         .doc-footer3 {
-            position: absolute;
-            bottom: 14mm;
-            left: 20mm;
-            right: 20mm;
+            position: static;
+            margin-top: auto;
+            flex-shrink: 0;
+            width: 100%;
             display: flex;
             align-items: flex-start;
             gap: 22px;
             border-top: 1px solid #eef0f5;
             padding-top: 14px;
+        }
+        #cs-a4-measure-host .bill-page {
+            width: 794px !important;
+            max-width: 794px !important;
+            min-width: 794px !important;
+            min-height: 1123px !important;
+            height: auto !important;
+            padding: 75px 75px 50px 75px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            font-size: 16px !important;
+            transform: none !important;
+            margin: 0 !important;
+            box-sizing: border-box !important;
+        }
+        #cs-a4-measure-host .doc-header2 {
+            flex-direction: row !important;
+            align-items: flex-end !important;
+            margin-bottom: 0 !important;
+            padding-bottom: 16px !important;
+        }
+        #cs-a4-measure-host .doc-header2 .doc-meta2 {
+            text-align: right !important;
+            width: auto !important;
+        }
+        #cs-a4-measure-host .doc-footer3 {
+            position: static !important;
+            flex-direction: row !important;
+            gap: 22px !important;
+            margin-top: auto !important;
+            padding-top: 14px !important;
+            flex-shrink: 0 !important;
+            width: 100% !important;
+        }
+        #cs-a4-measure-host .doc-footer3 .doc-sign2 {
+            text-align: right !important;
+            min-width: 160px !important;
         }
 
         .doc-footer3 .doc-qr-box {
@@ -405,9 +447,11 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
                 box-shadow: none !important;
                 margin: 0 !important;
                 width: 210mm !important;
-                height: 297mm !important;
                 min-height: 297mm !important;
-                max-height: 297mm !important;
+                height: auto !important;
+                padding: 20mm 20mm 14mm 20mm !important;
+                display: flex !important;
+                flex-direction: column !important;
                 page-break-after: always !important;
                 break-after: page !important;
                 box-sizing: border-box !important;
@@ -527,6 +571,54 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
             return chunks;
         }
 
+        function paginateLedgerRowHtmls(rowHtmls, opts) {
+            if (!Array.isArray(rowHtmls) || rowHtmls.length === 0) return [];
+            const maxRows = (opts && opts.maxRowsPerPage) || 14;
+            if (typeof document === 'undefined' || !document.body) return chunkArray(rowHtmls, maxRows);
+            const host = document.createElement('div');
+            host.id = 'cs-a4-measure-host';
+            host.style.cssText = 'position:fixed; left:-12000px; top:0; width:794px; visibility:hidden; pointer-events:none; z-index:-9999;';
+            try {
+                host.innerHTML = `<div class="bill-page cs-a4-measure-page" style="width:794px !important; max-width:794px !important; min-width:794px !important; min-height:1123px !important; height:auto !important; padding:75px 75px 50px 75px !important; box-sizing:border-box !important; display:flex !important; flex-direction:column !important; background:#ffffff !important; font-size:16px !important; transform:none !important; zoom:1 !important; margin:0 !important;">
+                    ${(opts && opts.headerHtml) || ''}
+                    ${(opts && opts.titleHtml) || ''}
+                    ${(opts && opts.dividerHtml) || ''}
+                    <div class="cs-measure-rows" style="margin-bottom:16px; margin-top:2mm; flex-shrink:0;">${rowHtmls.join('')}</div>
+                    ${(opts && opts.footerHtml) || ''}
+                </div>`;
+                document.body.appendChild(host);
+                const pageEl = host.firstElementChild;
+                const rowsWrap = pageEl.querySelector('.cs-measure-rows');
+                const footerEl = pageEl.querySelector('.doc-footer3');
+                const pageRect = pageEl.getBoundingClientRect();
+                const rowsWrapRect = rowsWrap.getBoundingClientRect();
+                const footerHeight = Math.max(footerEl ? Math.ceil(footerEl.getBoundingClientRect().height) : 0, 114);
+                const yStart = Math.max(120, Math.ceil(rowsWrapRect.top - pageRect.top));
+                const maxRowsBudget = Math.max(220, 1123 - yStart - 50 - 16 - footerHeight - 16);
+                const rowEls = Array.from(rowsWrap.children);
+                const pages = [];
+                let current = [];
+                let usedHeight = 0;
+                for (let i = 0; i < rowHtmls.length; i++) {
+                    const h = Math.ceil((rowEls[i] && rowEls[i].getBoundingClientRect().height) || 52);
+                    if (current.length > 0 && (usedHeight + h > maxRowsBudget || current.length >= maxRows)) {
+                        pages.push(current);
+                        current = [rowHtmls[i]];
+                        usedHeight = h;
+                    } else {
+                        current.push(rowHtmls[i]);
+                        usedHeight += h;
+                    }
+                }
+                if (current.length) pages.push(current);
+                return pages;
+            } catch (e) {
+                return chunkArray(rowHtmls, maxRows);
+            } finally {
+                if (host.parentNode) host.parentNode.removeChild(host);
+            }
+        }
+
         function buildDocHeader(stmtNo, customStyle = '') {
             const styleAttr = customStyle ? ` style="${customStyle}"` : '';
             return `<div class="doc-header2"${styleAttr}>
@@ -595,7 +687,36 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
             });
         }
 
-        // EXACT BUILD FUNCTION â€” 100% PARITY WITH try.html
+        function amountInWords(num) {
+            const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+            const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+            function two(n) {
+                if (n < 20) return ONES[n];
+                const t = Math.floor(n / 10), o = n % 10;
+                return TENS[t] + (o ? ' ' + ONES[o] : '');
+            }
+            function three(n) {
+                const h = Math.floor(n / 100), r = n % 100;
+                return (h ? ONES[h] + ' Hundred' + (r ? ' ' : '') : '') + (r ? two(r) : '');
+            }
+            const n = Math.abs(Math.round((Number(num) || 0) * 100) / 100);
+            let rupees = Math.floor(n);
+            const paise = Math.round((n - rupees) * 100);
+            if (rupees === 0 && paise === 0) return 'Zero';
+            const parts = [];
+            const crore = Math.floor(rupees / 10000000); rupees %= 10000000;
+            const lakh = Math.floor(rupees / 100000); rupees %= 100000;
+            const thousand = Math.floor(rupees / 1000); rupees %= 1000;
+            if (crore) parts.push(three(crore) + ' Crore');
+            if (lakh) parts.push(two(lakh) + ' Lakh');
+            if (thousand) parts.push(two(thousand) + ' Thousand');
+            if (rupees) parts.push(three(rupees));
+            let words = parts.join(' ');
+            if (paise) words += (words ? ' and ' : '') + two(paise) + ' Paise';
+            return words || 'Zero';
+        }
+
+        // EXACT BUILD FUNCTION — 100% PARITY WITH PMS
         function buildCompleteBillPagesHtml(ctx) {
             const {
                 stmtNo,
@@ -623,6 +744,8 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
                 advance = 0,
                 purchased = 0,
                 walletBalance = 0,
+                paidModeLabel = 'CASH / UPI / CARD',
+                isPackageBill = false,
                 includeLedger = true,
                 includeCert = true,
                 verifyUrl = ''
@@ -633,122 +756,147 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
             const addonGroups = {};
 
             const sortedLogs = logs.slice().sort((a, b) => new Date(a[8]) - new Date(b[8]));
-            const consultationLog = sortedLogs[0];
-            const treatmentLogs = sortedLogs.slice(1);
-
-            if (consultationLog) {
-                const cFee = toNum(consultationLog[9]);
-                const cBase = baseRate || cFee;
-                if (!baseGroups['consult']) baseGroups['consult'] = { qty: 0, dates: [], label: 'Consultation & Initial Assessment', fee: cBase };
-                baseGroups['consult'].qty++;
-                baseGroups['consult'].dates.push(consultationLog[8]);
-                const cAddon = cFee - cBase;
-                if (cAddon > 0) {
-                    if (!addonGroups[cAddon]) addonGroups[cAddon] = { qty: 0, dates: [] };
-                    addonGroups[cAddon].qty++;
-                    addonGroups[cAddon].dates.push(consultationLog[8]);
-                }
-            }
-
-            treatmentLogs.forEach(l => {
-                const totalFee = toNum(l[9]);
-                const bRate = baseRate || totalFee;
-                const addon = totalFee - bRate;
-                const dStr = l[8];
-                if (bRate > 0) {
-                    if (!baseGroups[bRate]) baseGroups[bRate] = { qty: 0, dates: [], label: getSessionTypeLabel(id), fee: bRate };
-                    baseGroups[bRate].qty++;
-                    baseGroups[bRate].dates.push(dStr);
-                }
-                if (addon > 0) {
-                    if (!addonGroups[addon]) addonGroups[addon] = { qty: 0, dates: [] };
-                    addonGroups[addon].qty++;
-                    addonGroups[addon].dates.push(dStr);
-                }
-            });
-
-            if (sortedLogs.length === 0) {
-                const fee = totalPayable || 300;
-                baseGroups['normal'] = { qty: 1, dates: [dateStr], label: getSessionTypeLabel(id), fee: fee };
-            }
-
-            Object.keys(baseGroups).forEach(feeKey => {
-                const g = baseGroups[feeKey];
-                const fee = g.fee || Number(feeKey) || 300;
-                const label = g.label || getSessionTypeLabel(id);
-                const sortedDates = g.dates.slice().sort();
-                const periodStart = formatDateDMY(sortedDates[0]);
-                const periodEnd = formatDateDMY(sortedDates[sortedDates.length - 1]);
-                const subtotal = fee * g.qty;
-                const periodLabel = periodStart === periodEnd ? `Date: ${periodStart}` : `Period: ${periodStart} - ${periodEnd}`;
-                const isConsult = feeKey === 'consult';
+            if (isPackageBill && purchased > 0) {
+                const grossTotal = Math.round((toNum(totalPayable) || 0) + (toNum(discountAmount) || 0));
+                const grossRate = Math.round(grossTotal / purchased);
+                const pkgDateStr = sortedLogs[0] ? formatDateDMY(sortedLogs[0][8]) : dateStr;
                 procedureRowsHtml += `<tr class="procedure-row" style="border-bottom:1px solid #edf2f7">
                     <td style="padding:14px" class="editable">
-                        <strong style="font-size:13px; color:${isConsult ? '#7c3aed' : '#0f172a'}">${label}</strong><br>
-                        <span style="font-size:10px; color:${isConsult ? '#7c3aed' : '#4f46e5'}; font-weight:700">${periodLabel}</span>
+                        <strong style="font-size:13px; color:#4f46e5">Physiotherapy Treatment Package (${purchased} Sessions)</strong><br>
+                        <span style="font-size:10px; color:#6366f1; font-weight:700">Package Start: ${pkgDateStr} | Effective Rate: &#8377;${Math.round(toNum(baseRate))}/session</span>
                     </td>
-                    <td style="padding:14px; text-align:center; font-weight:800" class="editable">${g.qty}</td>
-                    <td style="padding:14px; text-align:center; color:#64748b" class="editable">&#8377;${Math.round(fee)}</td>
-                    <td style="padding:14px; text-align:right; font-weight:900" class="editable">&#8377;${subtotal.toLocaleString()}</td>
+                    <td style="padding:14px; text-align:center; font-weight:800" class="editable">${purchased}</td>
+                    <td style="padding:14px; text-align:center; color:#64748b" class="editable">&#8377;${grossRate}</td>
+                    <td style="padding:14px; text-align:right; font-weight:900" class="editable">&#8377;${grossTotal.toLocaleString()}</td>
                 </tr>`;
-            });
+            } else {
+                const consultationLog = sortedLogs[0];
+                const treatmentLogs = sortedLogs.slice(1);
 
-            const addonNamedGroups = {};
-            logs.forEach(l => {
-                const totalFee = toNum(l[9]);
-                const bRate = baseRate || totalFee;
-                const addon = totalFee - bRate;
-                if (addon > 0) {
-                    const procName = (l[17] && l[17].trim()) ? l[17].trim() : 'Additional Procedure Charges';
-                    const groupKey = procName + '||' + addon;
-                    if (!addonNamedGroups[groupKey]) addonNamedGroups[groupKey] = { qty: 0, dates: [], name: procName, addon: addon };
-                    addonNamedGroups[groupKey].qty++;
-                    addonNamedGroups[groupKey].dates.push(l[8]);
+                if (consultationLog) {
+                    const cFee = toNum(consultationLog[9]);
+                    const cAddonText = String(consultationLog[19] || consultationLog[17] || '').trim();
+                    const cBase = (cAddonText && baseRate > 0 && cFee > baseRate) ? baseRate : cFee;
+                    if (!baseGroups['consult']) baseGroups['consult'] = { qty: 0, dates: [], label: 'Consultation & Initial Assessment', fee: cBase };
+                    baseGroups['consult'].qty++;
+                    baseGroups['consult'].dates.push(consultationLog[8]);
+                    const cAddon = cAddonText ? Math.max(0, cFee - cBase) : 0;
+                    if (cAddon > 0) {
+                        if (!addonGroups[cAddon]) addonGroups[cAddon] = { qty: 0, dates: [] };
+                        addonGroups[cAddon].qty++;
+                        addonGroups[cAddon].dates.push(consultationLog[8]);
+                    }
                 }
-            });
 
-            Object.values(addonNamedGroups).forEach(g => {
-                const sortedDates = g.dates.slice().sort();
-                const periodStart = formatDateDMY(sortedDates[0]);
-                const periodEnd = formatDateDMY(sortedDates[sortedDates.length - 1]);
-                const subtotal = g.addon * g.qty;
-                const periodLabel = periodStart === periodEnd ? `Date: ${periodStart}` : `Period: ${periodStart} - ${periodEnd}`;
-                procedureRowsHtml += `<tr class="procedure-row" style="border-bottom:1px solid #edf2f7">
-                    <td style="padding:14px" class="editable">
-                        <strong style="font-size:13px; color:#f97316">${g.name}</strong><br>
-                        <span style="font-size:10px; color:#f97316; font-weight:700">${periodLabel}</span>
-                    </td>
-                    <td style="padding:14px; text-align:center; font-weight:800" class="editable">${g.qty}</td>
-                    <td style="padding:14px; text-align:center; color:#64748b" class="editable">&#8377;${Math.round(g.addon)}</td>
-                    <td style="padding:14px; text-align:right; font-weight:900; color:#f97316" class="editable">&#8377;${subtotal.toLocaleString()}</td>
-                </tr>`;
-            });
+                treatmentLogs.forEach(l => {
+                    const totalFee = toNum(l[9]);
+                    const addonText = String(l[19] || l[17] || '').trim();
+                    const bRate = (addonText && baseRate > 0 && totalFee > baseRate) ? baseRate : totalFee;
+                    const addon = addonText ? Math.max(0, totalFee - bRate) : 0;
+                    const dStr = l[8];
+                    if (bRate > 0) {
+                        if (!baseGroups[bRate]) baseGroups[bRate] = { qty: 0, dates: [], label: getSessionTypeLabel(id), fee: bRate };
+                        baseGroups[bRate].qty++;
+                        baseGroups[bRate].dates.push(dStr);
+                    }
+                    if (addon > 0) {
+                        if (!addonGroups[addon]) addonGroups[addon] = { qty: 0, dates: [] };
+                        addonGroups[addon].qty++;
+                        addonGroups[addon].dates.push(dStr);
+                    }
+                });
+
+                if (sortedLogs.length === 0) {
+                    const fee = totalPayable || 300;
+                    baseGroups['normal'] = { qty: 1, dates: [dateStr], label: getSessionTypeLabel(id), fee: fee };
+                }
+
+                Object.keys(baseGroups).forEach(feeKey => {
+                    const g = baseGroups[feeKey];
+                    const fee = g.fee || Number(feeKey) || 300;
+                    const label = g.label || getSessionTypeLabel(id);
+                    const sortedDates = g.dates.slice().sort();
+                    const periodStart = formatDateDMY(sortedDates[0]);
+                    const periodEnd = formatDateDMY(sortedDates[sortedDates.length - 1]);
+                    const subtotal = fee * g.qty;
+                    const periodLabel = periodStart === periodEnd ? `Date: ${periodStart}` : `Period: ${periodStart} - ${periodEnd}`;
+                    const isConsult = feeKey === 'consult';
+                    procedureRowsHtml += `<tr class="procedure-row" style="border-bottom:1px solid #edf2f7">
+                        <td style="padding:14px" class="editable">
+                            <strong style="font-size:13px; color:${isConsult ? '#7c3aed' : '#0f172a'}">${label}</strong><br>
+                            <span style="font-size:10px; color:${isConsult ? '#7c3aed' : '#4f46e5'}; font-weight:700">${periodLabel}</span>
+                        </td>
+                        <td style="padding:14px; text-align:center; font-weight:800" class="editable">${g.qty}</td>
+                        <td style="padding:14px; text-align:center; color:#64748b" class="editable">&#8377;${Math.round(fee)}</td>
+                        <td style="padding:14px; text-align:right; font-weight:900" class="editable">&#8377;${subtotal.toLocaleString()}</td>
+                    </tr>`;
+                });
+
+                const addonNamedGroups = {};
+                logs.forEach(l => {
+                    const totalFee = toNum(l[9]);
+                    const procRaw = String(l[19] || l[17] || '').trim();
+                    const bRate = (procRaw && baseRate > 0 && totalFee > baseRate) ? baseRate : totalFee;
+                    const addon = procRaw ? Math.max(0, totalFee - bRate) : 0;
+                    if (addon > 0) {
+                        const procName = procRaw || 'Additional Procedure Charges';
+                        const groupKey = procName + '||' + addon;
+                        if (!addonNamedGroups[groupKey]) addonNamedGroups[groupKey] = { qty: 0, dates: [], name: procName, addon: addon };
+                        addonNamedGroups[groupKey].qty++;
+                        addonNamedGroups[groupKey].dates.push(l[8]);
+                    }
+                });
+
+                Object.values(addonNamedGroups).forEach(g => {
+                    const sortedDates = g.dates.slice().sort();
+                    const periodStart = formatDateDMY(sortedDates[0]);
+                    const periodEnd = formatDateDMY(sortedDates[sortedDates.length - 1]);
+                    const subtotal = g.addon * g.qty;
+                    const periodLabel = periodStart === periodEnd ? `Date: ${periodStart}` : `Period: ${periodStart} - ${periodEnd}`;
+                    procedureRowsHtml += `<tr class="procedure-row" style="border-bottom:1px solid #edf2f7">
+                        <td style="padding:14px" class="editable">
+                            <strong style="font-size:13px; color:#f97316">${g.name}</strong><br>
+                            <span style="font-size:10px; color:#f97316; font-weight:700">${periodLabel}</span>
+                        </td>
+                        <td style="padding:14px; text-align:center; font-weight:800" class="editable">${g.qty}</td>
+                        <td style="padding:14px; text-align:center; color:#64748b" class="editable">&#8377;${Math.round(g.addon)}</td>
+                        <td style="padding:14px; text-align:right; font-weight:900; color:#f97316" class="editable">&#8377;${subtotal.toLocaleString()}</td>
+                    </tr>`;
+                });
+            }
 
             const rangeNoteHtml = (fromDate || toDate) ?
                 `<p style="margin:4px 0 0; font-size:10px; color:#4f46e5; font-weight:800;">Billed Period: ${fromDate ? formatDateDMY(fromDate) : 'Start'} to ${toDate ? formatDateDMY(toDate) : 'Latest'}</p>` : '';
 
-            const ledgerChunks = chunkArray(logs, 14);
             let ledgerPagesHtml = '';
             if (includeLedger && logs.length > 0) {
+                const ledgerHeaderHtml = buildDocHeader(stmtNo, 'margin-bottom: 2mm;');
+                const ledgerTitleHtml = `<h2 style="font-size:18px; font-weight:900; letter-spacing:0.5px; color:#0f172a; text-align:left; margin:2mm 0;">SESSION NARRATIVE LEDGER</h2>`;
+                const ledgerDividerHtml = `<div style="height:3px; width:100%; background:#4f46e5; border-radius:3px; margin:0 0 2mm 0;"></div>`;
+                const ledgerRowHtmls = logs.map((l, globalIdx) => {
+                    const fee = isPackageBill ? totalPayable : toNum(l[9]);
+                    const sessLabel = isPackageBill ? `Physiotherapy Treatment Package (${purchased} Sessions)` : ((globalIdx === 0 && logs.length > 1) ? 'Consultation & Initial Clinical Assessment' : getSessionTypeLabel(id));
+                    return `<div class="ledger-row" style="display:flex; align-items:center; padding:16px 4px; border-bottom:1px solid #f1f5f9;">
+                        <div style="width:34px; color:#6366f1; font-weight:800; font-size:13px;">${globalIdx + 1}.</div>
+                        <div class="editable" style="width:120px; color:#4f46e5; font-weight:800; font-size:13px;">${formatDateDMY(l[8])}</div>
+                        <div class="editable" style="flex:1; color:#64748b; font-size:13px;">${sessLabel}</div>
+                        <div class="editable" style="font-weight:800; font-size:14px; color:#0f172a; text-align:right; min-width:80px;">&#8377;${Math.round(fee)}</div>
+                    </div>`;
+                });
+                const ledgerChunks = paginateLedgerRowHtmls(ledgerRowHtmls, {
+                    headerHtml: ledgerHeaderHtml,
+                    titleHtml: ledgerTitleHtml,
+                    dividerHtml: ledgerDividerHtml,
+                    footerHtml: buildPageFooter('qr-receipt-measure', docName, verifyUrl),
+                    maxRowsPerPage: 14
+                });
                 ledgerChunks.forEach((chunk, pageIdx) => {
-                    let rowsHtml = '';
-                    chunk.forEach((l, idxInChunk) => {
-                        const globalIdx = pageIdx * 14 + idxInChunk;
-                        const fee = toNum(l[9]);
-                        const sessLabel = (globalIdx === 0 && logs.length > 1) ? 'Consultation & Initial Clinical Assessment' : getSessionTypeLabel(id);
-                        rowsHtml += `<div class="ledger-row" style="display:flex; align-items:center; padding:16px 4px; border-bottom:1px solid #f1f5f9;">
-                            <div style="width:34px; color:#6366f1; font-weight:800; font-size:13px;">${globalIdx + 1}.</div>
-                            <div class="editable" style="width:120px; color:#4f46e5; font-weight:800; font-size:13px;">${formatDateDMY(l[8])}</div>
-                            <div class="editable" style="flex:1; color:#64748b; font-size:13px;">${sessLabel}</div>
-                            <div class="editable" style="font-weight:800; font-size:14px; color:#0f172a; text-align:right; min-width:80px;">&#8377;${Math.round(fee)}</div>
-                        </div>`;
-                    });
                     const pageLabel = ledgerChunks.length > 1 ? ` (Page ${pageIdx + 1} of ${ledgerChunks.length})` : '';
                     ledgerPagesHtml += `<div class="bill-page page-break">
-                        ${buildDocHeader(stmtNo, 'margin-bottom: 2mm;')}
+                        ${ledgerHeaderHtml}
                         <h2 style="font-size:18px; font-weight:900; letter-spacing:0.5px; color:#0f172a; text-align:left; margin:2mm 0;">SESSION NARRATIVE LEDGER${pageLabel}</h2>
-                        <div style="height:3px; width:100%; background:#4f46e5; border-radius:3px; margin:0 0 2mm 0;"></div>
-                        <div style="margin-bottom:30px; margin-top:2mm;">${rowsHtml}</div>
+                        ${ledgerDividerHtml}
+                        <div style="margin-bottom:16px; margin-top:2mm;">${chunk.join('')}</div>
                         ${buildPageFooter('qr-receipt-' + pageIdx, docName, verifyUrl)}
                     </div>`;
                 });
@@ -763,6 +911,9 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
             const certAddrClause = address ? `, residing at ${address},` : '';
 
             const hasMorePages = (includeLedger && logs.length > 0) || includeCert;
+            const subtotalDisplay = Math.round((toNum(totalPayable) || 0) + (toNum(discountAmount) || 0));
+            const wordsAmt = (toNum(amountPaid) || 0) > 0 ? amountPaid : totalPayable;
+            const wordsLbl = (toNum(amountPaid) || 0) > 0 ? 'Amount Paid in Words' : 'Total Payable in Words';
 
             const invoicePageHtml = `
                 <div class="bill-page ${hasMorePages ? 'page-break' : ''}">
@@ -798,39 +949,39 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
                         </tr></thead>
                         <tbody>${procedureRowsHtml}</tbody>
                         <tfoot>
-                            ${discountAmount > 0 ? `
-                            <tr>
-                                <td colspan="3" style="padding:8px 18px; text-align:right; font-weight:800; font-size:11px; color:#64748b; letter-spacing:normal;">SUBTOTAL</td>
-                                <td style="padding:8px 18px; text-align:right; font-weight:800; color:#0f172a; font-size:13px" class="editable">&#8377;${(totalPayable + discountAmount).toLocaleString()}</td>
+                            ${purchased > 0 ? `
+                            <tr style="border-top:1px solid #e0e7ff; border-bottom:1px solid #e0e7ff; background:#f5f3ff;">
+                                <td colspan="4" style="padding:9px 14px; font-weight:700; font-size:11px; color:#4f46e5;" class="editable">
+                                    PACKAGE DETAILS: ${purchased} Session(s) Purchased &nbsp;|&nbsp; Effective Rate: &#8377;${Math.round(toNum(baseRate))}/session &nbsp;|&nbsp; Wallet Balance: &#8377;${Math.max(0, toNum(walletBalance || advance)).toLocaleString()}
+                                </td>
+                            </tr>` : (walletBalance > 0 ? `
+                            <tr style="border-top:1px solid #e0e7ff; border-bottom:1px solid #e0e7ff; background:#f5f3ff;">
+                                <td colspan="3" style="padding:9px 18px; text-align:right; font-weight:800; font-size:11px; color:#6366f1; letter-spacing:normal;">AVAILABLE WALLET BALANCE</td>
+                                <td style="padding:9px 18px; text-align:right; font-weight:800; color:#059669; font-size:13px" class="editable">&#8377;${Math.abs(walletBalance || 0).toLocaleString()}</td>
+                            </tr>` : '')}
+                            <tr style="border-top:1.5px solid #e2e8f0">
+                                <td colspan="3" style="padding:9px 18px; text-align:right; font-weight:800; font-size:11px; color:#64748b; letter-spacing:normal;">SUBTOTAL</td>
+                                <td style="padding:9px 18px; text-align:right; font-weight:800; color:#0f172a; font-size:13px" class="editable">&#8377;${subtotalDisplay.toLocaleString()}</td>
                             </tr>
+                            ${discountAmount > 0 ? `
                             <tr>
                                 <td colspan="3" style="padding:8px 18px; text-align:right; font-weight:800; font-size:11px; color:#f97316; letter-spacing:normal;">DISCOUNT</td>
                                 <td style="padding:8px 18px; text-align:right; font-weight:800; color:#f97316; font-size:13px" class="editable">-&#8377;${discountAmount.toLocaleString()}</td>
                             </tr>` : ''}
-                            <tr style="border-top:1.5px solid #e2e8f0">
-                                <td colspan="3" style="padding:10px 18px; text-align:right; font-weight:800; font-size:11px; color:#64748b; letter-spacing:normal;">TOTAL PAYABLE AMOUNT</td>
-                                <td style="padding:10px 18px; text-align:right; font-weight:800; color:#0f172a; font-size:13px" class="editable">&#8377;${totalPayable.toLocaleString()}</td>
+                            <tr style="border-top:1.5px solid #e2e8f0; background:#f8fafc;">
+                                <td colspan="3" style="padding:11px 18px; text-align:right; font-weight:900; font-size:12px; color:#0f172a; letter-spacing:normal;">TOTAL PAYABLE AMOUNT</td>
+                                <td style="padding:11px 18px; text-align:right; font-weight:900; color:#0f172a; font-size:14px" class="editable">&#8377;${totalPayable.toLocaleString()}</td>
                             </tr>
                             <tr>
-                                <td colspan="3" style="padding:10px 18px; text-align:right; font-weight:800; font-size:11px; color:#10b981; letter-spacing:normal;">AMOUNT PAID (CASH / UPI / CARD)</td>
-                                <td style="padding:10px 18px; text-align:right; font-weight:800; color:#059669; font-size:13px" class="editable">&#8377;${amountPaid.toLocaleString()}</td>
+                                <td colspan="3" style="padding:10px 18px; text-align:right; font-weight:800; font-size:11px; color:#10b981; letter-spacing:normal;">AMOUNT PAID (${paidModeLabel})</td>
+                                <td style="padding:10px 18px; text-align:right; font-weight:900; color:#059669; font-size:14px" class="editable">&#8377;${amountPaid.toLocaleString()}</td>
                             </tr>
-                            ${advance > 0 ? `
-                            <tr style="border-top:1px solid #e0e7ff; background:#f5f3ff;">
-                                <td colspan="3" style="padding:10px 18px; text-align:right; font-weight:800; font-size:11px; color:#6366f1; letter-spacing:normal;">ADVANCE / PACKAGE PAID</td>
-                                <td style="padding:10px 18px; text-align:right; font-weight:800; color:#4f46e5; font-size:13px" class="editable">&#8377;${advance.toLocaleString()}</td>
-                            </tr>
-                            <tr style="background:#f5f3ff;">
-                                <td colspan="3" style="padding:8px 18px; text-align:right; font-weight:800; font-size:11px; color:#6366f1; letter-spacing:normal;">SESSIONS IN PACKAGE</td>
-                                <td style="padding:8px 18px; text-align:right; font-weight:800; color:#4f46e5; font-size:12px" class="editable">${purchased} Session(s) @ &#8377;${Math.round(toNum(baseRate))}/session</td>
-                            </tr>
-                            <tr style="background:#f5f3ff; border-bottom:1px solid #e0e7ff;">
-                                <td colspan="3" style="padding:8px 18px; text-align:right; font-weight:800; font-size:11px; color:#6366f1; letter-spacing:normal;">WALLET BALANCE REMAINING</td>
-                                <td style="padding:8px 18px; text-align:right; font-weight:800; color:${(walletBalance||0) >= 0 ? '#059669' : '#dc2626'}; font-size:12px" class="editable">&#8377;${Math.abs(walletBalance||0).toLocaleString()} ${(walletBalance||0) >= 0 ? 'CR' : 'DR'}</td>
-                            </tr>` : ''}
                             <tr style="background:#fef2f2; border-top:1px solid #fee2e2">
-                                <td colspan="3" style="padding:14px 18px; text-align:right; font-weight:900; font-size:12px; color:#dc2626; letter-spacing:normal;">OUTSTANDING AMOUNT DUE</td>
-                                <td style="padding:14px 18px; text-align:right; font-weight:900; color:#991b1b; font-size:16px" class="editable">&#8377;${amountDue.toLocaleString()}</td>
+                                <td colspan="3" style="padding:12px 18px; text-align:right; font-weight:900; font-size:12px; color:#dc2626; letter-spacing:normal;">OUTSTANDING AMOUNT DUE</td>
+                                <td style="padding:12px 18px; text-align:right; font-weight:900; color:#991b1b; font-size:15px" class="editable">&#8377;${amountDue.toLocaleString()}</td>
+                            </tr>
+                            <tr style="border-top:1.5px solid #e2e8f0; background:#ffffff;">
+                                <td colspan="4" style="padding:11px 14px; font-weight:800; font-size:12px; color:#0f172a; text-align:left" class="editable">${wordsLbl}: Rupees ${amountInWords(wordsAmt)} Only</td>
                             </tr>
                         </tfoot>
                     </table>
@@ -884,16 +1035,14 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
                 const res = await fetch(SCRIPT_URL, {
                     method: 'POST',
                     body: JSON.stringify({
-                        action: 'fetchAdminData',
-                        clientToken: 'PRISM_SECURE_TOKEN_2026_9xK2',
-                        caller: 'admin',
-                        username: 'admin'
+                        action: 'fetchPublicBill',
+                        billNo: targetBillNo
                     })
                 });
 
                 const result = await res.json();
-                if (!result || (!result.adminData && !result.bills)) {
-                    throw new Error("Unable to retrieve statement data from backend.");
+                if (!result || result.status === 'error' || (!result.adminData && !result.bills)) {
+                    throw new Error((result && result.message) || "Unable to retrieve statement data from backend.");
                 }
 
                 renderDynamicBill(result, targetBillNo);
@@ -926,6 +1075,29 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
             const transactions = db.transactions || [];
             const doctorsList = db.doctorsList || [];
 
+            const paidOfBillRow = (r) => {
+                if (!r) return 0;
+                const rt = String(r[7] || '').trim().toLowerCase();
+                const rm = String(r[13] || '').trim().toLowerCase();
+                if (['pending', 'complimentary', 'wallet', 'advance', 'package'].includes(rm)) return 0;
+                const n15 = (r[15] !== undefined && r[15] !== null && r[15] !== '' && !isNaN(Number(r[15]))) ? toNum(r[15]) : null;
+                const n11 = (r[11] !== undefined && r[11] !== null && r[11] !== '' && !isNaN(Number(r[11]))) ? toNum(r[11]) : null;
+                const n16 = (rt.includes('due') && r[16] !== undefined && r[16] !== null && r[16] !== '' && !isNaN(Number(r[16]))) ? toNum(r[16]) : null;
+                if (rt.includes('due') || rt.includes('topup') || rt.includes('package') || rt.includes('enrollment (package)')) {
+                    if (n11 && n11 > 0) return n11;
+                    if (n15 && n15 > 0) return n15;
+                    if (n16 && n16 > 0) return n16;
+                    return 0;
+                }
+                if (n15 !== null) return n15;
+                if (n11 !== null && n11 > 0) return n11;
+                if (['cash', 'upi', 'card'].includes(rm) && toNum(r[9]) > 0) return toNum(r[9]);
+                return 0;
+            };
+
+            const normPidKey = (v) => String(v || '').toUpperCase().replace(/[\s\-_/]/g, '');
+            const normTargetPid = normPidKey(targetPid);
+
             // 1. Search in bills (Bill_Records)
             let bMatch = bills.find(b => {
                 const col0 = String(b[0] || '').trim().toUpperCase();
@@ -933,11 +1105,11 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
                 return col0 === rawStmt.toUpperCase() || col1 === rawStmt.toUpperCase();
             });
 
-            if (!bMatch) {
+            if (!bMatch && normTargetPid) {
                 bMatch = bills.find(b => {
-                    const col1 = String(b[1] || '').trim().toUpperCase();
-                    const col2 = String(b[2] || '').trim().toUpperCase();
-                    return col1.includes(targetPid) || col2.includes(targetPid);
+                    const col1 = normPidKey(b[1]);
+                    const col2 = normPidKey(b[2]);
+                    return col1 === normTargetPid || col2 === normTargetPid;
                 });
             }
 
@@ -945,9 +1117,10 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
             const txMatch = transactions.find(t => String(t[11] || '').trim().toUpperCase() === rawStmt.toUpperCase());
 
             // 3. Search in adminData (Database)
+            const matchedPid = bMatch && bMatch[2] ? normPidKey(bMatch[2]) : normTargetPid;
             const pRows = adminRows.filter(r => {
                 const id = String(r[1] || '').trim().toUpperCase();
-                return id === targetPid || id.includes(targetPid);
+                return id === targetPid || (matchedPid && normPidKey(id) === matchedPid);
             });
 
             if (pRows.length === 0 && !bMatch && !txMatch) {
@@ -962,7 +1135,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
             let pDiag = '';
             let pDoctor = '';
             let pPhone = '';
-            let pBaseRate = 300;
+            let pBaseRate = 0;
             let pAdvance = 0;
             let pPurchased = 0;
             let pWalletBalance = 0;
@@ -970,23 +1143,39 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
 
             if (bMatch) {
                 pName = String(bMatch[3] || '').trim();
-                pDoctor = String(bMatch[4] || '').trim();
+                pDiag = String(bMatch[4] || '').trim();
+                pDoctor = String(bMatch[10] || '').trim();
             }
             if (txMatch) {
                 if (!pName) pName = String(txMatch[2] || '').trim();
-                if (!pDoctor) pDoctor = String(txMatch[3] || '').trim();
             }
 
+            let pPayMode = '';
             pRows.forEach(r => {
+                const rType = String(r[7] || '').trim().toLowerCase();
                 if (!pName && r[2]) pName = String(r[2]).trim();
-                if (!pAge && r[3]) pAge = String(r[3]).trim();
-                if (!pGender && r[4]) pGender = String(r[4]).trim();
-                if (!pPhone && r[5]) pPhone = String(r[5]).trim();
-                if (!pDiag && r[6]) pDiag = String(r[6]).trim();
-                if (!pDoctor && r[10]) pDoctor = String(r[10]).trim();
+                if (!pPhone && r[3]) pPhone = String(r[3]).trim();
+                if (!pAge && r[4]) pAge = String(r[4]).trim();
+                if (!pGender && r[5]) pGender = String(r[5]).trim();
+                if (!pDiag && r[6] && !rType.includes('due') && !rType.includes('topup')) pDiag = String(r[6]).trim();
+                if (!pDoctor && r[16] && !/^\d+$/.test(String(r[16]).trim())) pDoctor = String(r[16]).trim();
                 if (r[14]) pAddr = String(r[14]).trim();
-                if (r[9] && toNum(r[9]) > 0 && !pBaseRate) pBaseRate = toNum(r[9]);
+                if (rType.includes('enrollment') || rType.includes('package')) {
+                    if (toNum(r[9]) > 0) pBaseRate = toNum(r[9]);
+                    if (toNum(r[10]) > 0) {
+                        // Track latest package specs cleanly rather than inflating via unrelated renewals unless multi-package
+                        pPurchased += toNum(r[10]);
+                    }
+                    if (toNum(r[11]) > 0) pAdvance += toNum(r[11]);
+                    if (toNum(r[12]) > 0) pDiscount += toNum(r[12]);
+                    if (r[13] && !['pending', 'advance', 'wallet', 'package'].includes(String(r[13]).trim().toLowerCase())) {
+                        pPayMode = String(r[13]).trim();
+                    }
+                } else if (r[9] && toNum(r[9]) > 0) {
+                    pBaseRate = toNum(r[9]);
+                }
             });
+            if (!pBaseRate) pBaseRate = 300;
 
             // Doctor Details & Reg No
             const docName = pDoctor || 'Dr Ravi Kumar (PT)';
@@ -1003,20 +1192,43 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
             const hasExistingPrefix = /^(mr|mrs|ms|miss|dr)\.?\s+/i.test(pName.trim());
             const prefix = hasExistingPrefix ? '' : ((pGender === 'Male') ? 'Mr. ' : 'Ms. ');
 
-            // Session Logs
+            const isPkgLog = (r) => {
+                const tl = String(r[7] || '').trim().toLowerCase();
+                return tl === 'enrollment (package)' || tl === 'package added' || (tl === 'enrollment' && (toNum(r[10]) > 1 || toNum(r[11]) > 0));
+            };
+            const isDupEnroll = (r) => {
+                const tl = String(r[7] || '').trim().toLowerCase();
+                if (tl !== 'enrollment') return false;
+                const d = String(r[8] || r[0]).split('T')[0];
+                return pRows.some(o => o !== r && String(o[8] || o[0]).split('T')[0] === d && (String(o[7] || '').toLowerCase().includes('rehab') || String(o[7] || '').toLowerCase().includes('session 1')));
+            };
+            const pkgLogs = pRows.filter(r => isPkgLog(r));
             let sessionLogs = pRows.filter(r => {
                 const type = String(r[7] || '').trim().toLowerCase();
-                return type !== 'case closed' && type !== 'bill issued';
+                return !['case closed', 'case restarted', 'bill issued', 'due payment', 'wallet topup', 'topup'].includes(type) && !isPkgLog(r) && !isDupEnroll(r) && toNum(r[9]) > 0;
             });
-
             sessionLogs.sort((a, b) => new Date(a[8] || a[0]) - new Date(b[8] || b[0]));
 
-            let numSessions = sessionLogs.length;
-            if (bMatch && Number(bMatch[5])) {
-                numSessions = Number(bMatch[5]);
+            const singlePkgPaid = pkgLogs.length === 1 ? (toNum(pkgLogs[0][11]) || toNum(pkgLogs[0][15]) || pAdvance || 0) : 0;
+            const singlePkgSess = pkgLogs.length === 1 ? (toNum(pkgLogs[0][10]) || pPurchased || 0) : 0;
+            const isPackageBill = (pkgLogs.length > 0 && (sessionLogs.length === 0 || (pkgLogs.length === 1 && singlePkgPaid > 0 && sessionLogs.length <= singlePkgSess)));
+            const activePkgRow = pkgLogs.length > 0 ? pkgLogs[pkgLogs.length - 1] : null;
+            if (isPackageBill && activePkgRow) {
+                pBaseRate = toNum(activePkgRow[9]) || pBaseRate;
+                pPurchased = toNum(activePkgRow[10]) || pPurchased;
+                pAdvance = toNum(activePkgRow[11]) || toNum(activePkgRow[15]) || pAdvance;
+                pDiscount = toNum(activePkgRow[12]) || 0;
             }
-            if (sessionLogs.length > numSessions && numSessions > 0) {
-                sessionLogs = sessionLogs.slice(0, numSessions);
+            if (isPackageBill && sessionLogs.length === 0) {
+                sessionLogs = pkgLogs.slice();
+            }
+
+            let numSessions = isPackageBill ? (pPurchased || 1) : sessionLogs.length;
+            if (!isPackageBill && bMatch && Number(bMatch[5])) {
+                numSessions = Number(bMatch[5]);
+                if (sessionLogs.length > numSessions && numSessions > 0) {
+                    sessionLogs = sessionLogs.slice(0, numSessions);
+                }
             }
 
             // Bill Date
@@ -1031,23 +1243,39 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
 
             // Financial Calculations
             let totalPayable = 0;
-            sessionLogs.forEach(l => {
-                totalPayable += toNum(l[9]);
-            });
-            if (totalPayable === 0) {
-                totalPayable = (bMatch && toNum(bMatch[6])) ? toNum(bMatch[6]) : (numSessions * 300 || 300);
-            }
-
-            let amountPaid = totalPayable;
+            let amountPaid = 0;
             let amountDue = 0;
+            let paidModeLabel = (pPayMode && !['pending', 'advance', 'wallet', 'package'].includes(pPayMode.toLowerCase())) ? pPayMode.toUpperCase() : 'CASH / UPI / CARD';
 
-            if (bMatch && bMatch.length >= 9 && !isNaN(Number(bMatch[7]))) {
-                totalPayable = toNum(bMatch[6]) || totalPayable;
-                amountPaid = toNum(bMatch[7]);
-                amountDue = toNum(bMatch[8]) || 0;
-            } else if (txMatch) {
-                amountPaid = toNum(txMatch[6]) || totalPayable;
+            if (isPackageBill) {
+                totalPayable = (pBaseRate > 0 && pPurchased > 0) ? Math.round(pBaseRate * pPurchased) : Math.round(pAdvance);
+                amountPaid = Math.round(pAdvance || totalPayable);
                 amountDue = Math.max(0, totalPayable - amountPaid);
+                pWalletBalance = Math.max(0, amountPaid);
+            } else {
+                sessionLogs.forEach(l => {
+                    totalPayable += toNum(l[9]);
+                });
+                if (totalPayable === 0) {
+                    totalPayable = (bMatch && toNum(bMatch[6])) ? toNum(bMatch[6]) : (numSessions * 300 || 300);
+                }
+                const dueAndTopupPaid = pRows.filter(r => {
+                    const rt = String(r[7] || '').trim().toLowerCase();
+                    return rt.includes('due payment') || rt.includes('topup');
+                }).reduce((sum, r) => sum + paidOfBillRow(r), 0);
+                const directSessPaid = sessionLogs.reduce((sum, l) => sum + paidOfBillRow(l), 0);
+                const walletSessFee = sessionLogs.filter(l => ['wallet', 'advance', 'package'].includes(String(l[13] || '').trim().toLowerCase())).reduce((s, l) => s + toNum(l[9]), 0);
+                amountPaid = Math.min(totalPayable, Math.round(directSessPaid + dueAndTopupPaid + walletSessFee));
+                amountDue = Math.max(0, Math.round(totalPayable - amountPaid));
+                if (bMatch && bMatch.length >= 9 && bMatch[7] !== undefined && bMatch[7] !== '' && !isNaN(Number(bMatch[7]))) {
+                    totalPayable = toNum(bMatch[6]) || totalPayable;
+                    amountPaid = toNum(bMatch[7]);
+                    amountDue = toNum(bMatch[8]) || 0;
+                    if (bMatch[9] && String(bMatch[9]).trim()) paidModeLabel = String(bMatch[9]).trim().toUpperCase();
+                } else if (txMatch) {
+                    amountPaid = toNum(txMatch[6]) || amountPaid;
+                    amountDue = Math.max(0, totalPayable - amountPaid);
+                }
             }
 
             // Resolved Statement Number
@@ -1080,6 +1308,8 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
                 advance: pAdvance,
                 purchased: pPurchased,
                 walletBalance: pWalletBalance,
+                paidModeLabel: paidModeLabel,
+                isPackageBill: isPackageBill,
                 includeLedger: sessionLogs.length > 0,
                 includeCert: true,
                 verifyUrl: verifyUrl
@@ -1173,13 +1403,14 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
 <style>
 * { box-sizing: border-box; letter-spacing: normal !important; }
 html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.bill-page { width: 794px !important; min-height: 1123px !important; padding: 75px !important; box-sizing: border-box !important; position: relative !important; background: #ffffff !important; transform: none !important; zoom: 1 !important; margin: 0 !important; }
+.bill-page { width: 794px !important; min-height: 1123px !important; padding: 75px 75px 50px 75px !important; box-sizing: border-box !important; position: relative !important; display: flex !important; flex-direction: column !important; background: #ffffff !important; transform: none !important; zoom: 1 !important; margin: 0 !important; }
+.bill-page > * { flex-shrink: 0; }
 .doc-header2 { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 4px solid #4f46e5; padding-bottom: 16px; margin-bottom: 30px; }
 .doc-meta2 { text-align: right; }
 .meta-label { margin: 0; font-size: 9px; font-weight: 800; color: #94a3b8; }
 .meta-value { margin: 2px 0 0; font-size: 16px; font-weight: 900; color: #0f172a; }
 .section-label2 { font-size: 10px; font-weight: 900; color: #4f46e5; margin: 0 0 6px; }
-.doc-footer3 { position: absolute; bottom: 50px; left: 75px; right: 75px; display: flex; align-items: flex-start; gap: 22px; border-top: 1px solid #eef0f5; padding-top: 14px; }
+.doc-footer3 { position: static !important; margin-top: auto !important; flex-shrink: 0 !important; width: 100% !important; display: flex; align-items: flex-start; gap: 22px; border-top: 1px solid #eef0f5; padding-top: 14px; }
 .doc-qr-box { text-align: center; flex-shrink: 0; }
 .doc-qr-box .qr-slot { padding: 4px; background: #fff; border: 1px solid #eee; display: inline-block; border-radius: 6px; }
 .doc-qr-box small { display: block; font-size: 8px; color: #94a3b8; margin-top: 4px; max-width: 74px; line-height: 1.3; }
