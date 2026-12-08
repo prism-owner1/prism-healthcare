@@ -40,17 +40,34 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         
         .bill-page { 
-            width: 210mm; min-height: 297mm; background: white; padding: 20mm; 
+            width: 210mm; min-height: 297mm; background: white; padding: 20mm 20mm 14mm 20mm; 
             margin: 20px auto; box-shadow: 0 0 40px rgba(0,0,0,0.1); 
             position: relative; color: #0f172a; text-align: left; 
+            display: flex; flex-direction: column; box-sizing: border-box;
         }
+        .bill-page > * { flex-shrink: 0; }
         .doc-header2 { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:4px solid #4f46e5; padding-bottom:16px; margin-bottom:30px; }
         .doc-meta2 { text-align:right; }
         .meta-label { margin:0; font-size:9px; font-weight:800; color:#94a3b8; letter-spacing:1px; text-transform:uppercase; }
         .meta-value { margin:2px 0 0; font-size:16px; font-weight:900; color:#0f172a; }
         .section-label2 { font-size:10px; font-weight:900; letter-spacing:1px; color:#4f46e5; text-transform:uppercase; margin:0 0 6px; }
 
-        .doc-footer3 { position:absolute; bottom:14mm; left:20mm; right:20mm; display:flex; align-items:flex-start; gap:25px; border-top:1.5px solid #f1f5f9; padding-top:18px; }
+        .doc-footer3 { position:static; margin-top:auto; flex-shrink:0; width:100%; display:flex; align-items:flex-start; gap:25px; border-top:1.5px solid #f1f5f9; padding-top:18px; }
+        #cs-a4-measure-host .bill-page {
+            width: 794px !important; max-width: 794px !important; min-width: 794px !important;
+            min-height: 1123px !important; height: auto !important; padding: 75px 75px 50px 75px !important;
+            display: flex !important; flex-direction: column !important; font-size: 16px !important;
+            transform: none !important; margin: 0 !important; box-sizing: border-box !important;
+        }
+        #cs-a4-measure-host .doc-header2 {
+            flex-direction: row !important; align-items: flex-end !important;
+            margin-bottom: 0 !important; padding-bottom: 16px !important;
+        }
+        #cs-a4-measure-host .doc-header2 .doc-meta2 { text-align: right !important; width: auto !important; }
+        #cs-a4-measure-host .doc-footer3 {
+            position: static !important; flex-direction: row !important; gap: 25px !important;
+            margin-top: auto !important; padding-top: 18px !important; flex-shrink: 0 !important; width: 100% !important;
+        }
         .doc-footer3 .doc-qr-box { text-align:center; flex-shrink:0; width: 85px; }
         .doc-footer3 .doc-qr-box .qr-slot { padding:5px; background:#fff; border:1px solid #e2e8f0; display:inline-block; border-radius:8px; }
         .doc-footer3 .doc-qr-box small { display:block; font-size:8px; color:#94a3b8; margin-top:6px; line-height:1.2; font-weight: 700; text-transform: uppercase; }
@@ -623,7 +640,7 @@
                     });
                 }
                 // 2. Direct pay-per-session payment (Cash, UPI, Online, etc. - NOT advance deduction, NOT pending, NOT complimentary)
-                else if (fee > 0 && !['advance', 'pending', 'complimentary', '0', ''].includes(modeLower) && !['case closed', 'bill issued', 'case restarted'].includes(type) && adv === 0) {
+                else if (fee > 0 && !['advance', 'pending', 'complimentary', '0', ''].includes(modeLower) && !['case closed', 'bill issued', 'case restarted', 'enrollment', 'enrollment (package)', 'package added', 'due payment', 'wallet topup', 'topup'].includes(type) && !type.includes('due payment') && adv === 0) {
                     directPayments.push({
                         amount: fee,
                         date: dateStr,
@@ -1807,9 +1824,21 @@ Thank you!`;
                 if (loginSec) loginSec.classList.add('hidden');
                 if (appSec) appSec.classList.remove('hidden');
 
-            // Exclude administrative rows so only actual attended treatment sessions are counted
-            const sessions = patientLogs.filter(r => toNum(r[9]) > 0 && !['package added', 'bill issued', 'case closed', 'case restarted'].includes(String(r[7]).toLowerCase()));
-            const totalPurchased = patientLogs.filter(r => String(r[7]).toLowerCase() === 'enrollment' || String(r[7]).toLowerCase().includes('package')).reduce((s, r) => s + (toNum(r[10]) || 0), 0);
+            // Exclude administrative & non-session rows so only actual attended treatment sessions are counted
+            const _nonSessionTypes = ['enrollment (package)', 'package added', 'due payment', 'wallet topup', 'topup', 'bill issued', 'case closed', 'case restarted'];
+            const _isDupEnroll = (r) => {
+                const t = String(r[7] || '').trim().toLowerCase();
+                if (t !== 'enrollment') return false;
+                const d = typeof normDateYMD === 'function' ? (normDateYMD(r[8]) || normDateYMD(r[0])) : (String(r[8] || r[0]).split('T')[0]);
+                return patientLogs.some(o => o !== r && (typeof normDateYMD === 'function' ? (normDateYMD(o[8]) || normDateYMD(o[0])) : (String(o[8] || o[0]).split('T')[0])) === d && (String(o[7] || '').toLowerCase().includes('rehab') || String(o[7] || '').toLowerCase().includes('session 1')));
+            };
+            const _isAttendedSessionRow = (r) => {
+                const t = String(r[7] || '').trim().toLowerCase();
+                if (_nonSessionTypes.includes(t) || t.includes('due payment') || _isDupEnroll(r)) return false;
+                return toNum(r[9]) > 0 || t.includes('session') || t.includes('rehab') || t === 'enrollment';
+            };
+            const sessions = patientLogs.filter(_isAttendedSessionRow);
+            const totalPurchased = patientLogs.filter(r => String(r[7] || '').trim().toLowerCase() === 'enrollment' || String(r[7] || '').trim().toLowerCase().includes('package')).reduce((s, r) => s + (toNum(r[10]) || 0), 0);
             
             // Wallet Balance: Single source of truth is backend Google Sheets (matching PMS)
             let walletBalance = 0;
@@ -1824,10 +1853,12 @@ Thank you!`;
                     const advance = toNum(r[11]);
                     const paymentMode = String(r[15] || '').trim().toLowerCase();
 
-                    if (type === "enrollment" || type.includes("package")) {
+                    if (type === "enrollment" || type === "enrollment (package)" || type === "package added" || type.includes("package") || type === "wallet topup" || type === "topup") {
+                        walletBalance += advance;
+                    } else if (type === "enrollment + session 1") {
                         walletBalance += advance;
                         if (advance > 0 && fee > 0) walletBalance -= fee;
-                    } else if (['advance', '0', ''].includes(paymentMode) && fee > 0 && !['case closed', 'case restarted', 'bill issued'].includes(type)) {
+                    } else if (['advance', '0', ''].includes(paymentMode) && fee > 0 && !_nonSessionTypes.includes(type) && !type.includes('due payment')) {
                         walletBalance -= fee;
                     }
                 });
@@ -1835,7 +1866,7 @@ Thank you!`;
 
             // Determine active per-session charge (rate)
             let sessionCharge = 0;
-            const feeRows = patientLogs.filter(r => toNum(r[9]) > 0 && !['package added', 'bill issued', 'case closed', 'case restarted'].includes(String(r[7]).toLowerCase()));
+            const feeRows = patientLogs.filter(_isAttendedSessionRow);
             if (feeRows.length) {
                 // Rate from the latest attended session
                 sessionCharge = toNum(feeRows[feeRows.length - 1][9]);
@@ -2791,8 +2822,21 @@ Thank you!`;
         }
 
         function generateOfficialDoc(stmtNo) {
-            const p = loggedInPatient;
-            const logs = patientLogs.filter(l => !['case closed', 'case restarted', 'bill issued'].includes(String(l[7]).toLowerCase()) && (parseFloat(l[9]) || 0) > 0);
+            const _docNonSessionTypes = ['case closed', 'case restarted', 'bill issued', 'enrollment (package)', 'package added', 'due payment', 'wallet topup', 'topup'];
+            const _isDocDupEnroll = (l) => {
+                const t = String(l[7] || '').trim().toLowerCase();
+                if (t !== 'enrollment') return false;
+                const d = typeof normDateYMD === 'function' ? (normDateYMD(l[8]) || normDateYMD(l[0])) : (String(l[8] || l[0]).split('T')[0]);
+                return patientLogs.some(o => o !== l && (typeof normDateYMD === 'function' ? (normDateYMD(o[8]) || normDateYMD(o[0])) : (String(o[8] || o[0]).split('T')[0])) === d && (String(o[7] || '').toLowerCase().includes('rehab') || String(o[7] || '').toLowerCase().includes('session 1')));
+            };
+            const logs = patientLogs.filter(l => {
+                const t = String(l[7] || '').trim().toLowerCase();
+                return !_docNonSessionTypes.includes(t) && !t.includes('due payment') && !_isDocDupEnroll(l) && (parseFloat(l[9]) || 0) > 0;
+            });
+            const pkgRow = patientLogs.find(l => {
+                const t = String(l[7] || '').trim().toLowerCase();
+                return (t === 'enrollment (package)' || t === 'package added' || (t === 'enrollment' && (parseFloat(l[10]) || 0) > 0)) && ((parseFloat(l[11]) || 0) > 0 || (parseFloat(l[15]) || 0) > 0);
+            });
             const billRec = patientLogs.find(r => r[13] === stmtNo);
             const dateStr = billRec ? formatDate(billRec[8]) : formatDate(new Date());
             
@@ -2802,6 +2846,13 @@ Thank you!`;
                 if (!groups[fee]) groups[fee] = { qty: 0, dates: [] };
                 groups[fee].qty++; groups[fee].dates.push(l[8]);
             });
+            if (logs.length === 0 && pkgRow) {
+                const pkgQty = Math.max(1, parseInt(pkgRow[10], 10) || 1);
+                const pkgPaid = (parseFloat(pkgRow[15]) || 0) > 0 ? parseFloat(pkgRow[15]) : (parseFloat(pkgRow[11]) || 0);
+                const pkgRate = (parseFloat(pkgRow[9]) || 0) > 0 ? parseFloat(pkgRow[9]) : (pkgPaid / pkgQty);
+                total = pkgPaid > 0 ? pkgPaid : (pkgRate * pkgQty);
+                groups[pkgRate] = { qty: pkgQty, dates: [pkgRow[8] || pkgRow[0]], isPkg: true };
+            }
 
             const verifyUrl = `https://prismhealthcare.in/verify.html?billNo=${encodeURIComponent(stmtNo)}`;
             const header = `<div class="doc-header2"><div><img src="${PRISM_LOGO}" style="height: 50px;"></div><div class="doc-meta2"><p class="meta-label">Statement No.</p><p class="meta-value">${stmtNo}</p></div></div>`;
@@ -2825,12 +2876,22 @@ Thank you!`;
             </div>`;
 
             const rowHtml = Object.keys(groups).map(fee => `
-                <tr style="border-bottom:1px solid #edf2f7"><td style="padding:14px"><strong>Physiotherapy Session</strong><br><span style="font-size:10px; color:#4f46e5; font-weight:700">Period: ${formatDate(groups[fee].dates[0])} - ${formatDate(groups[fee].dates.at(-1))}</span></td><td style="text-align:center; font-weight:800">${groups[fee].qty}</td><td style="text-align:center; color:#64748b">₹${Math.round(toNum(fee)).toLocaleString('en-IN')}</td><td style="text-align:right; font-weight:900">₹${Math.round(fee*groups[fee].qty).toLocaleString('en-IN')}</td></tr>
+                <tr style="border-bottom:1px solid #edf2f7"><td style="padding:14px"><strong>${groups[fee].isPkg ? 'Physiotherapy Rehabilitation Package (Advance)' : 'Physiotherapy Session'}</strong><br><span style="font-size:10px; color:#4f46e5; font-weight:700">${groups[fee].isPkg ? 'Enrolled: ' + formatDate(groups[fee].dates[0]) : 'Period: ' + formatDate(groups[fee].dates[0]) + ' - ' + formatDate(groups[fee].dates.at(-1))}</span></td><td style="text-align:center; font-weight:800">${groups[fee].qty}</td><td style="text-align:center; color:#64748b">₹${Math.round(toNum(fee)).toLocaleString('en-IN')}</td><td style="text-align:right; font-weight:900">₹${Math.round(groups[fee].isPkg ? total : fee*groups[fee].qty).toLocaleString('en-IN')}</td></tr>
             `).join('');
 
-            const ledgerRows = logs.map((l, i) => `
-                <div style="display:flex; align-items:center; padding:16px 4px; border-bottom:1px solid #f1f5f9;"><div style="width:34px; color:#6366f1; font-weight:800; font-size:13px;">${i+1}.</div><div style="width:120px; color:#4f46e5; font-weight:800; font-size:13px;">${formatDate(l[8])}</div><div style="flex:1; color:#64748b; font-size:13px;">Physiotherapy Session</div><div style="font-weight:800; font-size:14px; color:#0f172a; text-align:right; min-width:80px;">₹${Math.round(toNum(l[9])).toLocaleString('en-IN')}</div></div>
-            `).join('');
+            const ledgerRowHtmls = logs.map((l, i) => `
+                <div class="ledger-row" style="display:flex; align-items:center; padding:16px 4px; border-bottom:1px solid #f1f5f9;"><div style="width:34px; color:#6366f1; font-weight:800; font-size:13px;">${i+1}.</div><div style="width:120px; color:#4f46e5; font-weight:800; font-size:13px;">${formatDate(l[8])}</div><div style="flex:1; color:#64748b; font-size:13px;">Physiotherapy Session</div><div style="font-weight:800; font-size:14px; color:#0f172a; text-align:right; min-width:80px;">₹${Math.round(toNum(l[9])).toLocaleString('en-IN')}</div></div>
+            `);
+            const ledgerPages = paginatePatientLedgerRows(ledgerRowHtmls, {
+                headerHtml: header,
+                titleHtml: '<h2 style="font-size:19px; font-weight:900; letter-spacing:0.5px; color:#0f172a; margin:0 0 6px;">SESSION NARRATIVE LEDGER</h2>',
+                dividerHtml: '<div style="height:4px; width:100%; background:#4f46e5; border-radius:4px; margin-bottom:10px;"></div>',
+                footerHtml: footer
+            });
+            const ledgerPagesHtml = ledgerPages.map((chunk, idx) => {
+                const pageLabel = ledgerPages.length > 1 ? ` (Page ${idx + 1} of ${ledgerPages.length})` : '';
+                return `<div class="bill-page">${header}<h2 style="font-size:19px; font-weight:900; letter-spacing:0.5px; color:#0f172a; margin:0 0 6px;">SESSION NARRATIVE LEDGER${pageLabel}</h2><div style="height:4px; width:100%; background:#4f46e5; border-radius:4px; margin-bottom:10px;"></div><div style="margin-bottom:16px; margin-top:14px">${chunk.join('')}</div>${footer}</div>`;
+            }).join('');
 
             const startDateStr = logs.length ? formatDate(logs[0][8]) : dateStr;
             const endDateStr = logs.length ? formatDate(logs.at(-1)[8]) : dateStr;
@@ -2843,11 +2904,60 @@ Thank you!`;
                     </div>
                     <table style="width:100%; border-collapse:collapse; margin-bottom:20px"><thead style="background:#f8fafc; text-align:left; border-bottom:2px solid #e2e8f0; font-size:11px; color:#64748b"><th style="padding:12px;">PROCEDURE DESCRIPTION</th><th style="padding:12px; text-align:center">QTY</th><th style="padding:12px; text-align:center">RATE</th><th style="padding:12px; text-align:right">SUBTOTAL</th></thead><tbody>${rowHtml}</tbody><tfoot><tr style="background:#f8fafc"><td colspan="3" style="padding:18px; text-align:right; font-weight:900; font-size:13px; color:#4f46e5; text-transform:uppercase">Total Payable Balance</td><td style="padding:18px; text-align:right; font-weight:900; color:#0f172a; font-size:20px">₹${Math.round(total).toLocaleString('en-IN')}</td></tr></tfoot></table>
                 ${footer}</div>
-                <div class="bill-page">${header}<h2 style="font-size:19px; font-weight:900; letter-spacing:0.5px; color:#0f172a; margin:0 0 6px;">SESSION NARRATIVE LEDGER</h2><div style="height:4px; width:100%; background:#4f46e5; border-radius:4px; margin-bottom:10px;"></div><div style="margin-bottom:30px; margin-top:14px">${ledgerRows}</div>${footer}</div>
+                ${ledgerPagesHtml}
                 <div class="bill-page">${header}<h2 style="font-size:22px; font-weight:900; letter-spacing:0.5px; color:#0f172a; text-align:center; margin:0 0 30px;">CERTIFICATE OF TREATMENT</h2><p style="font-size:16px; line-height:2.1; color:#334155; text-align:justify; margin-bottom:40px">This is to certify that <strong>${p.name}</strong> (Age: ${p.age} Y, Gender: ${p.gender}) has been under our care for the clinical diagnosis of <strong>${p.diag}</strong>.<br><br>The patient has successfully completed <strong>${logs.length}</strong> session(s) of Physiotherapy Rehabilitation by Dr Ravi Kumar, PT.<br><br>These therapeutic sessions were administered during the period from <strong>${startDateStr}</strong> to <strong>${endDateStr}</strong>.<br><br>This certificate is issued at the request of the patient for records and health insurance claim purposes.</p><div style="text-align:right; margin-top:60px"><strong>Dr Ravi Kumar, PT</strong><br><span style="font-size:11px; color:#64748b">Consulting Physiotherapist</span></div>${footer}</div>
             `;
             document.getElementById('bill-modal').classList.remove('hidden');
             lucide.createIcons();
+        }
+
+        function paginatePatientLedgerRows(rowHtmls, opts) {
+            if (!Array.isArray(rowHtmls) || rowHtmls.length === 0) return [];
+            const fallback = [];
+            for (let i = 0; i < rowHtmls.length; i += 14) fallback.push(rowHtmls.slice(i, i + 14));
+            if (typeof document === 'undefined' || !document.body) return fallback;
+            const host = document.createElement('div');
+            host.id = 'cs-a4-measure-host';
+            host.style.cssText = 'position:fixed; left:-12000px; top:0; width:794px; visibility:hidden; pointer-events:none; z-index:-9999;';
+            try {
+                host.innerHTML = `<div class="bill-page" style="width:794px !important; max-width:794px !important; min-width:794px !important; min-height:1123px !important; height:auto !important; padding:75px 75px 50px 75px !important; box-sizing:border-box !important; display:flex !important; flex-direction:column !important; background:#ffffff !important; font-size:16px !important; transform:none !important; margin:0 !important;">
+                    ${opts.headerHtml || ''}
+                    ${opts.titleHtml || ''}
+                    ${opts.dividerHtml || ''}
+                    <div class="cs-measure-rows" style="margin-bottom:16px; margin-top:14px; flex-shrink:0;">${rowHtmls.join('')}</div>
+                    ${opts.footerHtml || ''}
+                </div>`;
+                document.body.appendChild(host);
+                const pageEl = host.firstElementChild;
+                const rowsWrap = pageEl.querySelector('.cs-measure-rows');
+                const footerEl = pageEl.querySelector('.doc-footer3');
+                const pageRect = pageEl.getBoundingClientRect();
+                const rowsWrapRect = rowsWrap.getBoundingClientRect();
+                const footerHeight = Math.max(footerEl ? Math.ceil(footerEl.getBoundingClientRect().height) : 0, 114);
+                const yStart = Math.max(120, Math.ceil(rowsWrapRect.top - pageRect.top));
+                const maxRowsBudget = Math.max(220, 1123 - yStart - 50 - 16 - footerHeight - 16);
+                const rowEls = Array.from(rowsWrap.children);
+                const pages = [];
+                let current = [];
+                let usedHeight = 0;
+                for (let i = 0; i < rowHtmls.length; i++) {
+                    const h = Math.ceil((rowEls[i] && rowEls[i].getBoundingClientRect().height) || 52);
+                    if (current.length > 0 && (usedHeight + h > maxRowsBudget || current.length >= 14)) {
+                        pages.push(current);
+                        current = [rowHtmls[i]];
+                        usedHeight = h;
+                    } else {
+                        current.push(rowHtmls[i]);
+                        usedHeight += h;
+                    }
+                }
+                if (current.length) pages.push(current);
+                return pages;
+            } catch (e) {
+                return fallback;
+            } finally {
+                if (host.parentNode) host.parentNode.removeChild(host);
+            }
         }
 
         function downloadPDF() {
