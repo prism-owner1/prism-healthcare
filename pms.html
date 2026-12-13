@@ -38,6 +38,39 @@
     <style>
         /* --- Strict Mobile Viewport & Zero-Sliding Core Rules --- */
         .hidden { display: none !important; }
+        /* AUDITSIMPLE-20261213: all audit filters in one simple panel.
+           Explicit CSS so layout stays correct even if a utility class is
+           missing from compiled tailwind.css. */
+        #audit-simple-filters { background:#fff; border:1px solid #e2e8f0; border-radius:1rem; padding:.75rem; display:flex; flex-direction:column; gap:.65rem; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+        html.dark #audit-simple-filters, body.dark-mode #audit-simple-filters { background:#0f172a; border-color:#1e293b; }
+        .audit-simple-search-row { display:flex; align-items:stretch; gap:.5rem; flex-wrap:wrap; }
+        .audit-simple-search-wrap { position:relative; flex:1 1 280px; min-width:0; }
+        .audit-simple-search-wrap > i, .audit-simple-search-wrap > svg { position:absolute; left:.75rem; top:50%; transform:translateY(-50%); width:1rem; height:1rem; color:#94a3b8; pointer-events:none; }
+        #audit-search-input { width:100%; box-sizing:border-box; padding:.65rem 2.5rem .65rem 2.25rem; border:1px solid #e2e8f0; border-radius:.75rem; background:#f8fafc; color:#1e293b; font-size:.75rem; font-weight:700; outline:none; }
+        #audit-search-input:focus { border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,.16); background:#fff; }
+        html.dark #audit-search-input, body.dark-mode #audit-search-input { background:#020617; border-color:#334155; color:#f1f5f9; }
+        #audit-search-btn { background:#2563eb; color:#fff; padding:.65rem 1.6rem; border:0; border-radius:.75rem; font-size:.8rem; font-weight:900; text-transform:uppercase; letter-spacing:.025em; box-shadow:0 4px 14px rgba(37,99,235,.28); display:flex; align-items:center; justify-content:center; gap:.5rem; cursor:pointer; white-space:nowrap; flex-shrink:0; transition:background .15s ease; }
+        #audit-search-btn:hover { background:#1d4ed8; }
+        #audit-search-btn.audit-search-dirty { box-shadow:0 0 0 4px #93c5fd; }
+        #audit-clear-filters-btn { background:#e2e8f0; color:#334155; padding:.65rem 1rem; border:0; border-radius:.75rem; font-size:.72rem; font-weight:900; text-transform:uppercase; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+        #audit-clear-filters-btn:hover { background:#cbd5e1; }
+        html.dark #audit-clear-filters-btn, body.dark-mode #audit-clear-filters-btn { background:#1e293b; color:#e2e8f0; }
+        .audit-simple-chip-row { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+        .audit-simple-chip-group { display:flex; align-items:center; gap:.25rem; flex-wrap:wrap; background:rgba(226,232,240,.65); border:1px solid #e2e8f0; padding:.25rem; border-radius:.75rem; }
+        html.dark .audit-simple-chip-group, body.dark-mode .audit-simple-chip-group { background:rgba(2,6,23,.65); border-color:#1e293b; }
+        .audit-simple-chip-group button { border:0; background:transparent; color:#475569; padding:.4rem .75rem; border-radius:.55rem; font-size:.58rem; font-weight:900; text-transform:uppercase; cursor:pointer; white-space:nowrap; }
+        .audit-simple-chip-group button:hover { color:#0f172a; }
+        .audit-simple-chip-group button.audit-chip-active { background:#fff; color:#4f46e5; box-shadow:0 1px 3px rgba(15,23,42,.14); }
+        html.dark .audit-simple-chip-group button, body.dark-mode .audit-simple-chip-group button { color:#94a3b8; }
+        html.dark .audit-simple-chip-group button.audit-chip-active, body.dark-mode .audit-simple-chip-group button.audit-chip-active { background:#1e293b; color:#a5b4fc; }
+        .audit-simple-login-label { font-size:.58rem; font-weight:900; text-transform:uppercase; letter-spacing:.06em; color:#94a3b8; }
+        @media (max-width:640px) {
+            #audit-simple-filters { padding:.65rem; }
+            .audit-simple-search-wrap { flex-basis:100%; }
+            #audit-search-btn, #audit-clear-filters-btn { flex:1 1 0; }
+            .audit-simple-chip-group { width:100%; box-sizing:border-box; }
+            .audit-simple-chip-group button { flex:1 1 auto; padding:.45rem .4rem; }
+        }
         /* AUDITFILTER-20261212: do NOT put Tailwind `hidden md:block` on the
            audit table wrapper — `.hidden !important` above beats `md:block`,
            so filtered rows rendered into a permanently hidden table and
@@ -7298,37 +7331,32 @@ body.dark-mode .nav-final-topbar #mobile-settings-menu>a:hover{background:#1e293
                             </div>
                         </div>
 
-                        <!-- SEARCH, SESSION FILTER & CATEGORY CHIPS -->
-                        <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between pt-1">
-                            <!-- Search Box -->
-                            <div class="relative flex-1 min-w-[240px]">
-                                <input type="text" id="audit-search-input" oninput="filterAuditTable()" placeholder="Search by user, action, patient, session ID, details..." class="w-full pl-9 pr-10 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all shadow-sm">
-                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none"></i>
-                                <button type="button" id="audit-search-clear" onclick="clearAuditSearch()" aria-label="Clear search" title="Clear search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 text-xs font-black leading-none cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600">&times;</button>
+                        <!-- AUDITSIMPLE: saare filters ek hi jagah, ek SEARCH -->
+                        <div id="audit-simple-filters">
+                            <div class="audit-simple-search-row">
+                                <div class="audit-simple-search-wrap">
+                                    <input type="text" id="audit-search-input" oninput="filterAuditTable()" onkeydown="if(event.key==='Enter'){event.preventDefault();searchAuditTrail();}" placeholder="Search patient name, user, action, session ID, details...">
+                                    <i data-lucide="search"></i>
+                                    <button type="button" id="audit-search-clear" onclick="clearAuditSearch()" aria-label="Clear search" title="Clear search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 text-xs font-black leading-none cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600">&times;</button>
+                                </div>
+                                <button type="button" id="audit-search-btn" onclick="searchAuditTrail()" title="Apply selected filters"><i data-lucide="search" class="w-4 h-4"></i> <span>Search</span></button>
+                                <button type="button" id="audit-clear-filters-btn" onclick="clearAuditFilters()">Clear Filters</button>
                             </div>
-
-                            <!-- Category Pills -->
-                            <div class="flex items-center gap-1 overflow-x-auto pb-1 no-scrollbar text-[9px] font-black uppercase bg-slate-200/60 dark:bg-slate-950/60 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
-                                <button id="audit-chip-all" onclick="setAuditCategory('all')" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer whitespace-nowrap">All Events</button>
-                                <button id="audit-chip-logins" onclick="setAuditCategory('logins')" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer whitespace-nowrap">Logins & Access</button>
-                                <button id="audit-chip-sessions" onclick="setAuditCategory('sessions')" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer whitespace-nowrap">Session Logs</button>
-                                <button id="audit-chip-billing" onclick="setAuditCategory('billing')" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer whitespace-nowrap">Billing & Dues</button>
-                                <button id="audit-chip-clinical" onclick="setAuditCategory('clinical')" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer whitespace-nowrap">SOAP & HEP</button>
+                            <div class="audit-simple-chip-row">
+                                <div class="audit-simple-chip-group" aria-label="Audit category">
+                                    <button type="button" id="audit-chip-all" onclick="setAuditCategory('all')">All Events</button>
+                                    <button type="button" id="audit-chip-logins" onclick="setAuditCategory('logins')">Logins &amp; Access</button>
+                                    <button type="button" id="audit-chip-sessions" onclick="setAuditCategory('sessions')">Session Logs</button>
+                                    <button type="button" id="audit-chip-billing" onclick="setAuditCategory('billing')">Billing &amp; Dues</button>
+                                    <button type="button" id="audit-chip-clinical" onclick="setAuditCategory('clinical')">SOAP &amp; HEP</button>
+                                </div>
+                                <span class="audit-simple-login-label">Login:</span>
+                                <div class="audit-simple-chip-group" aria-label="Login type">
+                                    <button type="button" id="audit-login-all" onclick="setAuditLoginType('all')">All Logins</button>
+                                    <button type="button" id="audit-login-patient" onclick="setAuditLoginType('patient')">Patient Login</button>
+                                    <button type="button" id="audit-login-staff" onclick="setAuditLoginType('staff')">Doctor / Staff Login</button>
+                                </div>
                             </div>
-                        </div>
-
-                        <!-- PATIENT / LOGIN / SESSION FILTERS -->
-                        <div class="flex flex-col sm:flex-row gap-2 pt-1">
-                            <select id="audit-filter-patient" onchange="setAuditPatientFilter(this.value)" class="flex-1 min-w-[160px] px-3 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 cursor-pointer">
-                                <option value="">All Patients</option>
-                            </select>
-                            <select id="audit-filter-user" onchange="setAuditUserFilter(this.value)" class="flex-1 min-w-[140px] px-3 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 cursor-pointer">
-                                <option value="">All Logins (Users)</option>
-                            </select>
-                            <select id="audit-filter-session" onchange="setAuditSessionFilter(this.value)" class="flex-1 min-w-[160px] px-3 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 cursor-pointer">
-                                <option value="">All Sessions</option>
-                            </select>
-                            <button onclick="clearAuditFilters()" class="px-3.5 py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-black uppercase text-slate-700 dark:text-slate-200 transition-all cursor-pointer whitespace-nowrap">Clear Filters</button>
                         </div>
 
                         <!-- Active Session Isolation Banner (Hidden by default) -->
@@ -7399,8 +7427,17 @@ body.dark-mode .nav-final-topbar #mobile-settings-menu>a:hover{background:#1e293
                     <p id="fin-backend-note" class="hidden mt-4 text-[11px] font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900/50 rounded-xl px-3 py-2">Expenses & commission rules need the updated backend file (Prism-Backend-Finance.gs) deployed — collection below is shown from the data already on this device.</p>
                 </div>
 
+                <!-- FINANCE FILTER BUTTONS (Audit Trail jaise pills) -->
+                <div class="flex flex-nowrap items-center gap-1 overflow-x-auto pb-1 no-scrollbar text-[9px] sm:text-[10px] font-black uppercase bg-slate-200/60 dark:bg-slate-950/60 p-1 rounded-xl border border-slate-200 dark:border-slate-800 w-fit max-w-full">
+                    <button id="fin-filter-all" onclick="setFinanceFilter('all')" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm flex-shrink-0 cursor-pointer whitespace-nowrap">All</button>
+                    <button id="fin-filter-collection" onclick="setFinanceFilter('collection')" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex-shrink-0 cursor-pointer whitespace-nowrap">Collection</button>
+                    <button id="fin-filter-expenditure" onclick="setFinanceFilter('expenditure')" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex-shrink-0 cursor-pointer whitespace-nowrap">Expenditure</button>
+                    <button id="fin-filter-commission" onclick="setFinanceFilter('commission')" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex-shrink-0 cursor-pointer whitespace-nowrap">Commission</button>
+                    <button id="fin-filter-duewallet" onclick="setFinanceFilter('duewallet')" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex-shrink-0 cursor-pointer whitespace-nowrap">Due &amp; Wallet</button>
+                </div>
+
                 <!-- 3 SUMMARY CARDS -->
-                <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                <div id="fin-summary-cards" class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                     <div class="glass-card p-4 sm:p-5 rounded-2xl shadow-xs border border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 relative overflow-hidden">
                         <div class="h-1 w-full absolute top-0 left-0 bg-gradient-to-r from-indigo-500 to-indigo-400"></div>
                         <p class="text-[9px] font-black uppercase text-slate-400 dark:text-slate-500 tracking-wider">Total Collection</p>
@@ -7459,7 +7496,7 @@ body.dark-mode .nav-final-topbar #mobile-settings-menu>a:hover{background:#1e293
                 </div>
 
                 <!-- DOCTOR COMMISSION -->
-                <div class="glass-card p-4 sm:p-6 rounded-xl shadow-xs border border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 relative overflow-hidden">
+                <div id="fin-commission-card" class="glass-card p-4 sm:p-6 rounded-xl shadow-xs border border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 relative overflow-hidden">
                     <div class="h-1 w-full absolute top-0 left-0 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400"></div>
                     <div class="flex items-center justify-between mb-3 sm:mb-5 pb-2.5 sm:pb-3 border-b border-slate-100 dark:border-slate-800">
                         <div>
@@ -12449,15 +12486,20 @@ document.addEventListener('click', function(e) {
 
         // ─── CLINICAL AUDIT TRAIL & SECURE SESSION SYSTEM ───
         let activeAuditCategory = 'all';
+        let activeAuditLoginType = ''; // '' | 'all' | 'patient' | 'staff'
         let activeAuditSessionFilter = null;
-        let activeAuditPatientFilter = '';
-        let activeAuditUserFilter = '';
+        let activeAuditSearch = ''; // applied search text (SEARCH dabane par)
+        // Pending (selected, not yet applied) filter state: user pehle
+        // login type / category / search text select karta hai, phir
+        // ek hi SEARCH dabata hai — tabhi results apply hote hain.
+        let pendingAuditCategory = 'all';
+        let pendingAuditLoginType = '';
+        let pendingAuditSessionFilter = null;
         let auditVisibleCount = 100; // SAFE-ONLY: render only 100 rows at a time
         // AUDITSPEED-20261212: server-paginated audit state
         let auditPageRows = [];
         let auditFilteredTotal = 0;
         let auditStats = null;
-        let auditFilterOptions = null;
         let auditLoading = false;
         let auditFetchPending = false; // filter change waiting on server page
         let auditHasLoaded = false;
@@ -13458,10 +13500,11 @@ document.addEventListener('click', function(e) {
         function auditFilterParams() {
             return {
                 category: activeAuditCategory || 'all',
-                patient: activeAuditPatientFilter || '',
-                user: activeAuditUserFilter || '',
+                patient: '',
+                user: '',
                 session: activeAuditSessionFilter || '',
-                search: (document.getElementById('audit-search-input')?.value || '').trim()
+                loginType: activeAuditLoginType || '',
+                search: activeAuditSearch || ''
             };
         }
         let auditFetchDebounce = null;
@@ -13469,6 +13512,19 @@ document.addEventListener('click', function(e) {
             const input = document.getElementById('audit-search-input');
             const btn = document.getElementById('audit-search-clear');
             if (btn) btn.classList.toggle('hidden', !(input && input.value));
+        }
+        function updateAuditSearchDirty() {
+            const inputVal = (document.getElementById('audit-search-input')?.value || '').trim();
+            const dirty = pendingAuditCategory !== activeAuditCategory
+                || pendingAuditLoginType !== activeAuditLoginType
+                || (pendingAuditSessionFilter || '') !== (activeAuditSessionFilter || '')
+                || inputVal !== (activeAuditSearch || '');
+            ['audit-search-btn'].forEach(id => {
+                const b = document.getElementById(id);
+                if (!b) return;
+                b.classList.toggle('audit-search-dirty', dirty);
+                b.title = dirty ? 'Filters selected — SEARCH dabao, results aa jayenge' : 'Apply selected filters';
+            });
         }
         function scheduleAuditFetch() {
             // AUDITFILTER: a filter change invalidates any in-flight fetch,
@@ -13493,7 +13549,6 @@ document.addEventListener('click', function(e) {
                 auditPageRows = reset ? data.auditLog : auditPageRows.concat(data.auditLog);
                 auditFilteredTotal = (typeof data.filteredTotal === 'number') ? data.filteredTotal : auditPageRows.length;
                 if (data.stats) auditStats = data.stats;
-                if (data.filterOptions) auditFilterOptions = data.filterOptions;
                 auditHasLoaded = true;
                 window.rawAuditData = auditPageRows;
                 try { localStorage.setItem('prism_audit_trail', JSON.stringify(auditPageRows.slice(0, 300))); } catch (e) {}
@@ -13522,6 +13577,8 @@ document.addEventListener('click', function(e) {
                 if (typeof switchTab === 'function') switchTab('overview');
                 return;
             }
+            updateAuditCategoryChips(pendingAuditCategory);
+            updateAuditLoginTypeChips();
             updateAuditTelemetryDisplay();
             renderAuditTable(); // instant paint from cached page / admin data
             fetchAuditLogFromBackend(true); // background refresh, re-renders
@@ -13536,94 +13593,82 @@ document.addEventListener('click', function(e) {
             chips.forEach(c => {
                 const btn = document.getElementById(`audit-chip-${c}`);
                 if (!btn) return;
-                if (c === category) {
-                    btn.className = 'px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer whitespace-nowrap';
-                } else {
-                    btn.className = 'px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer whitespace-nowrap';
-                }
+                btn.classList.toggle('audit-chip-active', c === category);
             });
         }
         function setAuditCategory(category) {
-            activeAuditCategory = category;
-            auditVisibleCount = 100;
+            // Stage only — SEARCH dabane par apply hoga.
+            pendingAuditCategory = category;
+            pendingAuditLoginType = '';
             updateAuditCategoryChips(category);
-            renderAuditTable(); // immediate in-place preview of current page
-            scheduleAuditFetch(); // authoritative server-filtered page
+            updateAuditLoginTypeChips();
+            updateAuditSearchDirty();
+        }
+        function updateAuditLoginTypeChips() {
+            ['all', 'patient', 'staff'].forEach(t => {
+                const btn = document.getElementById(`audit-login-${t}`);
+                if (!btn) return;
+                btn.classList.toggle('audit-chip-active', t === pendingAuditLoginType);
+            });
+        }
+        // Login quick-filter: All Logins / Patient Login / Doctor-Staff Login.
+        // Server page = 'logins' category; patient-vs-staff split is applied
+        // in rowMatchesAuditFilters so it works with the current backend.
+        function setAuditLoginType(type) {
+            // Stage only — SEARCH dabane par apply hoga.
+            pendingAuditLoginType = type || '';
+            pendingAuditCategory = 'logins';
+            updateAuditCategoryChips('logins');
+            updateAuditLoginTypeChips();
+            updateAuditSearchDirty();
+        }
+        function isPatientLoginRow(row) {
+            const user = String(row[1] || '').toLowerCase();
+            const action = String(row[2] || '').toLowerCase();
+            const detail = String(row[4] || '').toLowerCase();
+            return action.includes('patient') || user.includes('patient') || user.includes('portal')
+                || detail.includes('patient login') || detail.includes('patient portal');
         }
 
         function filterAuditBySession(sessId) {
             if (!sessId || sessId === '—' || sessId === 'Legacy') return;
-            activeAuditSessionFilter = sessId;
-            auditVisibleCount = 100;
-            const sf = document.getElementById('audit-filter-session');
-            if (sf && Array.from(sf.options).some(o => o.value === sessId)) sf.value = sessId;
-            const banner = document.getElementById('audit-session-filter-banner');
-            const filteredIdEl = document.getElementById('audit-filtered-session-id');
-            if (banner) banner.classList.remove('hidden');
-            if (filteredIdEl) filteredIdEl.innerText = sessId;
-            renderAuditTable();
-            scheduleAuditFetch();
+            pendingAuditSessionFilter = sessId;
+            searchAuditTrail(); // session badge click = explicit search
         }
 
         function clearAuditSessionFilter() {
-            activeAuditSessionFilter = null;
-            const banner = document.getElementById('audit-session-filter-banner');
-            if (banner) banner.classList.add('hidden');
-            const sf = document.getElementById('audit-filter-session');
-            if (sf) sf.value = '';
-            auditVisibleCount = 100;
-            renderAuditTable();
-            scheduleAuditFetch();
+            pendingAuditSessionFilter = null;
+            searchAuditTrail();
         }
 
-        // SAFE-ONLY: Patient / Login / Session dropdown filters (frontend only).
-        function setAuditPatientFilter(val) {
-            activeAuditPatientFilter = val || '';
-            auditVisibleCount = 100;
-            renderAuditTable();
-            scheduleAuditFetch();
-        }
-        function setAuditUserFilter(val) {
-            activeAuditUserFilter = val || '';
-            auditVisibleCount = 100;
-            renderAuditTable();
-            scheduleAuditFetch();
-        }
-        function setAuditSessionFilter(val) {
-            if (val) filterAuditBySession(val);
-            else clearAuditSessionFilter();
-        }
         function clearAuditFilters() {
             // AUDITFILTER: one reset, one render, one fetch — the old version
             // chained clearAuditSessionFilter()+setAuditCategory(), scheduling
             // competing fetches/renders.
             activeAuditCategory = 'all';
-            activeAuditPatientFilter = '';
-            activeAuditUserFilter = '';
+            activeAuditLoginType = '';
             activeAuditSessionFilter = null;
-            const pf = document.getElementById('audit-filter-patient');
-            const uf = document.getElementById('audit-filter-user');
-            const sf = document.getElementById('audit-filter-session');
-            if (pf) pf.value = '';
-            if (uf) uf.value = '';
-            if (sf) sf.value = '';
+            activeAuditSearch = '';
+            pendingAuditCategory = 'all';
+            pendingAuditLoginType = '';
+            pendingAuditSessionFilter = null;
             const sv = document.getElementById('audit-search-input');
             if (sv) sv.value = '';
             const banner = document.getElementById('audit-session-filter-banner');
             if (banner) banner.classList.add('hidden');
             auditVisibleCount = 100;
             updateAuditCategoryChips('all');
+            updateAuditLoginTypeChips();
             updateAuditSearchClearButton();
+            updateAuditSearchDirty();
             renderAuditTable();
             scheduleAuditFetch();
         }
         function clearAuditSearch() {
             const sv = document.getElementById('audit-search-input');
             if (sv) { sv.value = ''; sv.focus(); }
-            auditVisibleCount = 100;
             updateAuditSearchClearButton();
-            renderAuditTable();
-            scheduleAuditFetch();
+            searchAuditTrail();
         }
         function showMoreAuditRows() {
             if (auditLoading || auditFetchPending) return;
@@ -13634,60 +13679,30 @@ document.addEventListener('click', function(e) {
                 renderAuditTable();
             }
         }
-        // SAFE-ONLY: rebuild the Patient / Login / Session dropdown options
-        // from the loaded audit rows, keeping the current selection.
-        function populateAuditFilterDropdowns() {
-            if (auditFilterOptions) {
-                const esc0 = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-                const fill0 = (id, values, label, activeVal) => {
-                    const el = document.getElementById(id);
-                    if (!el) return;
-                    const cur = activeVal || el.value || '';
-                    const vals = values.slice();
-                    if (cur && !vals.includes(cur)) vals.unshift(cur);
-                    el.innerHTML = `<option value="">${label}</option>` + vals.map(v => `<option value="${esc0(v)}"${v === cur ? ' selected' : ''}>${esc0(v)}</option>`).join('');
-                    el.value = cur;
-                };
-                fill0('audit-filter-patient', auditFilterOptions.patients || [], 'All Patients', activeAuditPatientFilter);
-                fill0('audit-filter-user', auditFilterOptions.users || [], 'All Logins (Users)', activeAuditUserFilter);
-                fill0('audit-filter-session', auditFilterOptions.sessions || [], 'All Sessions', activeAuditSessionFilter || '');
-                return;
-            }
-            const logs = Array.isArray(window.rawAuditData) ? window.rawAuditData : [];
-            const patients = new Set(), users = new Set(), sessions = new Map();
-            logs.forEach(row => {
-                if (!row || !Array.isArray(row)) return;
-                const pt = String(row[3] || '').trim();
-                if (pt && pt !== '—') patients.add(pt);
-                const u = String(row[1] || '').trim();
-                if (u) users.add(u);
-                const s = extractSessionIdFromRow(row);
-                if (s) sessions.set(s, String(row[0] || ''));
-            });
-            const esc = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-            const fill = (id, values, label, activeVal) => {
-                const el = document.getElementById(id);
-                if (!el) return;
-                const cur = activeVal || el.value || '';
-                const vals = values.slice();
-                if (cur && !vals.includes(cur)) vals.unshift(cur);
-                el.innerHTML = `<option value="">${label}</option>` + vals.map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
-                el.value = cur;
-            };
-            fill('audit-filter-patient', Array.from(patients).sort(), 'All Patients', activeAuditPatientFilter);
-            fill('audit-filter-user', Array.from(users).sort(), 'All Logins (Users)', activeAuditUserFilter);
-            const sessList = Array.from(sessions.entries()).sort((a, b) => String(b[1]).localeCompare(String(a[1]))).slice(0, 50).map(e => e[0]);
-            fill('audit-filter-session', sessList, 'All Sessions', activeAuditSessionFilter || '');
-            // AUDITFILTER: never silently drop an active filter just because
-            // the locally cached page does not contain it — server options
-            // are authoritative and the selection must stay visible.
-        }
-
         function filterAuditTable() {
-            auditVisibleCount = 100;
+            // Typing stage karta hai; SEARCH / Enter par apply hota hai,
+            // taaki category + login type + text ek saath consistent rahen.
             updateAuditSearchClearButton();
-            renderAuditTable(); // instant in-place narrowing of loaded page
-            scheduleAuditFetch(); // 300ms-debounced authoritative server page
+            updateAuditSearchDirty();
+        }
+        // Ek hi SEARCH button / Enter: saare selected filters — login
+        // type, category, session badge aur search text — ek saath
+        // apply karke matching rows laata hai. Patient naam search box se.
+        function searchAuditTrail() {
+            activeAuditCategory = pendingAuditCategory || 'all';
+            activeAuditLoginType = pendingAuditLoginType || '';
+            activeAuditSessionFilter = pendingAuditSessionFilter || null;
+            activeAuditSearch = (document.getElementById('audit-search-input')?.value || '').trim();
+            auditVisibleCount = 100;
+            const banner = document.getElementById('audit-session-filter-banner');
+            const filteredIdEl = document.getElementById('audit-filtered-session-id');
+            if (banner) banner.classList.toggle('hidden', !activeAuditSessionFilter);
+            if (filteredIdEl && activeAuditSessionFilter) filteredIdEl.innerText = activeAuditSessionFilter;
+            updateAuditSearchClearButton();
+            updateAuditSearchDirty();
+            renderAuditTable(); // loaded page par turant matching rows
+            clearTimeout(auditFetchDebounce);
+            fetchAuditLogFromBackend(true); // server se poora filtered set
         }
 
         function extractSessionIdFromRow(row) {
@@ -13784,12 +13799,19 @@ document.addEventListener('click', function(e) {
             } else if (activeAuditCategory === 'clinical') {
                 if (!actionLower.includes('soap') && !actionLower.includes('exercise') && !actionLower.includes('enroll') && !actionLower.includes('assessment')) return false;
             }
+            if (activeAuditLoginType) {
+                // Login buttons show login events only (logout excluded);
+                // patient naam Patient/Target column me, doctor/staff naam
+                // Who Logged column me, time pehle column me dikhta hai.
+                if (!actionLower.includes('login') || actionLower.includes('logout')) return false;
+                const patientLogin = isPatientLoginRow(row);
+                if (activeAuditLoginType === 'patient' && !patientLogin) return false;
+                if (activeAuditLoginType === 'staff' && patientLogin) return false;
+            }
             if (activeAuditSessionFilter) {
                 if (sessId !== activeAuditSessionFilter && !detail.includes(activeAuditSessionFilter)) return false;
             }
-            if (activeAuditPatientFilter && patient !== activeAuditPatientFilter) return false;
-            if (activeAuditUserFilter && user !== activeAuditUserFilter) return false;
-            const searchVal = (document.getElementById('audit-search-input')?.value || '').toLowerCase().trim();
+            const searchVal = (activeAuditSearch || '').toLowerCase().trim();
             if (searchVal) {
                 const combined = `${timestamp} ${user} ${action} ${patient} ${detail} ${status} ${sessId}`.toLowerCase();
                 if (!combined.includes(searchVal)) return false;
@@ -13808,7 +13830,6 @@ document.addEventListener('click', function(e) {
             const auditSec = document.getElementById('tab-audit');
             if (auditSec && auditSec.classList.contains('section-hidden')) return;
 
-            populateAuditFilterDropdowns();
             updateAuditSearchClearButton();
 
             // AUDITFILTER: re-apply current filters to the loaded page on
@@ -13831,7 +13852,12 @@ document.addEventListener('click', function(e) {
             const countDisplay = document.getElementById('audit-record-count-display');
             if (!tbody) return;
             if (countDisplay) {
-                countDisplay.innerText = `Showing ${auditHasLoaded ? filtered.length : Math.min(auditVisibleCount, filtered.length)} of ${totalCount} audit entries`;
+                if (activeAuditLoginType) {
+                    const label = activeAuditLoginType === 'patient' ? 'patient logins' : (activeAuditLoginType === 'staff' ? 'doctor / staff logins' : 'logins');
+                    countDisplay.innerText = `Showing ${filtered.length} ${label}`;
+                } else {
+                    countDisplay.innerText = `Showing ${auditHasLoaded ? filtered.length : Math.min(auditVisibleCount, filtered.length)} of ${totalCount} audit entries`;
+                }
             }
 
             const moreBtn = document.getElementById('audit-show-more-btn');
@@ -13875,6 +13901,9 @@ document.addEventListener('click', function(e) {
                     `<span class="text-slate-400 text-[10px] italic">Legacy</span>`;
 
                 const patient = String(row[3] || '—');
+                const isLoginRow = String(row[2] || '').toLowerCase().includes('login') && !String(row[2] || '').toLowerCase().includes('logout');
+                const loginName = isLoginRow ? ((patient !== '—' && patient.trim()) ? patient : rawUser) : '';
+                const loginLabel = isLoginRow ? (isPatientLoginRow(row) ? 'Patient' : 'Doctor / Staff') : '';
                 let cleanDetail = String(row[4] || '—');
                 const detailCleaned = cleanDetail.replace(/\[Session:\s*[^\]]+\]/gi, '').trim() || cleanDetail;
 
@@ -13908,6 +13937,12 @@ document.addEventListener('click', function(e) {
                             <span class="text-slate-500 dark:text-slate-400 text-[10px] uppercase font-bold">User:</span>
                             <div>${userBadge}</div>
                         </div>
+                        ${isLoginRow && loginName ? `
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <span class="text-slate-500 dark:text-slate-400 text-[10px] uppercase font-bold">${loginLabel}:</span>
+                            <span class="font-black text-slate-800 dark:text-slate-200 truncate">${loginName}</span>
+                        </div>
+                        ` : ''}
                         ${patient !== '—' ? `
                         <div class="flex items-center justify-between gap-2 text-xs">
                             <span class="text-slate-500 dark:text-slate-400 text-[10px] uppercase font-bold">Target:</span>
@@ -13925,7 +13960,10 @@ document.addEventListener('click', function(e) {
             if (mobileContainer) mobileContainer.innerHTML = mobileHtml;
 
             if (moreBtn) {
-                if (totalCount > filtered.length) {
+                if (activeAuditLoginType && auditHasLoaded && auditPageRows.length < auditFilteredTotal) {
+                    moreBtn.classList.remove('hidden');
+                    moreBtn.innerText = 'Show more logins';
+                } else if (!activeAuditLoginType && totalCount > filtered.length) {
                     moreBtn.classList.remove('hidden');
                     moreBtn.innerText = `Show more (${totalCount - filtered.length} remaining)`;
                 } else {
@@ -13947,7 +13985,7 @@ document.addEventListener('click', function(e) {
                         { action: "fetchAuditLog", limit: 10000, offset: 0 }, auditFilterParams()));
                     const data = (res && res.auditLog) ? res : (res && res.data ? res.data : null);
                     if (!data || !Array.isArray(data.auditLog)) throw new Error('Invalid audit response');
-                    logs = data.auditLog; // filtered set, even when empty
+                    logs = data.auditLog.filter(rowMatchesAuditFilters); // filtered set incl. login type, even when empty
                 } catch (e) {
                     console.error('Export fetch error:', e);
                     showToast('Failed to export filtered audit trail', 'error');
@@ -14405,9 +14443,70 @@ document.addEventListener('click', function(e) {
             } catch(e) {}
         }
 
+        // WALLET-OFFSET FIX 2026-12-13: Wallet and Due cells are mutually
+        // exclusive (backend applySignedWalletDueDelta_ waterfall): money
+        // in clears Due first, fee owed spends Wallet first. So a patient
+        // can never truly hold Wallet Rs50 AND Due Rs900 at once -- net
+        // due is 850 and wallet 0. Old/stale/manual cells can show both;
+        // net them on every balance apply so total due, session cards and
+        // wallet badge always agree. Sheet cells themselves are untouched
+        // here; the next backend money event writes the same net split.
+        function netWalletDueCells(wallet, due) {
+            let w = Math.max(0, Number(wallet) || 0);
+            let d = Math.max(0, Number(due) || 0);
+            const off = Math.min(w, d);
+            w = Math.round((w - off) * 100) / 100;
+            d = Math.round((d - off) * 100) / 100;
+            return { walletBalance: w, outstandingDue: d };
+        }
+        function normalizePatientWalletDue(p) {
+            if (!p) return p;
+            const w = (typeof p.walletBalance === 'number' && !isNaN(p.walletBalance))
+                ? p.walletBalance
+                : ((p._walletFetched && typeof p._fetchedWalletValue === 'number') ? p._fetchedWalletValue : 0);
+            const net = netWalletDueCells(w, Number(p.outstandingDue) || 0);
+            p.walletBalance = net.walletBalance;
+            p.outstandingDue = net.outstandingDue;
+            if (p._walletFetched) p._fetchedWalletValue = net.walletBalance;
+            return p;
+        }
+        // Optimistic echo of the backend waterfall for a signed money
+        // delta (paid - fee): credit clears Due first, debit spends
+        // Wallet first. Pending Rs450 with Wallet Rs50 -> Wallet 0,
+        // Due +400 (not +450 with Wallet still showing 50).
+        function applyWalletDueWaterfall(p, delta) {
+            if (!p) return;
+            normalizePatientWalletDue(p);
+            let w = Number(p.walletBalance) || 0;
+            let d = Number(p.outstandingDue) || 0;
+            const x = Math.round((Number(delta) || 0) * 100) / 100;
+            if (x > 0) {
+                const cleared = Math.min(d, x);
+                d = Math.round((d - cleared) * 100) / 100;
+                w = Math.round((w + (x - cleared)) * 100) / 100;
+            } else if (x < 0) {
+                const spend = Math.min(w, -x);
+                w = Math.round((w - spend) * 100) / 100;
+                d = Math.round((d + (-x - spend)) * 100) / 100;
+            }
+            p.walletBalance = w;
+            p.outstandingDue = d;
+            if (p._walletFetched) p._fetchedWalletValue = w;
+        }
         function mapBalanceToStoredDue(bal) {
-            if (!bal || typeof bal.storedDue !== 'number' || bal.outstandingDue === bal.storedDue) return bal;
-            bal.computedDue = bal.outstandingDue; bal.outstandingDue = bal.storedDue; return bal;
+            if (!bal) return bal;
+            if (typeof bal.storedDue === 'number' && bal.outstandingDue !== bal.storedDue) {
+                bal.computedDue = bal.outstandingDue; bal.outstandingDue = bal.storedDue;
+            }
+            const balWallet = (typeof bal.displayWallet === 'number') ? bal.displayWallet
+                : (bal.walletBalance !== undefined && bal.walletBalance !== null ? Number(bal.walletBalance) : null);
+            if (balWallet !== null && !isNaN(balWallet) && bal.outstandingDue !== undefined && bal.outstandingDue !== null) {
+                const net = netWalletDueCells(balWallet, Number(bal.outstandingDue) || 0);
+                bal.outstandingDue = net.outstandingDue;
+                bal.walletBalance = net.walletBalance;
+                if (typeof bal.displayWallet === 'number') bal.displayWallet = net.walletBalance;
+            }
+            return bal;
         }
         // WALLET FETCH-ONLY (2026-12-12): the wallet shown comes only from a
         // backend balance response (displayWallet if sent, else
@@ -15312,6 +15411,65 @@ try {
     window.getPatientEffectiveRate = getPatientEffectiveRate;
 } catch (e) {}
 
+
+        // PHONEFIX-20261213: primary/secondary are separate numbers everywhere.
+        // Legacy merged values split deterministically (delimiters, then valid
+        // Indian 10/11/12/13-digit forms); 10 digits -> 91+number, 0+10 and
+        // 091/191+10 -> 91+number, 91+10 unchanged. First distinct = primary,
+        // second distinct = secondary; explicit secondary wins, explicit
+        // blank secondary clears unless primary itself was merged.
+        function normalizePhoneDigitsFE(digits) {
+            const d = String(digits || '').replace(/\D/g, '');
+            if (d.length === 10) return '91' + d;
+            if (d.length === 11 && d.charAt(0) === '0') return '91' + d.slice(1);
+            if (d.length === 13 && (d.startsWith('091') || d.startsWith('191'))) return d.slice(1);
+            return d;
+        }
+        function extractPhoneNumbersFE(v) {
+            const out = [];
+            const push = (d) => { const n = normalizePhoneDigitsFE(d); if (n && n.length >= 10 && !out.includes(n)) out.push(n); };
+            const validSingle = (d) => d.length === 10 ||
+                (d.length === 11 && (d.charAt(0) === '0' || d.startsWith('91'))) ||
+                (d.length === 12 && d.startsWith('91')) ||
+                (d.length === 13 && (d.startsWith('091') || d.startsWith('191')));
+            const consume = (d) => {
+                if (!d || d.length < 10) return;
+                if (validSingle(d)) { push(d); return; }
+                if (d.length > 13) {
+                    for (const len of [12, 10, 11, 13]) {
+                        const head = d.slice(0, len), rest = d.slice(len);
+                        if (validSingle(head) && rest.length >= 10) {
+                            const before = out.length; push(head); consume(rest);
+                            if (out.length > before + 1) return;
+                            out.length = before;
+                        }
+                    }
+                    const tail12 = d.slice(-12);
+                    if (tail12.startsWith('91')) { push(tail12); return; }
+                    const tail10 = d.slice(-10);
+                    if (/^[6-9]/.test(tail10)) push(tail10);
+                }
+            };
+            if (Array.isArray(v)) { v.forEach(x => extractPhoneNumbersFE(x).forEach(n => { if (!out.includes(n)) out.push(n); })); return out; }
+            String(v || '').replace(/^'/, '').split(/[,;|\/:\n\r]+/).forEach(part => consume(String(part || '').replace(/\D/g, '')));
+            return out;
+        }
+        function splitPhonePairFE(primaryRaw, secondaryRaw, existingPrimary, existingSecondary, secondaryExplicit) {
+            const primaryNums = extractPhoneNumbersFE(primaryRaw);
+            const secondaryNums = extractPhoneNumbersFE(secondaryRaw);
+            const existingPrimaryNums = extractPhoneNumbersFE(existingPrimary);
+            const existingSecondaryNums = extractPhoneNumbersFE(existingSecondary);
+            let primary = primaryNums[0] || existingPrimaryNums[0] || '';
+            const firstDistinct = (list) => list.find(n => n && n !== primary) || '';
+            let secondary = secondaryExplicit
+                ? (firstDistinct(secondaryNums) || firstDistinct(primaryNums.slice(1)))
+                : (firstDistinct(secondaryNums) || firstDistinct(primaryNums.slice(1)) ||
+                   firstDistinct(existingSecondaryNums) || firstDistinct(existingPrimaryNums.slice(1)));
+            if (!primary && secondary) { primary = secondary; secondary = ''; }
+            return { primary, secondary };
+        }
+        function primaryPhoneOnlyFE(v) { return extractPhoneNumbersFE(v)[0] || ''; }
+
         function processData() {
     const prevBalances = {};
     const prevClosed = {};
@@ -15385,7 +15543,8 @@ try {
                 p = {
                     id: id,
                     name: rawLookupKey,
-                    phone: (r[3] && !String(r[3]).includes('#ERROR')) ? r[3] : '',
+                    phone: (r[3] && !String(r[3]).includes('#ERROR')) ? primaryPhoneOnlyFE(r[3]) : '',
+                    secondaryPhone: (r[3] && !String(r[3]).includes('#ERROR')) ? (extractPhoneNumbersFE(r[3])[1] || '') : '',
                     diag: (typeof window.parseClinicalSessionNote === 'function' ? window.parseClinicalSessionNote(r[6]).cleanNote : String(r[6] || '').replace(/\s*\[[^\]]*(?:VAS:|Mod:|Feedback:)[^\]]*\]\s*$/i, '').trim()) || r[6] || '',
                     doctor: cleanDoctorName(r[16]) || '',
                     logs: [],
@@ -15461,7 +15620,9 @@ try {
                 }
             }
             if (r[3] && !String(r[3]).includes('#ERROR')) {
-                if (!p.phone || String(r[3]).length > String(p.phone).length) p.phone = r[3];
+                const rowPhonePair = splitPhonePairFE(r[3], p.secondaryPhone, p.phone, p.secondaryPhone, false);
+                if (rowPhonePair.primary) p.phone = rowPhonePair.primary;
+                if (rowPhonePair.secondary) p.secondaryPhone = rowPhonePair.secondary;
             }
             if (r[4] && (!p.age || p.age === '')) p.age = String(r[4]);
             if (r[5] && (!p.gender || p.gender === '')) p.gender = String(r[5]);
@@ -15700,7 +15861,9 @@ if (window.rawPatientDatabase && Array.isArray(window.rawPatientDatabase) && win
         if (existing) {
             // Update master demographics if existing entry is missing them
             if (pmId && !existing.id) existing.id = pmId;
-            if (pmRow[2] && (!existing.phone || String(existing.phone).length < 5)) existing.phone = String(pmRow[2]).replace(/^'/, '').trim();
+            const pmPhonePair = splitPhonePairFE(pmRow[2], pmRow[3], existing.phone, existing.secondaryPhone, false);
+            if (pmPhonePair.primary) existing.phone = pmPhonePair.primary;
+            if (pmPhonePair.secondary) existing.secondaryPhone = pmPhonePair.secondary;
             if (pmRow[4] && !existing.age) existing.age = String(pmRow[4]);
             if (pmRow[5] && !existing.gender) existing.gender = String(pmRow[5]);
             if (pmRow[6] && !existing.address) existing.address = String(pmRow[6]);
@@ -15737,7 +15900,8 @@ if (window.rawPatientDatabase && Array.isArray(window.rawPatientDatabase) && win
             const newPat = {
                 id: pmId,
                 name: pmRawName || pmCleanName || pmId,
-                phone: pmRow[2] ? String(pmRow[2]).replace(/^'/, '').trim() : '',
+                phone: primaryPhoneOnlyFE(pmRow[2]),
+                secondaryPhone: splitPhonePairFE(pmRow[2], pmRow[3], '', '', false).secondary,
                 diag: pmRow[7] || '',
                 doctor: cleanDoctorName(pmRow[9]) || '',
                 logs: [],
@@ -17447,6 +17611,7 @@ renderTables();
     }
 
     // ── 1. INSTANT OPTIMISTIC STATE SNAPSHOT (0ms Latency) ──
+    normalizePatientWalletDue(p);
     const prevWallet = p.walletBalance;
     const prevDue = p.outstandingDue;
     const prevSessionsRem = p.sessionsRemaining;
@@ -17545,7 +17710,6 @@ renderTables();
 
     // Optimistically adjust balances & FIFO package queue
     if (isWalletMode(paymentMode)) {
-        p.walletBalance = Math.max(0, (p.walletBalance || 0) - totalNeeded);
         p.sessionsRemaining = Math.max(0, (p.sessionsRemaining || 0) - datesToSubmit.length);
     }
     // SHIVAY DISPLAY-ONLY: optimistic echo of the sessions just logged.
@@ -17565,33 +17729,24 @@ renderTables();
     }
     const postSubmitEffRate = getPatientEffectiveRate(p);
     if (postSubmitEffRate > 0) p.baseRate = postSubmitEffRate;
-    if (paymentMode === "Split") {
-        const totalPaid = splitCash + splitUpi;
-        if (totalPaid < totalNeeded) {
-        } else if (totalPaid > totalNeeded) {
-            const excess = totalPaid - totalNeeded;
-            const prevD = p.outstandingDue || 0;
-            if (prevD > 0) {
-                const cleared = Math.min(prevD, excess);
-                p.walletBalance = (p.walletBalance || 0) + (excess - cleared);
-            } else {
-                p.walletBalance = (p.walletBalance || 0) + excess;
-            }
-        }
-    } else if (paymentMode === "Cash" || paymentMode === "UPI" || paymentMode === "Card") {
-        const paid = hasExplicitBatchPaid ? (Number(amountPaidVal) || 0) : totalNeeded;
-        if (paid < totalNeeded) {
-        } else if (paid > totalNeeded) {
-            const excess = paid - totalNeeded;
-            const prevD = p.outstandingDue || 0;
-            if (prevD > 0) {
-                const cleared = Math.min(prevD, excess);
-                p.walletBalance = (p.walletBalance || 0) + (excess - cleared);
-            } else {
-                p.walletBalance = (p.walletBalance || 0) + excess;
-            }
-        }
-    } // DUECOL-20261211: Pending adds no local due — the stored Due column is re-fetched after save.
+    // DUE-SHIFT FIX 2026-12-13: optimistic due echo. A Pending (or partial)
+    // session must raise displayed due immediately; otherwise the OLD
+    // totalDue is reconciled newest-first in computeSessionPaymentStatus
+    // and the previous due session falsely flips to Cleared. This is only
+    // an optimistic echo of the row just logged — the backend refresh
+    // after save overwrites it with the stored Due column value.
+    // WALLET-OFFSET FIX 2026-12-13: one signed delta through the same
+    // waterfall the backend writes to the sheet cells. Pending/partial
+    // fees spend existing Wallet first (Wallet Rs50 + 2x Rs450 unpaid
+    // -> Due Rs850, Wallet 0), overpayment clears old Due first.
+    if (paymentMode !== "Complimentary" && paymentMode !== "Refund") {
+        const paidNow = (isWalletMode(paymentMode) || paymentMode === "Pending")
+            ? 0
+            : (paymentMode === "Split"
+                ? (splitCash + splitUpi)
+                : (hasExplicitBatchPaid ? (Number(amountPaidVal) || 0) : totalNeeded));
+        applyWalletDueWaterfall(p, paidNow - totalNeeded);
+    }
 
     // Immediately clear form inputs
     const noteEl = document.getElementById('session-note');
@@ -17936,12 +18091,11 @@ function saveEnrollment() {
     }
     const ph1 = (document.getElementById('en-phone')?.value || '').trim();
     const ph2 = (document.getElementById('en-phone2')?.value || '').trim();
-    let enrolledPhone = ph1;
-    const cleanPh1 = ph1.replace(/\D/g, '');
-    const cleanPh2 = ph2.replace(/\D/g, '');
-    if (cleanPh2.length >= 10 && cleanPh2 !== cleanPh1) {
-        enrolledPhone = (cleanPh1.length >= 10) ? `${ph1}, ${ph2}` : ph2;
-    }
+    const enrollPhonePair = splitPhonePairFE(ph1, ph2, '', '', true);
+    const enrolledPhone = enrollPhonePair.primary;
+    const enrolledSecondaryPhone = enrollPhonePair.secondary;
+    const cleanPh1 = enrolledPhone.replace(/\D/g, '');
+    const cleanPh2 = enrolledSecondaryPhone.replace(/\D/g, '');
     const enrolledDiag = document.getElementById('en-condition').value.replace(/,\s*$/, '').trim();
     const enrolledReferredBy = (document.getElementById('en-referred-by')?.value || '').trim();
     const enrolledId = String(document.getElementById('en-id').value || '').trim();
@@ -17981,7 +18135,7 @@ function saveEnrollment() {
             if (targetNormId && existing.id && normId(existing.id) === targetNormId) return true;
             const exCleanLower = stripSalutation(existing.name || '').toLowerCase();
             if (!targetCleanLower || exCleanLower !== targetCleanLower) return false;
-            const exPh10 = String(existing.phone || '').replace(/\D/g, '').slice(-10);
+            const exPh10 = primaryPhoneOnlyFE(existing.phone).slice(-10);
             if (targetPhone10 && exPh10.length === 10 && targetPhone10 === exPh10) return true;
             return Array.isArray(existing.logs) && existing.logs.some(l => {
                 const lt = String(l[7] || '').trim().toLowerCase();
@@ -18050,7 +18204,7 @@ function saveEnrollment() {
                 id: enrolledId,
                 name: name,
                 phone: enrolledPhone,
-                secondaryPhone: ph2,
+                secondaryPhone: enrolledSecondaryPhone,
                 diag: enrolledDiag,
                 referredBy: enrolledReferredBy,
                 doctor: assignedDoctor,
@@ -18117,7 +18271,7 @@ function saveEnrollment() {
             }
             p.id = enrolledId;
             p.phone = enrolledPhone;
-            p.secondaryPhone = ph2;
+            p.secondaryPhone = enrolledSecondaryPhone;
             p.diag = enrolledDiag;
             p.referredBy = enrolledReferredBy;
             p.doctor = assignedDoctor;
@@ -18254,7 +18408,7 @@ function saveEnrollment() {
             age: enrolledAge,
             gender: enrolledGender,
             phone: enrolledPhone,
-            secondaryPhone: ph2,
+            secondaryPhone: enrolledSecondaryPhone,
             condition: enrolledDiag,
             sessionCondition: session1CondWithVas,
             vasScore: hasEnrollVas ? enrollVasVal : null,
@@ -19140,7 +19294,7 @@ function openMidPackage() {
                         const hideFinSearch = typeof window.shouldHideFinancialsForCurrentUser === 'function' && window.shouldHideFinancialsForCurrentUser();
                         const statusBadge = isClosed 
                             ? `<div class="flex items-center gap-2">
-                                <button type="button" onclick="event.stopPropagation(); restartCaseFromSearch('${(p.id || name).replace(/'/g, "\\'")}', event);" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 active:scale-95 text-white text-[9px] font-black uppercase tracking-wider flex items-center gap-1 shadow-md hover:shadow-lg transition-all cursor-pointer shrink-0">
+                                <button type="button" onclick="event.stopPropagation(); restartCaseFromSearch('${(p.id || name).replace(/'/g, "\\'")}', event);" class="restart-case-btn px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-[9px] font-black uppercase tracking-wider flex items-center gap-1 shadow-md hover:shadow-lg transition-all cursor-pointer shrink-0">
                                     <i data-lucide="play" class="w-3 h-3 fill-current"></i> Restart Case
                                 </button>
                                 <span class="bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 text-[8px] font-black px-2 py-1 rounded-md uppercase shrink-0">Case Closed</span>
@@ -19338,7 +19492,12 @@ function openMidPackage() {
             };
             if (!p || !p.logs || !p.logs.length) return result;
 
+            // WALLET-OFFSET FIX 2026-12-13: net any stale Wallet+Due pair
+            // before allocating, so card dues sum to the displayed total
+            // (Wallet 199 + Due 900 -> total 701 = 251 + 450 on cards).
+            normalizePatientWalletDue(p);
             const totalDue = Number(p.outstandingDue) || 0;
+            result.totalDue = totalDue;
             const rowSortKey = (l) => {
                 const d = normDateYMD(l[8]) || normDateYMD(l[0]) || '9999-99-99';
                 const ms = l[0] ? new Date(l[0]).getTime() : 0;
@@ -19463,6 +19622,7 @@ function openMidPackage() {
                     clearanceDate: null,
                     clearanceMode: null,
                     clearedAmount: 0,
+                    creditClearedAmount: 0,
                     clearanceSource: null,
                     clearedByBalance: 0,
                     overpayCredit: rowOverpayCredit
@@ -19479,6 +19639,7 @@ function openMidPackage() {
                             need -= pay;
                             pc.remaining -= pay;
                             sess.clearedAmount += pay;
+                            sess.creditClearedAmount += pay;
                             sess.clearanceDate = pc.date;
                             sess.clearanceMode = pc.mode;
                             sess.clearanceSource = pc.source || null;
@@ -19524,22 +19685,14 @@ function openMidPackage() {
                         // a payment recorded only in Transaction_History).
                         // Never leave a cleared session showing as due.
                         sess.clearedAmount = sess.gap;
-                        if (!sess.clearanceDate) {
-                            if (settlementDate) {
-                                sess.clearanceDate = settlementDate;
-                                sess.clearanceMode = settlementMode;
-                            } else {
-                                sess.clearanceDate = null;
-                                sess.clearanceMode = 'Settled';
-                            }
-                            sess.clearanceSource = settlementSource;
-                            if (paymentCredits.length > 0) {
-                                const lastPc = paymentCredits[paymentCredits.length - 1];
-                                const sDateFormatted = formatDateDMY(sess.date);
-                                if (sDateFormatted && !lastPc.clearedSessions.includes(sDateFormatted)) {
-                                    lastPc.clearedSessions.push(sDateFormatted);
-                                }
-                            }
+                        if ((sess.creditClearedAmount || 0) < sess.gap) {
+                            // Reconcile-only clearance (stored due is zero):
+                            // no real payment credit fully covered this gap,
+                            // so do not invent a clearance date/mode from an
+                            // unrelated last credit.
+                            sess.clearanceDate = null;
+                            sess.clearanceMode = 'Settled';
+                            sess.clearanceSource = null;
                         }
                     }
                 });
@@ -19560,15 +19713,14 @@ function openMidPackage() {
                         sess.isCleared = alloc === 0;
                         sess.clearedAmount = sess.gap - alloc;
                         unallocatedDue -= alloc;
-                        if (sess.isCleared && !sess.clearanceDate) {
-                            if (paymentCredits.length > 0) {
-                                sess.clearanceDate = paymentCredits[paymentCredits.length - 1].date;
-                                sess.clearanceMode = paymentCredits[paymentCredits.length - 1].mode;
-                                sess.clearanceSource = paymentCredits[paymentCredits.length - 1].source || null;
-                            } else {
-                                sess.clearanceDate = null;
-                                sess.clearanceMode = 'Settled';
-                            }
+                        if (sess.isCleared && (sess.creditClearedAmount || 0) < sess.gap) {
+                            // Cleared only because stored totalDue is smaller
+                            // than the session gaps (e.g. optimistic row added
+                            // before stored due refreshes). Never label it
+                            // with the last unrelated credit date/mode.
+                            sess.clearanceDate = null;
+                            sess.clearanceMode = 'Settled';
+                            sess.clearanceSource = null;
                         }
                     }
                 }
@@ -19637,6 +19789,7 @@ function openMidPackage() {
             // SHIVAY DISPLAY-ONLY: REM is the backend usable-queue
             // remaining (getRemainingSessions reads p.sessionsRemaining only).
             const rem = getRemainingSessions(p);
+            normalizePatientWalletDue(p);
             const wallet = getFetchedWallet(p); // WALLET FETCH-ONLY
             const badge = document.getElementById('workspace-remaining');
             const hideFinWs = typeof window.shouldHideFinancialsForCurrentUser === 'function' && window.shouldHideFinancialsForCurrentUser();
@@ -20746,7 +20899,7 @@ function openMidPackage() {
                         ? ''
                         : `<span class="${paidClass}">₹${totalAmount.toLocaleString('en-IN')} paid</span><span class="text-slate-300 dark:text-slate-600">•</span>`;
 
-                    pHtml += `<tr class="hover:bg-slate-50/50 ${p.closed ? 'bg-slate-50/40' : ''}" data-search-tag="${String(cleanName).toUpperCase()} ${String(p.name || name).toUpperCase()} ${String(p.id || '').toUpperCase()} ${String(p.phone || '').toUpperCase()} ${String(p.diag || '').toUpperCase()}">
+                    pHtml += `<tr class="hover:bg-slate-50/50 ${p.closed ? 'bg-slate-50/40' : ''}" data-search-tag="${String(cleanName).toUpperCase()} ${String(p.name || name).toUpperCase()} ${String(p.id || '').toUpperCase()} ${String(p.phone || '').toUpperCase()} ${String(p.secondaryPhone || '').toUpperCase()} ${String(p.diag || '').toUpperCase()}">
                                 <td class="p-5 font-black text-indigo-500 text-xs col-reg-no whitespace-nowrap">${rankBadge}${p.id}</td>
                                 <td class="p-5 text-xs">
                                     <div class="font-bold uppercase cursor-pointer hover:text-indigo-600 hover:underline inline-block" onclick="viewPatientDetail('${name.replace(/'/g, "\\'")}')" title="Click to view sessions">${cleanName}</div>
@@ -20756,7 +20909,7 @@ function openMidPackage() {
                                     </div>
                                 </td>
                                 <td class="p-5 text-xs font-bold text-slate-600 italic col-desktop-extra">${p.age || '—'}Y / ${p.gender || '—'}</td>
-                                <td class="p-5 text-xs font-black text-slate-700 dark:text-slate-300 col-desktop-extra">${p.phone ? `<a href="tel:${p.phone}" class="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition-colors" title="Call patient">${p.phone}</a>` : '—'}</td>
+                                <td class="p-5 text-xs font-black text-slate-700 dark:text-slate-300 col-desktop-extra">${p.phone ? `<a href="tel:${primaryPhoneOnlyFE(p.phone)}" class="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition-colors" title="Call patient">${primaryPhoneOnlyFE(p.phone)}</a>${p.secondaryPhone ? `<div class="text-[10px] font-bold text-slate-400 mt-0.5"><a href="tel:${primaryPhoneOnlyFE(p.secondaryPhone)}" class="hover:text-indigo-600 hover:underline" title="Call secondary number">${primaryPhoneOnlyFE(p.secondaryPhone)}</a></div>` : ''}` : '—'}</td>
                                 <td class="p-5 italic text-slate-600 text-xs truncate max-w-[150px] col-desktop-extra">${p.diag || '—'}</td>
                                 <td class="p-5 text-center whitespace-nowrap">${statusBadge}</td>
                         <td class="p-5 text-center whitespace-nowrap">
@@ -20963,14 +21116,15 @@ function renderPatientDetailModal(name) {
     const pdPhoneEl = document.getElementById('pd-phone');
     const pdPhoneAction = document.getElementById('pd-phone-action');
     if (pdPhoneEl) {
-        if (p.phone) {
-            const cleanPhone = String(p.phone).replace(/\D/g, '');
-            const waNumber = cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone;
-            pdPhoneEl.innerHTML = `<a href="tel:${p.phone}" class="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline inline-flex items-center gap-1.5 transition-colors" title="Click to call patient"><i data-lucide="phone" class="w-3.5 h-3.5 text-indigo-500"></i><span>${p.phone}</span></a>`;
+        const detailPhonePair = splitPhonePairFE(p.phone, p.secondaryPhone, '', '', false);
+        if (detailPhonePair.primary) {
+            const waNumber = getWhatsAppNumber(detailPhonePair.primary);
+            pdPhoneEl.innerHTML = `<a href="tel:${detailPhonePair.primary}" class="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline inline-flex items-center gap-1.5 transition-colors" title="Click to call patient"><i data-lucide="phone" class="w-3.5 h-3.5 text-indigo-500"></i><span>${detailPhonePair.primary}</span></a>` +
+                (detailPhonePair.secondary ? `<div class="mt-0.5"><a href="tel:${detailPhonePair.secondary}" class="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline inline-flex items-center gap-1.5 transition-colors" title="Click to call secondary number"><i data-lucide="phone" class="w-3.5 h-3.5 text-slate-400"></i><span>${detailPhonePair.secondary}</span></a></div>` : '');
             if (pdPhoneAction) {
                 pdPhoneAction.innerHTML = `
                     <div class="flex items-center gap-1.5">
-                        <a href="tel:${p.phone}" class="p-1.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900 text-indigo-600 dark:text-indigo-400 rounded-xl transition-all cursor-pointer" title="Call ${p.phone}">
+                        <a href="tel:${detailPhonePair.primary}" class="p-1.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900 text-indigo-600 dark:text-indigo-400 rounded-xl transition-all cursor-pointer" title="Call ${detailPhonePair.primary}">
                             <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
                         </a>
                         <a href="https://api.whatsapp.com/send?phone=${waNumber}" target="_blank" class="p-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-[#25D366] rounded-xl transition-all cursor-pointer" title="WhatsApp Message">
@@ -21475,6 +21629,7 @@ async function confirmWalletTopup() {
         p._recentSettlementTime = now;
         p.outstandingDue = newDue;
         p.walletBalance = newWallet;
+        if (p._walletFetched) p._fetchedWalletValue = newWallet;
         if (newDue === 0) p.dueSessionCount = 0;
         if (patientLookup[name]) {
             patientLookup[name]._recentSettlementTime = now;
@@ -22209,15 +22364,15 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             }
 
             document.getElementById('ep-name').value = stripSalutation(p.name || name);
-            const phoneParts = String(p.phone || '').split(/[/,;|]/).map(s => s.trim()).filter(Boolean);
+            const editPhonePair = splitPhonePairFE(p.phone, p.secondaryPhone, '', '', false);
             const formatForInput = (num) => {
                 if (!num) return '';
-                const digits = num.replace(/\D/g, '').replace(/^91/, '');
-                return digits.length === 10 ? ('+91' + digits) : num;
+                const digits = String(num).replace(/\D/g, '');
+                return digits.length === 12 && digits.startsWith('91') ? ('+91' + digits.slice(2)) : num;
             };
-            document.getElementById('ep-phone').value = phoneParts[0] ? formatForInput(phoneParts[0]) : '';
+            document.getElementById('ep-phone').value = editPhonePair.primary ? formatForInput(editPhonePair.primary) : '';
             if (document.getElementById('ep-phone2')) {
-                document.getElementById('ep-phone2').value = phoneParts[1] ? formatForInput(phoneParts[1]) : '';
+                document.getElementById('ep-phone2').value = editPhonePair.secondary ? formatForInput(editPhonePair.secondary) : '';
             }
             document.getElementById('ep-age').value = p.age || '';
             document.getElementById('ep-gender').value = p.gender || 'Male';
@@ -22288,12 +22443,9 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             const oldDiag = String(p.diag || '').trim();
             const epPh1 = (document.getElementById('ep-phone')?.value || '').trim();
             const epPh2 = (document.getElementById('ep-phone2')?.value || '').trim();
-            let newPhone = epPh1;
-            const epClean1 = epPh1.replace(/\D/g, '');
-            const epClean2 = epPh2.replace(/\D/g, '');
-            if (epClean2.length >= 10 && epClean2 !== epClean1) {
-                newPhone = (epClean1.length >= 10) ? `${epPh1}, ${epPh2}` : epPh2;
-            }
+            const editSavePhonePair = splitPhonePairFE(epPh1, epPh2, '', '', true);
+            const newPhone = editSavePhonePair.primary;
+            const newSecondaryPhone = editSavePhonePair.secondary;
             const newAge = document.getElementById('ep-age').value.trim();
             const newGender = document.getElementById('ep-gender').value;
             const newCondition = document.getElementById('ep-condition').value.replace(/,\s*$/, '').trim();
@@ -22327,6 +22479,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             p.id = newId;
             p.name = newName;
             p.phone = newPhone;
+            p.secondaryPhone = newSecondaryPhone;
             p.age = newAge;
             p.gender = newGender;
             p.diag = newCondition;
@@ -22464,6 +22617,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 oldName: oldName,
                 name: newName,
                 phone: newPhone,
+                secondaryPhone: newSecondaryPhone,
                 age: newAge,
                 gender: newGender,
                 condition: newCondition,
@@ -22539,8 +22693,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
 
         function getWhatsAppNumber(phone) {
             if (!phone) return '';
-            const first = String(phone).split(/[/,;|]/)[0].trim();
-            let digits = first.replace(/\D/g, '').replace(/^0+/, '');
+            let digits = primaryPhoneOnlyFE(phone).replace(/^0+/, '');
             if (digits.length === 12 && digits.startsWith('91')) return digits;
             if (digits.length === 10) return '91' + digits;
             if (digits.length > 10) {
@@ -22566,7 +22719,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             if (patientLookup && patientLookup[nameOrPhone] && patientLookup[nameOrPhone].phone) {
                 phone = patientLookup[nameOrPhone].phone;
             }
-            const cleanPhone = String(phone || '').replace(/[^0-9+]/g, '');
+            const cleanPhone = primaryPhoneOnlyFE(phone);
             if (!cleanPhone) {
                 showToast('No phone number available to call', 'warning');
                 return;
@@ -26783,6 +26936,7 @@ async function confirmMarkPaid() {
     closeMarkPaidModal();
 
     // ── 1. INSTANT OPTIMISTIC SETTLEMENT (< 10ms) ──
+    normalizePatientWalletDue(p);
     const prevDue = Number(p.outstandingDue) || 0;
     const prevWallet = Number(p.walletBalance) || 0;
     let optDue = 0;
@@ -26798,6 +26952,8 @@ async function confirmMarkPaid() {
     const now = Date.now();
     p._recentSettlementTime = now;
     p.walletBalance = optWallet;
+    p.outstandingDue = optDue;
+    if (p._walletFetched) p._fetchedWalletValue = optWallet;
     if (optDue === 0) {
         p.dueSessionCount = 0;
     } else {
@@ -26808,11 +26964,15 @@ async function confirmMarkPaid() {
     if (patientLookup[name]) {
         patientLookup[name]._recentSettlementTime = now;
         patientLookup[name].walletBalance = optWallet;
+        patientLookup[name].outstandingDue = optDue;
+        if (patientLookup[name]._walletFetched) patientLookup[name]._fetchedWalletValue = optWallet;
         patientLookup[name].dueSessionCount = p.dueSessionCount;
     }
     if (p.name && patientLookup[p.name]) {
         patientLookup[p.name]._recentSettlementTime = now;
         patientLookup[p.name].walletBalance = optWallet;
+        patientLookup[p.name].outstandingDue = optDue;
+        if (patientLookup[p.name]._walletFetched) patientLookup[p.name]._fetchedWalletValue = optWallet;
         patientLookup[p.name].dueSessionCount = p.dueSessionCount;
     }
 
@@ -38227,7 +38387,9 @@ html.ef4-popup-open,body.ef4-popup-open{overflow:hidden!important}
    margin, font-size, grid or layout property is declared here, so every
    element keeps its exact previous size and position.
    Badge revert (2026-12-12): workspace status badge and patient-card
-   badges keep their original pre-polish light style exactly. */
+   badges keep their original pre-polish light style exactly.
+   Search-results revert (2026-12-13): gradient icon rule scoped to the
+   search bar row only (direct child), so result rows stay original white. */
 #tab-log-session .glass-card{
   border-color:rgba(20,184,166,.22)!important;
   box-shadow:0 18px 42px -24px rgba(15,118,110,.38),0 4px 14px -8px rgba(79,70,229,.20)!important;
@@ -38241,7 +38403,7 @@ html.ef4-popup-open,body.ef4-popup-open{overflow:hidden!important}
   border-color:rgba(13,148,136,.62)!important;
   box-shadow:0 0 0 4px rgba(20,184,166,.14),0 20px 44px -26px rgba(13,148,136,.52)!important;
 }
-#tab-log-session .glass-card:has(#patient-search-input) .flex.items-center>div:first-child{
+#tab-log-session .glass-card:has(#patient-search-input)>div.flex.items-center>div:first-child{
   background-image:linear-gradient(135deg,#0d9488,#2563eb)!important;
   border-color:rgba(13,148,136,.42)!important;
   color:#fff!important;
@@ -38253,6 +38415,25 @@ html.ef4-popup-open,body.ef4-popup-open{overflow:hidden!important}
   border-color:rgba(20,184,166,.30)!important;
   box-shadow:0 28px 56px -28px rgba(15,23,42,.42)!important;
 }
+/* Restart Case button blue (2026-12-13): solid blue, white bold text,
+   explicit CSS so it never renders white/invisible. */
+#search-results .restart-case-btn{
+  background-color:#2563eb!important;
+  background-image:none!important;
+  color:#fff!important;
+  font-weight:900!important;
+  text-transform:uppercase!important;
+  border:1px solid #1d4ed8!important;
+  box-shadow:0 8px 18px -8px rgba(37,99,235,.75)!important;
+}
+#search-results .restart-case-btn:hover{
+  background-color:#1d4ed8!important;
+  background-image:none!important;
+  color:#fff!important;
+  box-shadow:0 10px 22px -8px rgba(29,78,216,.85)!important;
+}
+#search-results .restart-case-btn:active{background-color:#1e40af!important;color:#fff!important}
+#search-results .restart-case-btn svg,#search-results .restart-case-btn i{color:#fff!important;stroke:#fff!important}
 #active-cases-container{
   background-image:linear-gradient(145deg,#fff,rgba(240,253,250,.72) 58%,rgba(238,242,255,.78))!important;
 }
@@ -38521,6 +38702,42 @@ html.dark #fin-insights .fi-bar{background:#1e293b}
 #fin-insights .fi-bar i{display:block;height:100%}
 #fin-insights .fi-note{font-size:10px;font-weight:700;color:#94a3b8;margin-top:10px;line-height:1.5}
 #fin-insights svg{width:100%;height:auto;display:block}
+#fin-insights .fi-card-click{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+#fin-insights .fi-card-click:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(15,23,42,.13);border-color:#c4b5fd}
+#fin-insights .fi-card-click:focus-visible{outline:3px solid rgba(124,58,237,.45);outline-offset:2px}
+#fin-insights .fi-tap{display:inline-block;margin-top:7px;font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--fi-c,#7c3aed)}
+.fi-balance-overlay{position:fixed;inset:0;z-index:1000;background:rgba(2,6,23,.62);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
+.fi-balance-modal{width:min(680px,100%);max-height:min(88vh,820px);display:flex;flex-direction:column;background:#fff;color:#0f172a;border-radius:24px;overflow:hidden;box-shadow:0 30px 80px rgba(2,6,23,.38);font-family:inherit}
+.fi-balance-head{padding:18px 20px 14px;color:#fff;background:linear-gradient(120deg,var(--fi-modal-a),var(--fi-modal-b))}
+.fi-balance-head-row{display:flex;align-items:flex-start;gap:14px}
+.fi-balance-title{font-size:19px;font-weight:900;line-height:1.2}
+.fi-balance-sub{font-size:11px;font-weight:700;opacity:.9;margin-top:4px;line-height:1.45}
+.fi-balance-close{margin-left:auto;flex:none;width:36px;height:36px;border:0;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font-size:22px;font-weight:800;cursor:pointer;line-height:1}
+.fi-balance-close:hover{background:rgba(255,255,255,.3)}
+.fi-balance-tools{padding:14px 18px 10px;border-bottom:1px solid #e2e8f0}
+.fi-balance-search{width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:14px;padding:11px 13px;font:inherit;font-size:13px;font-weight:700;color:#0f172a;background:#f8fafc;outline:none}
+.fi-balance-search:focus{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.16);background:#fff}
+.fi-balance-count{font-size:10px;font-weight:800;color:#64748b;margin-top:8px;text-transform:uppercase;letter-spacing:.05em}
+.fi-balance-list{overflow-y:auto;padding:8px 12px;min-height:120px}
+.fi-balance-row{width:100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;text-align:left;border:0;border-bottom:1px solid #eef2f7;background:transparent;padding:12px 8px;cursor:pointer;font-family:inherit;color:inherit;border-radius:14px}
+.fi-balance-row:hover{background:#f5f3ff}
+.fi-balance-avatar{flex:none;width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--fi-modal-a),var(--fi-modal-b))}
+.fi-balance-main{min-width:0;flex:1}
+.fi-balance-name{font-size:14px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi-balance-meta{font-size:11px;font-weight:700;color:#64748b;margin-top:3px;line-height:1.45}
+.fi-balance-branch{display:inline-block;padding:2px 6px;border-radius:99px;background:#eef2ff;color:#4338ca;font-size:9px;font-weight:900;letter-spacing:.04em;margin-left:5px;vertical-align:1px}
+.fi-balance-amt{flex:none;text-align:right;font-size:16px;font-weight:900;color:var(--fi-modal-b)}
+.fi-balance-amt small{display:block;font-size:9px;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.fi-balance-empty{padding:34px 16px;text-align:center;color:#64748b;font-size:13px;font-weight:800}
+.fi-balance-foot{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 20px;border-top:1px solid #e2e8f0;background:#f8fafc;font-size:12px;font-weight:900;color:#475569}
+.fi-balance-foot b{font-size:18px;color:#0f172a;white-space:nowrap}
+html.dark .fi-balance-modal,body.dark-mode .fi-balance-modal{background:#0f172a;color:#f8fafc}
+html.dark .fi-balance-tools,body.dark-mode .fi-balance-tools,html.dark .fi-balance-foot,body.dark-mode .fi-balance-foot{border-color:#1e293b;background:#0f172a}
+html.dark .fi-balance-search,body.dark-mode .fi-balance-search{background:#111c30;border-color:#334155;color:#f8fafc}
+html.dark .fi-balance-row,body.dark-mode .fi-balance-row{border-color:#1e293b}
+html.dark .fi-balance-row:hover,body.dark-mode .fi-balance-row:hover{background:#1e1b4b}
+html.dark .fi-balance-foot b,body.dark-mode .fi-balance-foot b{color:#f8fafc}
+@media(max-width:560px){.fi-balance-overlay{padding:10px;align-items:flex-end}.fi-balance-modal{max-height:92vh;border-radius:22px}.fi-balance-head{padding:16px}.fi-balance-tools{padding:12px 14px 9px}.fi-balance-list{padding:6px 8px}.fi-balance-row{gap:9px;padding:11px 6px}.fi-balance-avatar{width:38px;height:38px}.fi-balance-name{font-size:13px}.fi-balance-amt{font-size:15px}.fi-balance-foot{padding:12px 16px}}
 @media(max-width:900px){#fin-insights .fi-grid{grid-template-columns:repeat(2,1fr)}#fin-insights .fi-grid3{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){#fin-insights .fi-grid,#fin-insights .fi-grid3,#fin-insights .fi-grid2{grid-template-columns:1fr}#fin-insights .fi-val{font-size:19px}}
 </style>
@@ -38620,14 +38837,34 @@ html.dark #fin-insights .fi-bar{background:#1e293b}
       });
     }catch(e){}
     // ===== patients: wallet liability, due outstanding, package expiry (one pass, deduped) =====
-    var walletTotal=0, dueOutstanding=0, pkgCount=0, pkgValue=0, seen={};
+    var walletTotal=0, dueOutstanding=0, pkgCount=0, pkgValue=0, seen={}, duePatients=[], walletPatients=[];
     try{
-      Object.values(patientLookup||{}).forEach(function(p){
+      Object.keys(patientLookup||{}).forEach(function(lookupKey){
+        var p=patientLookup[lookupKey];
         if(!p) return;
         var id=String(p.id||p.name||"").trim().toUpperCase();
         if(!id||seen[id]) return; seen[id]=1;
-        walletTotal += Math.max(0, Number(p.walletBalance)||0);
-        dueOutstanding += Math.max(0, Number(p.outstandingDue)||0);
+        var walletAmt=Math.max(0, Number(p.walletBalance)||0);
+        var dueAmt=Math.max(0, Number(p.outstandingDue)||0);
+        walletTotal += walletAmt;
+        dueOutstanding += dueAmt;
+        var branch=String(p.branch||"").trim().toUpperCase();
+        if(branch!=="POC" && branch!=="PHC") branch=id.indexOf("PHC")===0?"PHC":(id.indexOf("POC")===0?"POC":"");
+        var lastSession="", lastPayment="";
+        (Array.isArray(p.logs)?p.logs:[]).forEach(function(r){
+          if(!r) return;
+          var dt=(typeof normDateYMD==="function")?(normDateYMD(r[8])||normDateYMD(r[0])):String(r[8]||r[0]||"").slice(0,10);
+          if(!dt) return;
+          var tp=String(r[7]||"").trim().toLowerCase();
+          if((tp.indexOf("rehab")>=0||tp.indexOf("session")>=0||tp.indexOf("enrollment")>=0) && dt>lastSession) lastSession=dt;
+          var paid=0; try{paid=(typeof paidOfLog==="function")?(Number(paidOfLog(r))||0):0;}catch(e){}
+          if((paid>0||tp.indexOf("due payment")>=0||tp.indexOf("topup")>=0||tp.indexOf("package added")>=0) && dt>lastPayment) lastPayment=dt;
+        });
+        var expiry=String(p.walletExpiryDate||p.walletExpiresOn||p.walletExpiry||p.packageExpiryDate||p.expiryDate||"").trim();
+        if(expiry && typeof normDateYMD==="function") expiry=normDateYMD(expiry)||expiry.slice(0,10);
+        var base={lookupKey:lookupKey,name:String(p.name||lookupKey||"Patient"),id:String(p.id||""),branch:branch,lastSession:lastSession,lastPayment:lastPayment,expiry:expiry};
+        if(dueAmt>0) duePatients.push(Object.assign({},base,{amount:dueAmt}));
+        if(walletAmt>0) walletPatients.push(Object.assign({},base,{amount:walletAmt}));
         if (typeof window.getPatientPackageQueue==="function"){
           var q=window.getPatientPackageQueue(p);
           (q&&q.packages?q.packages:[]).forEach(function(pk){
@@ -38639,7 +38876,23 @@ html.dark #fin-insights .fi-bar{background:#1e293b}
             }
           });
         }
+        if(!expiry && typeof window.getPatientPackageQueue==="function"){
+          try{
+            var qq=window.getPatientPackageQueue(p);
+            var cand=(qq&&qq.current&&qq.current.expiryDate)?qq.current.expiryDate:"";
+            if(!cand && qq && Array.isArray(qq.packages)){
+              var remPk=qq.packages.filter(function(pk){return pk&&pk.remaining>0&&pk.expiryDate;}).sort(function(a,b){return String(a.expiryDate).localeCompare(String(b.expiryDate));});
+              if(remPk.length) cand=remPk[0].expiryDate;
+            }
+            if(cand){
+              var exp2=(typeof normDateYMD==="function")?(normDateYMD(cand)||String(cand).slice(0,10)):String(cand).slice(0,10);
+              walletPatients.forEach(function(x){if(x.lookupKey===lookupKey&&!x.expiry)x.expiry=exp2;});
+            }
+          }catch(e){}
+        }
       });
+      duePatients.sort(function(a,b){return b.amount-a.amount||a.name.localeCompare(b.name);});
+      walletPatients.sort(function(a,b){return b.amount-a.amount||a.name.localeCompare(b.name);});
     }catch(e){}
     // new vs repeat
     var newP=0, repeatP=0;
@@ -38663,7 +38916,7 @@ html.dark #fin-insights .fi-bar{background:#1e293b}
     var data = {
       monthKey:monthKey, prevKey:prevKey, earn:cur.earn, prevEarn:prev.earn, sessions:cur.sess, prevSessions:prev.sess,
       branch:cur.branch, prevBranch:prev.branch, modes:cur.modes, dueCollected:cur.dueCollected,
-      dueOutstanding:dueOutstanding, walletTotal:walletTotal, newPatients:newP, repeatPatients:repeatP,
+      dueOutstanding:dueOutstanding, walletTotal:walletTotal, duePatients:duePatients, walletPatients:walletPatients, newPatients:newP, repeatPatients:repeatP,
       patientCount:patientCount, best:best, worst:worst, daily:cur.daily, daysInMonth:daysInMonth,
       prediction:prediction, isCurrent:isCurrent, elapsed:elapsed,
       expenses:expCur, prevExpenses:expPrev, commission:commission, commissionPaid:commPaid,
@@ -38691,9 +38944,89 @@ html.dark #fin-insights .fi-bar{background:#1e293b}
     });
     return s+'</svg>';
   }
-  function card(color,lbl,val,sub){
-    return '<div class="fi-card" style="--fi-c:'+color+'"><div class="fi-lbl">'+lbl+'</div><div class="fi-val">'+val+'</div><div class="fi-sub">'+sub+'</div></div>';
+  function card(color,lbl,val,sub,attrs){
+    return '<div class="fi-card'+(attrs?' fi-card-click':'')+'" style="--fi-c:'+color+'"'+(attrs||'')+'><div class="fi-lbl">'+lbl+'</div><div class="fi-val">'+val+'</div><div class="fi-sub">'+sub+'</div></div>';
   }
+  function fmtListDate(dt){
+    if(!dt) return "";
+    try{return new Date(dt+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});}catch(e){return dt;}
+  }
+  function initials(name){
+    var parts=String(name||"P").trim().split(/\s+/).filter(Boolean);
+    return ((parts[0]||"P").charAt(0)+((parts[1]||"").charAt(0)||"")).toUpperCase();
+  }
+  function closeFinanceBalanceList(){
+    var old=document.getElementById("fi-balance-overlay");
+    if(old) old.remove();
+    document.removeEventListener("keydown",financeBalanceEsc);
+  }
+  function financeBalanceEsc(e){ if(e.key==="Escape") closeFinanceBalanceList(); }
+  function openFinanceBalanceList(kind){
+    var d=cache.data||window.__finInsightsData;
+    if(!d){ try{d=renderInsights();}catch(e){} }
+    if(!d) return;
+    var isDue=kind==="due";
+    var list=(isDue?d.duePatients:d.walletPatients)||[];
+    var total=list.reduce(function(sum,x){return sum+(Number(x.amount)||0);},0);
+    closeFinanceBalanceList();
+    var overlay=document.createElement("div");
+    overlay.id="fi-balance-overlay";
+    overlay.className="fi-balance-overlay";
+    overlay.setAttribute("role","dialog");
+    overlay.setAttribute("aria-modal","true");
+    overlay.setAttribute("aria-label",isDue?"Outstanding due patients":"Wallet balance patients");
+    var rows=list.map(function(x){
+      var meta=[x.id||"No ID"];
+      if(isDue){
+        if(x.lastSession) meta.push("Last session "+fmtListDate(x.lastSession));
+        if(x.lastPayment) meta.push("Last payment "+fmtListDate(x.lastPayment));
+      }else if(x.expiry){
+        meta.push("Expiry "+fmtListDate(x.expiry));
+      }
+      var search=(x.name+" "+x.id+" "+x.branch).toLowerCase();
+      return '<button type="button" class="fi-balance-row" data-patient-key="'+esc(x.lookupKey)+'" data-patient-name="'+esc(x.name)+'" data-search="'+esc(search)+'">'+
+        '<span class="fi-balance-avatar">'+esc(initials(x.name))+'</span>'+
+        '<span class="fi-balance-main"><span class="fi-balance-name">'+esc(x.name)+(x.branch?'<span class="fi-balance-branch">'+esc(x.branch)+'</span>':"")+'</span>'+
+        '<span class="fi-balance-meta" style="display:block">'+esc(meta.join(" · "))+'</span></span>'+
+        '<span class="fi-balance-amt">'+inr(x.amount)+'<small>'+(isDue?"Due":"Wallet")+'</small></span></button>';
+    }).join("");
+    overlay.innerHTML='<div class="fi-balance-modal" style="--fi-modal-a:'+(isDue?"#7c3aed":"#d97706")+';--fi-modal-b:'+(isDue?"#5b21b6":"#b45309")+'">'+
+      '<div class="fi-balance-head"><div class="fi-balance-head-row"><div><div class="fi-balance-title">'+(isDue?"Outstanding Due — Patient-wise":"Wallet Balance — Patient-wise")+'</div>'+
+      '<div class="fi-balance-sub">'+(isDue?"Kiska kitna due bacha hai, highest due pehle. Patient par tap karke detail kholo.":"Kiske wallet me kitna balance bacha hai, highest balance pehle. Patient par tap karke detail kholo.")+'</div></div>'+
+      '<button type="button" class="fi-balance-close" aria-label="Close">×</button></div></div>'+
+      '<div class="fi-balance-tools"><input class="fi-balance-search" type="search" placeholder="Search name, ID or branch…" aria-label="Search patients">'+
+      '<div class="fi-balance-count">'+list.length+' patient'+(list.length===1?"":"s")+'</div></div>'+
+      '<div class="fi-balance-list">'+(rows||'<div class="fi-balance-empty">'+(isDue?"Kisi patient ka due bacha nahi hai.":"Kisi patient ke wallet me balance nahi hai.")+'</div>')+
+      '<div class="fi-balance-empty fi-balance-no-result" style="display:none">Search se koi patient nahi mila.</div></div>'+
+      '<div class="fi-balance-foot"><span>Total '+(isDue?"Outstanding Due":"Wallet Liability")+'</span><b>'+inr(total)+'</b></div></div>';
+    document.body.appendChild(overlay);
+    document.addEventListener("keydown",financeBalanceEsc);
+    overlay.addEventListener("click",function(e){if(e.target===overlay)closeFinanceBalanceList();});
+    overlay.querySelector(".fi-balance-close").addEventListener("click",closeFinanceBalanceList);
+    var input=overlay.querySelector(".fi-balance-search");
+    var count=overlay.querySelector(".fi-balance-count");
+    input.addEventListener("input",function(){
+      var q=input.value.trim().toLowerCase(), shown=0;
+      overlay.querySelectorAll(".fi-balance-row").forEach(function(row){
+        var ok=!q||row.getAttribute("data-search").indexOf(q)>=0;
+        row.style.display=ok?"":"none"; if(ok)shown++;
+      });
+      count.textContent=shown+" of "+list.length+" patient"+(list.length===1?"":"s");
+      overlay.querySelector(".fi-balance-no-result").style.display=(list.length&&shown===0)?"":"none";
+    });
+    overlay.querySelectorAll(".fi-balance-row").forEach(function(row){
+      row.addEventListener("click",function(){
+        var key=row.getAttribute("data-patient-key"), name=row.getAttribute("data-patient-name");
+        closeFinanceBalanceList();
+        if(typeof viewPatientDetail==="function" && typeof patientLookup!=="undefined" && patientLookup[key]) viewPatientDetail(key);
+        else if(typeof selectPatient==="function") selectPatient(name);
+        else if(typeof viewPatientDetail==="function") viewPatientDetail(name);
+      });
+    });
+    setTimeout(function(){try{input.focus();}catch(e){}},30);
+  }
+  window.openFinanceBalanceList=openFinanceBalanceList;
+  window.closeFinanceBalanceList=closeFinanceBalanceList;
   function renderHTML(d){
     var ePct=pct(d.earn,d.prevEarn), sPct=pct(d.sessions,d.prevSessions), xPct=pct(d.expenses,d.prevExpenses);
     var pocPct=pctPlain(d.branch.POC,d.prevBranch.POC), phcPct=pctPlain(d.branch.PHC,d.prevBranch.PHC);
@@ -38726,8 +39059,8 @@ html.dark #fin-insights .fi-bar{background:#1e293b}
       card("#059669","Earning This Month",inr(d.earn),'<span class="'+ePct.cls+'">'+ePct.txt+'</span><br>Last month '+inr(d.prevEarn))+
       card("#2563eb", d.isCurrent?"Month-End Prediction":"Month Total (Actual)", inr(d.prediction),
         d.isCurrent?("At current pace: "+inr(d.earn)+" in "+d.elapsed+" days ÷ "+d.elapsed+" × "+d.daysInMonth+" days"):"Past month — actual total, no prediction")+
-      card("#7c3aed","Due Recovery",inr(d.dueCollected),"Due collected this month<br>Outstanding due now <b>"+inr(d.dueOutstanding)+"</b>")+
-      card("#d97706","Wallet Liability",inr(d.walletTotal),"Total patient wallet balance<br>held by the clinic right now")+
+      card("#7c3aed","Due Recovery",inr(d.dueCollected),"Due collected this month<br>Outstanding due now <b>"+inr(d.dueOutstanding)+"</b><br><span class=\"fi-tap\">Tap to see patient-wise due ›</span>",' role="button" tabindex="0" title="Outstanding due patient-wise list" onclick="openFinanceBalanceList(\'due\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openFinanceBalanceList(\'due\')}"')+
+      card("#d97706","Wallet Liability",inr(d.walletTotal),"Total patient wallet balance<br>held by the clinic right now<br><span class=\"fi-tap\">Tap to see patient-wise wallet ›</span>",' role="button" tabindex="0" title="Wallet balance patient-wise list" onclick="openFinanceBalanceList(\'wallet\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openFinanceBalanceList(\'wallet\')}"')+
     '</div><div class="fi-grid2" style="margin-top:12px">'+
       '<div class="fi-card" style="--fi-c:#0ea5e9"><div class="fi-lbl">Branch Split — POC vs PHC</div>'+
         '<div class="fi-bar"><i style="width:'+(d.branch.POC/total*100).toFixed(1)+'%;background:#0284c7"></i><i style="width:'+(d.branch.PHC/total*100).toFixed(1)+'%;background:#f59e0b"></i><i style="width:'+((d.branch.Other||0)/total*100).toFixed(1)+'%;background:#94a3b8"></i></div>'+
@@ -38785,9 +39118,11 @@ html.dark #fin-insights .fi-bar{background:#1e293b}
     var expLen=(window.financeExpenses||[]).length;
     var patCount=0; try{patCount=Object.keys(patientLookup||{}).length;}catch(e){}
     var rulesKey=0; try{rulesKey=JSON.stringify(window.financeCommissionRules||{}).length;}catch(e){}
-    var key=[monthKey,rowsLen,expLen,patCount,rulesKey].join("|");
+    var balanceKey=0; try{Object.values(patientLookup||{}).forEach(function(p){if(p)balanceKey+=Math.round((Number(p.walletBalance)||0)*100)+Math.round((Number(p.outstandingDue)||0)*100)*1000003;});}catch(e){}
+    var key=[monthKey,rowsLen,expLen,patCount,rulesKey,balanceKey].join("|");
     if(cache.key===key && cache.html){
       if(box.innerHTML!==cache.html) box.innerHTML=cache.html;
+      window.__finInsightsData=cache.data;
       window.__finInsightsCacheHit=true;
       return cache.data;
     }
@@ -39603,6 +39938,56 @@ html.dark #lock-screen .lock-switch-link,body.dark-mode #lock-screen .lock-switc
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') maybePrefetch();
   });
+})();
+</script>
+<style id="finance-filter-20261213-style">
+#fin-summary-cards,#fin-expenditure-card,#fin-commission-card,#fin-daily-commission-card,#fin-insights{scroll-margin-top:96px}
+.fin-filter-highlight{outline:3px solid rgba(99,102,241,.55)!important;outline-offset:3px;transition:outline-color .3s}
+</style>
+<script id="finance-filter-20261213">
+/* Finance filter buttons (Audit Trail jaise pills): click par related
+   section par scroll + highlight. Design/colour pehle jaisa hi hai,
+   koi section hide nahi hota. */
+(function(){
+  var targets={collection:'fin-summary-cards',expenditure:'fin-expenditure-card',commission:'fin-commission-card',duewallet:'fin-insights'};
+  var timer=null;
+  function clearHighlight(){
+    document.querySelectorAll('.fin-filter-highlight').forEach(function(el){el.classList.remove('fin-filter-highlight');});
+  }
+  window.setFinanceFilter=function(kind){
+    ['all','collection','expenditure','commission','duewallet'].forEach(function(k){
+      var btn=document.getElementById('fin-filter-'+k);
+      if(!btn) return;
+      btn.className='px-3 py-1.5 rounded-lg cursor-pointer whitespace-nowrap flex-shrink-0 '+(k===kind
+        ?'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm'
+        :'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white');
+    });
+    clearHighlight();
+    clearTimeout(timer);
+    if(kind==='all'){
+      var sec=document.getElementById('tab-finance');
+      if(sec) sec.scrollIntoView({behavior:'smooth',block:'start'});
+      return;
+    }
+    var el=document.getElementById(targets[kind]);
+    if(!el && kind==='duewallet' && typeof renderFinanceTab==='function'){
+      try{renderFinanceTab();}catch(e){}
+      el=document.getElementById(targets[kind]);
+    }
+    if(!el) return;
+    el.scrollIntoView({behavior:'smooth',block:'start'});
+    if(kind==='duewallet'){
+      var hit=false;
+      el.querySelectorAll('.fi-card').forEach(function(card){
+        var t=card.textContent||'';
+        if(t.indexOf('Due Recovery')>=0||t.indexOf('Wallet Liability')>=0){card.classList.add('fin-filter-highlight');hit=true;}
+      });
+      if(!hit) el.classList.add('fin-filter-highlight');
+    }else{
+      el.classList.add('fin-filter-highlight');
+    }
+    timer=setTimeout(clearHighlight,2400);
+  };
 })();
 </script>
 </body>
