@@ -27,7 +27,15 @@
       main.appendChild(card);
     });
     var submit=$('en-submit-btn');
-    if(submit){ var wrap=submit.closest('#tab-enroll > div')||submit.parentNode; main.appendChild(wrap); }
+    if(submit){
+      var wrap=submit.closest('#tab-enroll > div')||submit.parentNode;
+      /* UIFIX15: submit stays AFTER Billing (last section card). Billing is
+         not moved into .ef-main, so appending submit to main put the
+         Complete Patient Enrollment button above Billing. */
+      var lastCard=cards[cards.length-1];
+      if(lastCard && lastCard.parentNode) lastCard.parentNode.insertBefore(wrap,lastCard.nextSibling);
+      else main.appendChild(wrap);
+    }
     /* Branch POC/PHC toggle driving the existing select (change handler = generateClinicalID) */
     var branch=$('en-branch');
     if(branch){
