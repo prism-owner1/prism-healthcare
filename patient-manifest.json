@@ -1,0 +1,12 @@
+{
+  "name": "Prism Patient Portal",
+  "short_name": "Prism Portal",
+  "start_url": "https://prismhealthcare.in/Patient%20Login.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "icons": [
+    { "src": "prismapplogo.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "prismapplogo.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

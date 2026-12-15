@@ -1,0 +1,2 @@
+/* Extracted from Prism-ClinioSphere-EMR-WhatsApp-Final.html (UIFIX5-20261214). Load order/position unchanged. */
+setTimeout(function(){if(!window.ClinicalAssessment||!window.ClinicalTreatment){console.warn('EMRASSESS: assessment.js/treatment.js not loaded - upload both files in the same folder as the HTML');if(typeof showToast==='function')showToast('assessment.js / treatment.js missing - please upload them in the same folder as the HTML','warning');}},2500);

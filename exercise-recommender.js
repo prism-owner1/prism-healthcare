@@ -1032,7 +1032,7 @@
         "in", "of", "to", "for", "the", "a", "an", "at", "due"
     ]);
 
-    function getSuggestedExercisesForDiagnosis(diagnosisText) {
+    function getProtocolSuggestionsRaw(diagnosisText) {
         const rawClean = cleanDisplayString(diagnosisText);
         if (!rawClean || rawClean.length < 2) return [];
 
@@ -1197,6 +1197,299 @@
         return results;
     }
 
+
+    /* =================================================================
+       SIMPLE EXERCISE SYSTEM (EXSIMPLE-20261213)
+       Default sirf 5-6 easy exercises. Baaki "Aur exercises dikhao" me.
+       Har diagnosis (371) -> assessment family -> simple plan.
+       ================================================================= */
+    const SIMPLE_PLANS = {
+        cervical: ["Active Cervical Rotation","Seated Chin Tuck with Finger Cue","Cervical Lateral Flexion","Isometric Flexion (Forward)","Scapular Squeezes (Downward)","Upper Trap Stretch (Active)","Wall Angels","Supine Chin Tuck (The Nod)","Doorway Chest Stretch","Brugger’s Relief Position"],
+        cervicalRad: ["Supine Chin Tuck (The Nod)","Median Nerve Slider","Active Cervical Rotation","Wall-Supported Chin Tuck","Scapular Squeezes (Downward)","Brugger’s Relief Position","Ulnar Nerve Slider","Serratus Wall Slides","Isometric Extension (Backward)","Upper Trap Stretch (Active)"],
+        thoracic: ["Cat-Cow Stretch","The 'Open Book' Stretch","Scapular Squeezes","Doorway Chest Opener","Deep Belly Breathing","Seated Chair Twist","Wall Angels","Thread the Needle","Brugger’s Posture Break","Rib Cage Expansion"],
+        lumbar: ["Angry Cat Stretch","Pelvic Tilt (Floor)","One Knee to Chest","Bridge (Hold)","Bird-Dog (Arm Only)","Dead Bug (Foot Taps)","Full Bird-Dog","Child's Pose","Knee Rolls (Side to Side)","Side Plank (on Knees)"],
+        lumbarRad: ["Prop on Elbows","Slump Floss (Level 1)","The Figure 4 Stretch","Pelvic Tilt (Floor)","Bridge (Hold)","Standing Lean Back","Sciatic Wall Slide","Bird-Dog (Leg Only)","Wall Hamstring Stretch","Full Bird-Dog"],
+        stenosis: ["One Knee to Chest","Two Knees to Chest","Child's Pose","Pelvic Tilt (Floor)","Seated Toe Touch","Angry Cat Stretch","Bridge (Hold)","Dead Bug (Foot Taps)","Seated Pelvic Tilt","Knee Rolls (Side to Side)"],
+        shoulderFrozen: ["Arm Pendulum (Circles)","Table Slide (Forward)","Forward Wall Crawl","Stick Lift (Forward)","Stick Rotation (Outward)","Shoulder Rolls (Backward)","Side Wall Crawl","Towel Pull (Up Back)","Across the Chest Stretch","Doorway Lean"],
+        shoulder: ["Arm Pendulum (Side-to-Side)","Table Slide (Side)","Wall Push (Forward)","Band Pull (Outward)","Scapular Squeezes (Downward)","Doorway Chest Stretch","Side-Lying External Rotation","Band Row (Elbows Back)","Wall Angels","Sleeper Stretch"],
+        shoulderCuff: ["Arm Pendulum (Side-to-Side)","Table Slide (Side)","Doorway Push (Outward)","Doorway Push (Inward)","Scapular Squeezes (Downward)","Wall Angels","Side-Lying External Rotation","Band Pull (Outward)","Sleeper Stretch","Doorway Chest Stretch"],
+        shoulderImpingement: ["Arm Pendulum (Side-to-Side)","Table Slide (Side)","Scapular Squeezes (Downward)","Doorway Chest Stretch","Wall Angels","Serratus Wall Slides","Sleeper Stretch","Across the Chest Stretch","Band Row (Elbows Back)","Shoulder Rolls (Backward)"],
+        shoulderInstability: ["Wall Push (Forward)","Scapular Squeezes (Downward)","Doorway Push (Outward)","Doorway Push (Inward)","Table Slide (Forward)","Shoulder Blade Hold","Band Row (Elbows Back)","Wall Angels","Palm Press (Front)","Corner Blade Squeeze"],
+        shoulderLabral: ["Arm Pendulum (Side-to-Side)","Table Slide (Forward)","Scapular Squeezes (Downward)","Wall Push (Forward)","Doorway Push (Outward)","Doorway Push (Inward)","Band Row (Elbows Back)","Shoulder Blade Hold","Wall Angels","Doorway Chest Stretch"],
+        shoulderBiceps: ["Arm Pendulum (Side-to-Side)","Table Slide (Side)","Scapular Squeezes (Downward)","Elbow Bend & Straighten","Grip Towel Squeeze","Doorway Chest Stretch","Wall Angels","Band Row (Elbows Back)","Shoulder Rolls (Backward)","Across the Chest Stretch"],
+        shoulderAC: ["Arm Pendulum (Side-to-Side)","Table Slide (Side)","Scapular Squeezes (Downward)","Doorway Chest Stretch","Shoulder Rolls (Backward)","Wall Angels","Band Row (Elbows Back)","Wall Push (Forward)","Shoulder Shrugs","Serratus Wall Slides"],
+        thoracicOutlet: ["Seated Chin Tuck with Finger Cue","Scalene Stretch","Doorway Chest Stretch","Scapular Squeezes (Downward)","Median Nerve Slider","Brugger\u2019s Relief Position","Wall Angels","Upper Trap Stretch (Active)","Ulnar Nerve Slider","Serratus Wall Slides"],
+        siJoint: ["Pelvic Tilt (Floor)","Bridge (Hold)","Clamshells","Dead Bug (Foot Taps)","Bird-Dog (Arm Only)","The Figure 4 Stretch","Seated Knee Lifts","The 'Glute Squeeze'","Knee Rolls (Side to Side)","Standing Pelvic Tilt"],
+        piriformis: ["The Figure 4 Stretch","Seated Piriformis Stretch","Clamshells","Glute Bridge","Pelvic Tilt (Floor)","Side Leg Lift","Seated Figure 4","Lying Nerve Glide","Seated Knee Lifts","Bridge (Hold)"],
+        elbowLat: ["Wrist Stretch (Palm Down)","Elbow Bend & Straighten","Fist Squeeze","Wrist Extensor Strengthening","Finger Extensions (Band)","Table Press (Palm Down)","The 'Slow Lowering' (Eccentric)","Towel Wring","Hammer Rotations","Grip Towel Squeeze"],
+        elbowMed: ["Wrist Stretch (Palm Up)","Elbow Bend & Straighten","Squeeze a Ball","Isometric Wrist Hold","Finger Curls","Palm Press (Prayer)","Wrist Flexion (Palm Up)","Reverse Towel Wring","Forearm Side-to-Side","Grip Towel Squeeze"],
+        wrist: ["Wrist Up Down (Support)","Finger Pumps (Cast Care)","Wrist Side-to-Side (Wiper)","Prayer Stretch","Grip Towel Squeeze","Tendon Glides (The Hook)","Reverse Prayer Stretch","Finger Spreads","Rice Bucket Squeeze","Wrist Circles (Weighted)"],
+        cts: ["Wrist Flicks","Tendon Glides (The Hook)","Median Nerve Glides (5 Steps)","Finger Spreads","The 'Okay' Nerve Slide","Wall Nerve Stretch","Tendon Glides (Full Fist)","Grip Towel Squeeze","Wrist Up Down (Support)","Finger Spread Practice"],
+        hand: ["Tendon Glide Fingers","Finger Spreads","Table Taps","Thumb Opposition","Grip Towel Squeeze","Paper Crumple","Pinch Strengthening","Marble Pick-ups","Claw Stretch","Warm Water Hand Movement"],
+        hip: ["Ankle Pumps","Buttock Squeezes (Glute Sets)","Heel Slides","Clamshells","Glute Bridge","Seated Knee Lifts","Standing Side Leg Lift","Figure 4 Stretch","Sit-to-Stand","Weight Shifting (Side to Side)"],
+        thr: ["Ankle Pumps","Thigh Squeezes (Quad Sets)","Buttock Squeezes (Glute Sets)","Heel Slides","Bed Side-Slides (Abduction)","Seated Knee Lifts","Standing Hip Flexion","Standing Back Leg Lift","Sit-to-Stand","Weight Shifting (Forward/Back)"],
+        kneeOA: ["Thigh Squeezes","Heel Slides","Seated Leg Straightening","Ankle Pumps","Chair Squats (Sit to Stand)","Mini Squats","Glute Bridges","Calf Raises","Hamstring Stretch (Towel)","Marching in Place"],
+        kneeLig: ["Thigh Squeezes","Heel Slides","Passive Extension (Propped Heel)","Straight Leg Lifts","Mini Squats","Glute Bridges","Weight Shifting","Calf Raises","Chair Squats (Sit to Stand)","Forward Step-Ups"],
+        acl: ["Thigh Squeezes","Heel Slides","Passive Extension (Propped Heel)","Straight Leg Lifts","Mini Squats","Glute Bridges","Chair Squats (Sit to Stand)","Forward Step-Ups","Calf Raises","Single Leg Stance"],
+        meniscus: ["Thigh Squeezes","Heel Slides","Seated Knee Bends","Straight Leg Lifts","Mini Squats","Glute Bridges","Chair Squats (Sit to Stand)","Calf Raises","Weight Shifting","Forward Step-Ups"],
+        pfps: ["Thigh Squeezes","Seated Leg Straightening","Glute Bridges","Clamshells","Mini Squats","Calf Raises","Side Leg Lifts","Chair Squats (Sit to Stand)","Hamstring Stretch (Towel)","Standing Hip Side-Lifts"],
+        tkr: ["Ankle Pumps","Thigh Squeezes","Heel Slides","Passive Extension (Propped Heel)","Seated Knee Bends","Straight Leg Lifts","Chair Squats (Sit to Stand)","Mini Squats","Calf Raises","Marching in Place"],
+        ankle: ["Ankle Pumps","Ankle Circles","Ankle Alphabet","Towel Foot Stretch","Sitting Heel Raises","Ankle Side-Press (Isometric)","Standing Calf Raises","Toe Spreads","Weight Shifting","Single Leg Stance"],
+        plantar: ["Frozen Bottle Roll","Tennis Ball Arch Roll","Toe Towel Curls","Manual Toe Stretch","Seated Calf Stretch","Toe Spreads","Wall Calf Stretch (Straight Leg)","Step Arch Stretch","Marble Pick-ups","Standing Calf Raises"],
+        achilles: ["Ankle Pumps","Sitting Heel Raises","Seated Calf Stretch","Standing Calf Raises","Bent Knee Calf Raises","Toe Spreads","Wall Calf Stretch (Straight Leg)","Bridge with Heel Raise","Single Leg Calf Raise","Heel Walks"],
+        foot: ["Ankle Pumps","Toe Spreads","Toe Towel Curls","Tennis Ball Arch Roll","Sitting Toe Raises","Seated Foot Circles","Standing Calf Raises","Marble Pick-ups","Big Toe Lifts","Weight Shifting"],
+        hamstring: ["Heel Slides","Glute Bridge","Wall Hamstring Stretch","Bridge (Hold)","Seated Knee Straighten","Standing Hip Kickback","Single Leg Bridge","Prone Leg Curl","Step Ups","Lunges (Support)"],
+        quad: ["Thigh Squeezes","Heel Slides","Seated Leg Straightening","Straight Leg Lifts","Mini Squats","Glute Bridges","Chair Squats (Sit to Stand)","Wall Squats","Forward Step-Ups","Standing Quad Stretch"],
+        groin: ["Pillow Squeezes","Butterfly Stretch","Glute Bridge","Clamshells","Seated Knee Lifts","Mini Squats","Side Leg Lifts","Standing Side Kick","Sumo Squat (Wide)","Sideways Lunges"],
+        calf: ["Ankle Pumps","Sitting Heel Raises","Seated Calf Stretch","Standing Calf Raises","Bent Knee Calf Raises","Bridge with Heel Raise","Wall Calf Stretch (Straight Leg)","Single Leg Calf Raise","Heel Walks","Toe Walks"],
+        sports: ["Ankle Pumps","Glute Bridge","Mini Squats","Calf Raises","Marching in Place","Weight Shifting","Chair Squats (Sit to Stand)","Forward Step-Ups","Single Leg Stance","Backward Walking"],
+        fractureUpper: ["Finger Pumps (Cast Care)","Shoulder Pendulum (Small)","Elbow Bend Straighten (Assisted)","Wrist Up Down (Support)","Grip Towel Squeeze","Shoulder Shrugs","Tendon Glide Fingers","Table Slide (Forward)","Stick Lift (Forward)","Wall Push (Forward)"],
+        fractureLower: ["Ankle Pumps","Toe Wiggle Circulation","Knee Press Towel","Heel Slide (Bed)","Hip Squeeze (Isometric)","Seated Knee Straighten","Mini Squat (Chair Support)","Standing Hip Side Lift (Support)","Stair Step Practice (Rail)","Calf Raises"],
+        fractureSpine: ["Deep Belly Breathing","Ankle Pumps","Pelvic Tilt (Floor)","Bridge (Hold)","Bird-Dog (Arm Only)","Seated Knee Lifts","Sit to Stand (Support)","Indoor Short Walk","Scapular Squeezes (Downward)","Dead Bug (Foot Taps)"],
+        postOp: ["Ankle Pumps","Deep Belly Breathing","Thigh Squeezes","Heel Slides","Seated Knee Lifts","Sit to Stand (Support)","Indoor Short Walk","Glute Bridge","Mini Squats","Marching in Place"],
+        neuroStroke: ["Assisted Arm Raise (Neuro)","Table Slides (Affected Side)","Grip and Release","Heel Taps (Sitting)","Seated Weight Shift","Sit to Stand (Support)","Clasped Arm Raises","Weak Side Weight Shift","Standing Weight Shift (Counter)","Hand-to-Mouth Practice"],
+        sci: ["Bed Rolling Practice","Sit Edge Balance (Support)","Seated Weight Shift","Pressure Relief Lean","Seated Marching (Neuro)","Assisted Leg Slide","Seated Ankle Pumps","Table Top Arm Slide","Finger Spread Practice","Seated Trunk Turn"],
+        parkinson: ["The BIG Step Forward","Big Arm Circles","High-Knee Marching","Sitting Big Twists","Fingertip Tapping (Fast)","Power Rocking","The BIG Reach (Up and Down)","Rhythmic Clapping","Standing Star Reach","Walking with Head Turns"],
+        msGbs: ["Rest Break Breathing","Seated Ankle Pumps","Seated Marching (Neuro)","Table Top Arm Slide","Sit Edge Balance (Support)","Assisted Leg Slide","Energy Pacing (10-Minute Rule)","Seated Weight Shift","Finger Spread Practice","Sit to Stand (Support)"],
+        neuropathy: ["Seated Ankle Pumps","Feet Together Stand","Tennis Ball Arch Roll","Toe Spread (Diabetic Foot)","Heel Toe Rocking (Chair)","Weight Shifting (Side-to-Side)","Tandem Stance (Heel-to-Toe)","One-Leg Balance","Foot Inspection Routine","Tiptoe Walking"],
+        nerveInjury: ["Finger Spread Practice","Table Top Arm Slide","Grip and Release","Median Nerve Slider","Wrist Up Down (Support)","Tendon Glide Fingers","Assisted Arm Raise (Neuro)","Seated Ankle Pumps","Hand-to-Mouth Practice","Grip Towel Squeeze"],
+        facial: ["The Big Smile","Pucker Up","Eyebrow Raises","Cheek Puffs","Jaw Side-to-Side","Tongue Clicks","Goldfish Exercises","Jaw Circles (Gentle)","Tongue to Roof (Jaw Rest)","Resisted Jaw Opening"],
+        balance: ["Feet Together Stand","Weight Shifting (Side-to-Side)","Heel-to-Toe Stand","Rocking Horse","Head Turns while Standing","Sit to Stand (Support)","One-Leg Balance","Side Stepping","Tandem Walking (Line Walk)","Obstacle Step-Overs"],
+        weakness: ["Seated Marching (Neuro)","Sit to Stand (Support)","Seated Knee Straighten","Table Top Arm Slide","Grip Towel Squeeze","Glute Bridge","Mini Squats","Calf Raises","Indoor Short Walk","Chair Sit Stand (Slow)"],
+        vertigo: ["Gaze Stabilization (Side-to-Side)","Gaze Stabilization (Up and Down)","Smooth Tracking","Ear-to-Shoulder (Vestibular)","Sit Edge Balance (Support)","Brandt-Daroff Exercise","Walking with Head Turns","Ball Toss (Balance)","Feet Together Stand","Weight Shifting (Side-to-Side)"],
+        tmj: ["Tongue to Roof (Jaw Rest)","Goldfish Exercises","Jaw Side-to-Side","Jaw Circles (Gentle)","Tongue Clicks","Resisted Jaw Opening","The Big Smile","Pucker Up","Seated Chin Tuck with Finger Cue","Neck Side Tilt Small"],
+        headache: ["Suboccipital Self-Release","Supine Chin Tuck (The Nod)","Active Cervical Rotation","Upper Trap Stretch (Active)","Brugger’s Relief Position","Scalene Stretch","Relaxation Breathing (Pain)","Wall Angels","Temporal Pressure Release","Deep Belly Breathing"],
+        peds: ["Tummy Time Play","Supported Sitting Reach","Rolling Practice (Child)","Prone Head Lift (Pillow)","Ball Sitting Balance","Hand to Mouth Play","Kneeling Play Reach","Sit to Stand (Toy)","Standing Support Play","Walking Holding Hands"],
+        pedsCP: ["Supported Sitting Reach","Rolling Practice (Child)","Quadruped Rocking (Child)","Kneeling Play Reach","Sit to Stand (Toy)","Standing Support Play","Low Step Up (Child)","Ball Sitting Balance","Hand to Mouth Play","Walking Holding Hands"],
+        geriatric: ["Chair Stand (Hands)","Seated Knee Lift","Heel Toe Rocking (Chair)","Standing March (Counter)","Side Step (Counter)","Sit Tall Breathing","Indoor Short Walk","Reach and Return","Counter Heel Raises","Feet Together Stand"],
+        deconditioning: ["Slow Walk (Talk Test)","Chair Sit Stand (Slow)","Seated Marching (Neuro)","Counter Heel Raises","Step Touch Side","Deep Belly Breathing","Seated Arm Raise Breathing","Mini Squats","Marching in Place","Energy Pacing (10-Minute Rule)"],
+        functional: ["Ankle Pumps","Seated Knee Straighten","Sit to Stand (Support)","Shoulder Rolls (Backward)","Seated Marching (Neuro)","Glute Bridge","Mini Squats","Calf Raises","Indoor Short Walk","Weight Shifting"],
+        cardio: ["Deep Belly Breathing","Whistle Breathing (Pursed Lip)","Slow Walk (Talk Test)","Seated Arm Raise Breathing","Huff Cough (Pillow Support)","Chair Sit Stand (Slow)","Step Touch Side","Rib Expansion Breathing","Counter Heel Raises","Stair Slow One Step"],
+        postCabg: ["Deep Belly Breathing","Huff Cough (Pillow Support)","Incentive Spirometer (Deep Fill)","Shoulder Rolls (Backward)","Slow Walk (Talk Test)","Seated Arm Raise Breathing","Ankle Pumps","Chair Sit Stand (Slow)","Step Touch Side","Stair Slow One Step"],
+        pelvic: ["The Slow Squeeze (Kegel)","Fast Squeezes (Flicks)","Seated Pelvic Lift","Tummy Drawing (Lower Abs)","Squeeze and Bridge","Butterfly Opening (Relaxation)","Knee-Fall Outs","Child's Pose (Pelvic Release)","Seated Pelvic Floor Squeeze","Glute Bridge"],
+        antenatal: ["Diaphragm Breathing (Baby)","Wall Pelvic Tilt (Pregnancy)","Cat Cow (Pregnancy)","Side Lying Leg Lift","Calf Stretch Wall (Pregnancy)","Seated Pelvic Floor Squeeze","Short Frequent Walk","Wall Squat Small (Pregnancy)","Butterfly Opening (Relaxation)","Ankle Pumps"],
+        postnatal: ["Diaphragm Breathing (Baby)","Postnatal Tummy Draw","Heel Slide (Postnatal)","Seated Pelvic Floor Squeeze","Glute Bridge","Short Frequent Walk","Cat Cow (Pregnancy)","Side Lying Leg Lift","Knee-Fall Outs","Chair Sit Stand (Slow)"],
+        inflammatory: ["Gentle Joint Circles","Warm Water Hand Movement","Deep Belly Breathing","Cat-Cow Stretch","Seated Hip March (RA)","Ankle Circles (Chair)","Shoulder Blade Squeeze Gentle","Doorway Chest Opener","Indoor Short Walk","Relaxation Breathing (Pain)"],
+        fibroPain: ["Deep Belly Breathing","Cat-Cow Stretch","Child's Pose","Gentle Full-Body Reach","Progressive Tense & Release","Energy Pacing (10-Minute Rule)","Slow Walk (Talk Test)","Shoulder Rolls (Backward)","Seated Knee Lifts","Relaxation Breathing (Pain)"],
+        crps: ["Mirror Hand Movement","Soft Cloth Desensitise","Gentle Joint Circles","Arm Elevation Pump","Tendon Glide Fingers","Warm Water Hand Movement","Finger Spread Practice","Relaxation Breathing (Pain)","Table Top Arm Slide","Grip Towel Squeeze"],
+        amputation: ["Residual Limb Hip Stretch","Residual Limb Knee Press","Stump Desensitise Towel","Seated Trunk Turn","Balance Standing (Amputee Support)","Glute Bridge","Sit to Stand (Support)","Seated Knee Straighten","Indoor Short Walk","Mini Squat (Chair Support)"],
+        diabeticFoot: ["Foot Inspection Routine","Seated Ankle Pumps","Toe Spread (Diabetic Foot)","Seated Foot Circles","Heel Toe Rocking (Chair)","Tennis Ball Arch Roll","Counter Heel Raises","Indoor Short Walk","Feet Together Stand","Weight Shifting (Side-to-Side)"],
+        lymphedema: ["Deep Belly Breathing","Arm Elevation Pump","Leg Elevation Ankle Pump","Fist Squeeze & Release","Elbow Pumps","Arm Drainage Stroke","Leg Drainage Stroke","Shoulder Shrugs (Fluid)","Deep Neck Drainage","Indoor Short Walk"],
+        burns: ["Scar Stretch Gentle","Finger Spread (Burns)","Arm Elevation Pump","Gentle Joint Circles","Shoulder Rolls (Backward)","Table Slide (Forward)","Ankle Pumps","Seated Knee Straighten","Deep Belly Breathing","Indoor Short Walk"],
+        oncology: ["Energy Pacing (10-Minute Rule)","Deep Belly Breathing","Slow Walk (Talk Test)","Chair Sit Stand (Slow)","Shoulder Rolls (Backward)","Arm Elevation Pump","Seated Marching (Neuro)","Counter Heel Raises","Relaxation Breathing (Pain)","Mini Squats"],
+        genericSimple: ["Deep Belly Breathing","Ankle Pumps","Seated Knee Lifts","Shoulder Rolls (Backward)","Sit to Stand (Support)","Indoor Short Walk","Glute Bridge","Mini Squats","Calf Raises","Marching in Place"]
+    };
+    const FAMILY_TO_PLAN = {
+        lumbar:'lumbar', lumbarRadicular:'lumbarRad', lumbarStenosis:'stenosis', thoracic:'thoracic', cervical:'cervical', cervicalRadicular:'cervicalRad', posture:'thoracic', scoliosis:'thoracic', spineSurgery:'fractureSpine',
+        shoulderGeneric:'shoulder', shoulderFrozen:'shoulderFrozen', shoulderCuff:'shoulderCuff', shoulderImpingement:'shoulderImpingement', shoulderInstability:'shoulderInstability', shoulderLabral:'shoulderLabral', shoulderBiceps:'shoulderBiceps', shoulderAC:'shoulderAC', thoracicOutlet:'thoracicOutlet', siJoint:'siJoint', piriformis:'piriformis', shoulderSurgery:'fractureUpper',
+        elbowGeneric:'elbowLat', elbowLateral:'elbowLat', elbowMedial:'elbowMed', elbowStiffness:'fractureUpper', wristGeneric:'wrist', wristStiffness:'wrist', cts:'cts', dequervain:'hand', handGeneric:'hand', tendonHand:'hand',
+        hipGeneric:'hip', hipOA:'hip', hipStiffness:'hip', gtps:'hip', thr:'thr',
+        kneeGeneric:'kneeOA', kneeOA:'kneeOA', kneeStiffness:'tkr', kneeLigament:'kneeLig', kneeACL:'acl', kneePCL:'kneeLig', kneeCollateral:'kneeLig', kneeMeniscus:'meniscus', pfps:'pfps', itband:'pfps', patellarTendinopathy:'pfps', tkr:'tkr', aclRecon:'acl', meniscectomy:'meniscus',
+        ankleGeneric:'ankle', ankleSprain:'ankle', achilles:'achilles', plantar:'plantar', footGeneric:'foot',
+        muscleStrain:'sports', hamstringStrain:'hamstring', quadricepsStrain:'quad', groinStrain:'groin', calfStrain:'calf', tendonGeneric:'sports', ligamentGeneric:'sports', sportsGeneric:'sports', runningInjury:'sports', overuse:'sports', concussion:'vertigo',
+        fractureGeneric:'fractureLower', fractureShoulder:'fractureUpper', fractureElbow:'fractureUpper', fractureWrist:'fractureUpper', fractureHand:'fractureUpper', fractureHip:'fractureLower', fractureKnee:'fractureLower', fractureAnkle:'fractureLower', fractureFoot:'fractureLower', fractureSpine:'fractureSpine',
+        postOpGeneric:'postOp', jointReplacement:'postOp',
+        neuroStroke:'neuroStroke', neuroSCI:'sci', parkinson:'parkinson', ms:'msGbs', neuroGBS:'msGbs', neuroMND:'msGbs', neuropathy:'neuropathy', nerveInjury:'nerveInjury', facialPalsy:'facial', balanceGait:'balance', muscleWeakness:'weakness', tbi:'balance', vertigo:'vertigo', tmj:'tmj', headache:'headache',
+        pedsDev:'peds', pedsCP:'pedsCP', pedsNeuro:'peds', pedsMSK:'peds', pedsGait:'pedsCP',
+        geriatric:'geriatric', fallRisk:'geriatric', deconditioning:'deconditioning', functionalROM:'functional', jointStiffness:'functional', mobility:'balance', functionalWeakness:'weakness', jointPain:'functional',
+        cardiopulmonary:'cardio', postCABG:'postCabg', pelvicFloor:'pelvic', antenatal:'antenatal', postnatal:'postnatal',
+        inflammatoryAS:'inflammatory', inflammatoryRA:'inflammatory', hypermobility:'functional', fibromyalgia:'fibroPain', chronicPain:'fibroPain', painGeneric:'fibroPain', myofascial:'fibroPain',
+        crps:'crps', phantomPain:'amputation', amputation:'amputation', diabeticFoot:'diabeticFoot', lymphedema:'lymphedema', burns:'burns', oncology:'oncology'
+    };
+    const HINGLISH_WORDS = { ghutna:'knee', ghutne:'knee', kamar:'lumbar', peeth:'back', gardan:'cervical', kandha:'shoulder', kandhe:'shoulder', edi:'heel', kulha:'hip', kohni:'elbow', kalai:'wrist', takhna:'ankle', pair:'ankle', haath:'hand', ungli:'finger', angutha:'thumb', saans:'breathing', chakkar:'vertigo', sujan:'swelling', dard:'pain', kamarband:'lumbar' };
+    function translateHinglish(q) {
+        return String(q || '').toLowerCase().split(/\s+/).map(w => HINGLISH_WORDS[w] || w).join(' ');
+    }
+    function difficultyOf(ex) {
+        if (ex.level) return ex.level;
+        const s = ((ex.category || '') + ' ' + (ex.name || '')).toLowerCase();
+        if (/advanced|single leg|one-leg|hop|jump|plank|bear crawl|bulgarian|pistol|nordic|copenhagen|eyes closed|tandem walking|backward walking|mountain|hollow|superman \(full\)/.test(s)) return 'Advanced';
+        if (/band|weight|bridge|step|squat|lunge|balance|strength|resist|eccentric|wall sit|dead bug|bird-dog|calf raise/.test(s)) return 'Medium';
+        return 'Easy';
+    }
+    function simpleStepsOf(ex) {
+        const lines = String(ex.steps || '').split(/\n+/).map(x => x.replace(/^\s*\d+\.\s*/, '').trim()).filter(Boolean);
+        const picked = lines.slice(0, 3).map(x => x.length > 115 ? x.slice(0, 112).trim() + '...' : x);
+        while (picked.length < 2) picked.push('Move slowly. Do not jerk.');
+        return picked.map((x, i) => (i + 1) + '. ' + x).join('\n');
+    }
+    function whySimpleOf(ex) {
+        const s = ((ex.category || '') + ' ' + (ex.name || '')).toLowerCase();
+        if (/breath|saans|huff|spirometer/.test(s)) return 'Improves breathing and helps clear secretions.';
+        if (/balance|tandem|weight shift|stance/.test(s)) return 'Improves balance and reduces fall risk.';
+        if (/stretch|mobility|slide|crawl|pendulum|circle|rotation|tilt/.test(s)) return 'Improves joint mobility and reduces stiffness.';
+        if (/squeeze|press|lift|raise|bridge|squat|stand|march|strength/.test(s)) return 'Strengthens the muscle and supports the joint.';
+        if (/pump|drainage|elevation|swelling|sujan/.test(s)) return 'Reduces swelling and improves circulation.';
+        if (/nerve|slider|floss|glide/.test(s)) return 'Reduces nerve tension and tingling.';
+        return 'Reduces pain and improves movement.';
+    }
+    function safetyNoteFor(diagnosisText, family) {
+        const d = String(diagnosisText || '').toLowerCase(); const f = family || '';
+        const base = 'Stop and inform the doctor if pain increases by more than 2/10, or swelling/tingling increases.';
+        if (/cabg|cardiac|heart|myocardial|copd|cardiopulmonary/.test(d) || f === 'postCabg' || f === 'cardiopulmonary')
+            return 'Cardiac/Breathing: stop immediately and inform the doctor if chest pain, severe breathlessness, dizziness or sweating occurs. ' + base;
+        if (/fracture|post|replacement|reconstruction|surgery|orif/.test(d) || /^fracture|^postOp|tkr|thr|aclRecon|meniscectomy|spineSurgery|shoulderSurgery/.test(f))
+            return 'Fracture/Post-operative: follow the doctor\'s weight-bearing and movement restrictions first. ' + base;
+        if (/stroke|spinal cord|parkinson|paraplegia|hemiplegia|multiple sclerosis|guillain|frail|fall|geriatric|cerebral|vertigo|bppv|chakkar/.test(d) || /neuro|parkinson|ms|balance|geriatric|fall|peds/.test(f))
+            return 'Fall precaution: hold a support, keep someone nearby, and do not exercise alone. ' + base;
+        if (/antenatal|pregnancy|postnatal/.test(d) || f === 'antenatal' || f === 'postnatal')
+            return 'Pregnancy/Postnatal: stop and inform the doctor if dizziness, bleeding, abdominal pain or fluid leakage occurs. ' + base;
+        if (/crps|burn|lymphedema|diabetic foot|amputation/.test(d) || /crps|burns|lymphedema|diabeticFoot|amputation/.test(f))
+            return 'Check the skin/wound daily. Inform the doctor if redness or swelling increases. ' + base;
+        return base;
+    }
+    function familyForDiagnosis(diagnosisText) {
+        try {
+            if (window.ClinicalAssessment && typeof window.ClinicalAssessment.resolveFamily === 'function') {
+                const fam = window.ClinicalAssessment.resolveFamily(diagnosisText);
+                if (fam) return fam;
+            }
+        } catch (e) {}
+        const d = String(diagnosisText || '').toLowerCase();
+        const rules = [[/frozen|adhesive capsulitis/,'shoulderFrozen'],[/cervical|neck/,'cervical'],[/sciatica|lumbar|back/,'lumbar'],[/shoulder/,'shoulderGeneric'],[/knee|acl|meniscus/,'kneeGeneric'],[/hip/,'hipGeneric'],[/ankle|foot|plantar|achilles/,'ankleGeneric'],[/elbow/,'elbowGeneric'],[/wrist|carpal|hand/,'wristGeneric'],[/stroke|hemiplegia/,'neuroStroke'],[/parkinson/,'parkinson'],[/fracture/,'fractureGeneric'],[/copd|cardiac|cabg/,'cardiopulmonary'],[/cerebral|pediatric|child/,'pedsCP'],[/vertigo|bppv|dizz/,'vertigo'],[/bell|facial/,'facialPalsy']];
+        for (const [re, fam] of rules) if (re.test(d)) return fam;
+        return 'functionalROM';
+    }
+    function enrichSuggestion(item, diagnosisText, family) {
+        const libObj = resolveLibraryExercise(item.name, item.region, item.category);
+        if (!libObj) return null;
+        const ex = {
+            name: libObj.name, region: libObj.region, category: libObj.category,
+            steps: simpleStepsOf(libObj), fullSteps: libObj.steps || '', video: libObj.video || '',
+            setsReps: item.setsReps || item.sets || '2 sets × 8-10 reps',
+            frequency: item.frequency || item.freq || '1-2 times daily',
+            rationale: item.rationale || '', whySimple: whySimpleOf(libObj),
+            protocolTitle: item.protocolTitle || 'Simple Home Plan',
+            safetyNote: safetyNoteFor(diagnosisText, family)
+        };
+        ex.difficulty = difficultyOf(libObj);
+        ex.level = ex.difficulty;
+        return ex;
+    }
+    function getAllSuggestedExercises(diagnosisText) {
+        const clean = cleanDisplayString(diagnosisText);
+        if (!clean || clean.length < 2) return [];
+        const family = familyForDiagnosis(clean);
+        const planKey = FAMILY_TO_PLAN[family] || 'genericSimple';
+        const merged = []; const seen = new Set();
+        const push = (item) => {
+            const ex = enrichSuggestion(item, clean, family);
+            if (!ex) return;
+            const k = normalizeStr(ex.name);
+            if (seen.has(k)) return;
+            seen.add(k); merged.push(ex);
+        };
+        // Family simple plan pehle (easy order), phir purane protocol se extra
+        (SIMPLE_PLANS[planKey] || []).forEach(name => push({ name: name, protocolTitle: 'Simple Plan — Phase 1' }));
+        try { getProtocolSuggestionsRaw(clean).forEach(push); } catch (e) {}
+        // Easy pehle, Advanced sabse baad me (stable)
+        const rank = { Easy: 0, Medium: 1, Advanced: 2 };
+        const ordered = merged.map((ex, i) => [ex, i]).sort((a, b) => (rank[a[0].difficulty] - rank[b[0].difficulty]) || (a[1] - b[1])).map(x => x[0]);
+        ordered.forEach((ex, i) => { ex.phase = i < 6 ? 1 : 2; });
+        const capped = ordered.slice(0, 12);
+        capped.safetyNote = safetyNoteFor(clean, family);
+        capped.family = family;
+        return capped;
+    }
+    function getSuggestedExercisesForDiagnosis(diagnosisText, opts) {
+        const all = getAllSuggestedExercises(diagnosisText);
+        if (opts && (opts.all || opts.phase2 || opts.expanded)) return all;
+        const first = all.slice(0, 6);
+        first.safetyNote = all.safetyNote; first.family = all.family; first.totalAvailable = all.length;
+        return first;
+    }
+    function searchExercises(query, limit) {
+        const q = translateHinglish(query).trim();
+        if (!q) return [];
+        const lib = (typeof EXERCISE_LIBRARY !== 'undefined' && EXERCISE_LIBRARY) ? EXERCISE_LIBRARY : (window.EXERCISE_LIBRARY || {});
+        const out = []; const seen = new Set();
+        Object.keys(lib).forEach(region => Object.keys(lib[region]).forEach(cat => {
+            (lib[region][cat] || []).forEach(e => {
+                const head = (e.name + ' ' + region + ' ' + cat).toLowerCase();
+                const hay = head + ' ' + (e.steps || '').toLowerCase();
+                if (!q.split(/\s+/).every(w => hay.includes(w))) return;
+                const k = normalizeStr(e.name); if (seen.has(k)) return; seen.add(k);
+                const ex = enrichSuggestion({ name: e.name, region: region, category: cat }, '', '');
+                if (ex) { ex._score = q.split(/\s+/).reduce((a, w) => a + (head.includes(w) ? 10 : 1), 0); out.push(ex); }
+            });
+        }));
+        const rank = { Easy: 0, Medium: 1, Advanced: 2 };
+        out.sort((a, b) => (b._score - a._score) || (rank[a.difficulty] - rank[b.difficulty])); out.forEach(e => delete e._score);
+        return out.slice(0, limit || 20);
+    }
+    function getPositiveTestCautions(patientName) {
+        const cautions = [];
+        try {
+            const p = (typeof patientLookup !== 'undefined' && patientLookup && patientName) ? patientLookup[patientName] : null;
+            if (!p || !window.ClinicalAssessment || !window.ClinicalAssessment.structuredAssessments) return cautions;
+            const list = window.ClinicalAssessment.structuredAssessments(p.id);
+            if (!list.length) return cautions;
+            const latest = list[list.length - 1];
+            const tests = (latest.structured && latest.structured.tests) || {};
+            const rules = [
+                [/hawkins|neer|empty can|painful arc/i, 'Positive impingement test: avoid forceful overhead movement and stop exercise in the painful range.'],
+                [/apprehension|relocation|sulcus/i, 'Positive shoulder instability test: avoid forceful movement behind the back or head.'],
+                [/slr|slump|femoral/i, 'Positive nerve tension test: stop if leg tension or tingling increases. Do not stretch forcefully.'],
+                [/spurling|ultt|distraction/i, 'Positive cervical nerve test: stop if arm tingling or pain increases.'],
+                [/lachman|anterior drawer|pivot/i, 'Positive ACL test: do not twist the knee, jump or pivot without the doctor\'s approval.'],
+                [/mcmurray|thessaly/i, 'Positive meniscus test: avoid deep squats and knee twisting.'],
+                [/faber|fadir/i, 'Positive hip test: avoid forceful hip flexion and cross-leg positions.'],
+                [/phalen|tinel|carpal/i, 'Positive carpal tunnel test: avoid prolonged wrist flexion. Stop if tingling increases.'],
+                [/finkelstein/i, 'Positive thumb test: do not load the thumb forcefully.'],
+                [/anterior drawer \(ankle\)|talar tilt/i, 'Positive ankle instability test: do not walk on uneven surfaces without support.'],
+                [/dix-hallpike|roll test/i, 'Positive vestibular test: exercise only with support. Do not exercise alone.'],
+                [/thompson/i, 'Positive Achilles test: do not load the heel forcefully. Consult the doctor.'],
+                [/cozen|mill|maudsley/i, 'Positive tennis elbow test: avoid heavy wrist loading.'],
+                [/golfer|resisted wrist flexion/i, 'Positive golfer elbow test: avoid forceful gripping and weight lifting.'],
+                [/o.brien|slap|clunk|crank/i, 'Positive labral/SLAP test: avoid overhead throwing, overhead weights and forceful movement behind the back.'],
+                [/speed|yergason/i, 'Positive biceps test: avoid heavy biceps curls and forward weight lifting for now.'],
+                [/cross-body|scarf|ac joint/i, 'Positive AC joint test: do not pull the arm forcefully across the body.'],
+                [/adson|eden|wright|roos|east|costoclavicular/i, 'Positive thoracic outlet test: avoid prolonged overhead arm positions. Stop if tingling increases.'],
+                [/thigh thrust|gaenslen|sacral thrust|si compression|si distraction/i, 'Positive SI joint test: avoid deep hip stretching and forceful single-leg loading.'],
+                [/piriformis|fair test/i, 'Positive piriformis test: do not stretch the buttock forcefully. Stop if tingling increases.'],
+                [/homan/i, 'Positive Homan sign / calf pain: DVT is possible. Stop exercise and consult the doctor urgently.'],
+                [/vertebral artery|hautant|sharp-purser/i, 'Positive cervical screening test: do not rotate the neck forcefully or manipulate it. Consult the doctor.'],
+                [/capsular pattern|passive er loss/i, 'Positive frozen shoulder pattern: do not pull the shoulder forcefully. Exercise in a gentle range only.']
+            ];
+            Object.keys(tests).forEach(name => {
+                if (String(tests[name]).toLowerCase() !== 'positive') return;
+                let matched = false;
+                rules.forEach(([re, msg]) => { if (re.test(name) && !cautions.includes(msg)) { cautions.push(msg); matched = true; } });
+                if (!matched) cautions.push('Positive ' + name + ': progress exercise only after doctor review.');
+            });
+        } catch (e) {}
+        return cautions.slice(0, 3);
+    }
+    function jsArg(s) { return "'" + String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n') + "'"; }
+    function simpleCardHtml(ex, isAdded, addCall, removeCall) {
+        injectExCss();
+        const lvlCls = ex.difficulty === 'Easy' ? 'ex-easy' : (ex.difficulty === 'Medium' ? 'ex-med' : 'ex-adv');
+        return '<div class="ex-card' + (isAdded ? ' ex-added' : '') + '">' +
+            '<div class="ex-meta"><span class="ex-badge ' + lvlCls + '">' + escapeHtml(ex.difficulty) + '</span>' +
+            '<span class="ex-dose">' + escapeHtml(ex.setsReps) + ' \u00b7 ' + escapeHtml(ex.frequency) + '</span></div>' +
+            '<h5 class="ex-name">' + escapeHtml(ex.name) + '</h5>' +
+            '<p class="ex-why">Benefit: ' + escapeHtml(ex.whySimple) + '</p>' +
+            '<p class="ex-steps">' + escapeHtml(ex.steps) + '</p>' +
+            (isAdded && !removeCall
+                ? '<span class="ex-assigned">\u2713 Assigned</span>'
+                : isAdded
+                ? '<button type="button" onclick="' + removeCall + '" class="ex-add ex-on">\u2713 Added \u2014 tap to remove</button>'
+                : '<button type="button" onclick="' + addCall + '" class="ex-add">+ Add</button>') + '</div>';
+    }
+    function safetyBannerHtml(diagnosis, patientName) {
+        const family = familyForDiagnosis(diagnosis);
+        injectExCss(); let html = '<div class="ex-note ex-safety">⚠️ ' + escapeHtml(safetyNoteFor(diagnosis, family)) + '</div>';
+        getPositiveTestCautions(patientName).forEach(c => {
+            html += '<div class="ex-note ex-caution">Special Test Caution: ' + escapeHtml(c) + '</div>';
+        });
+        return html;
+    }
+    let enrollExpanded = false, tabExpanded = false, modalExpanded = false;
+    function toggleEnrollExpanded() { enrollExpanded = !enrollExpanded; renderEnrollHepSuggestions(); }
+    function toggleTabExpanded(name) { tabExpanded = !tabExpanded; renderTabExSuggestions(name); }
+    function toggleModalExpanded(name) { modalExpanded = !modalExpanded; renderModalPlanSuggestions(name); }
+
+
     /* =================================================================
        4. UI COMPONENT: ENROLLMENT FORM AUTO-SUGGESTIONS (STEP 04)
        ================================================================= */
@@ -1213,213 +1506,32 @@
     function renderEnrollHepSuggestions(optDiag) {
         const container = document.getElementById('enroll-hep-suggestions-container');
         if (!container) return;
-
         const diagInput = document.getElementById('en-condition');
         const diagnosis = cleanDisplayString(optDiag !== undefined ? optDiag : (diagInput ? diagInput.value : ''));
-
-        if (diagnosis !== lastEnrollDiagnosis) {
-            currentEnrollPage = 1;
-            lastEnrollDiagnosis = diagnosis;
-        }
-
+        if (diagnosis !== lastEnrollDiagnosis) { enrollExpanded = false; lastEnrollDiagnosis = diagnosis; }
         if (!diagnosis) {
-            container.innerHTML = `
-                <div class="p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-indigo-500/10 to-teal-500/10 border border-amber-200/60 dark:border-amber-900/40 space-y-2.5">
-                    <div class="flex items-center gap-2">
-                        <div class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                        </div>
-                        <span class="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                            Clinical Exercise Auto-Suggest
-                        </span>
-                        <span class="text-[9px] px-2 py-0.5 rounded-full font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                            AI Ready
-                        </span>
-                    </div>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                        Type or select a clinical diagnosis in <strong>Step 1</strong> (e.g. <em>Thoracic Back Pain, Cervical Radiculopathy, Runner's Knee, Ligament Injury</em>) to auto-generate personalized evidence-based home exercise routines.
-                    </p>
-                    <div class="flex items-center gap-1.5 flex-wrap pt-1">
-                        <span class="text-[9px] font-bold text-slate-400 uppercase mr-1">Quick Select:</span>
-                        <button type="button" onclick="ClinicalExerciseRecommender.setEnrollDiagnosis('Thoracic Back Pain')" class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer">Thoracic Back Pain</button>
-                        <button type="button" onclick="ClinicalExerciseRecommender.setEnrollDiagnosis('Runner\'s Knee')" class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer">Runner's Knee</button>
-                        <button type="button" onclick="ClinicalExerciseRecommender.setEnrollDiagnosis('Knee Ligament Injury')" class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer">Ligament Injury</button>
-                        <button type="button" onclick="ClinicalExerciseRecommender.setEnrollDiagnosis('Low Back Pain')" class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer">Low Back Pain</button>
-                        <button type="button" onclick="ClinicalExerciseRecommender.setEnrollDiagnosis('Cervical Radiculopathy')" class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer">Cervical Radiculopathy</button>
-                        <button type="button" onclick="ClinicalExerciseRecommender.setEnrollDiagnosis('Frozen Shoulder')" class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer">Frozen Shoulder</button>
-                    </div>
-                </div>
-            `;
-            if (window.lucide) lucide.createIcons({ root: container });
+            // Hidden by default: diagnosis select hone par hi exercise fetch hongi.
+            injectExCss(); container.innerHTML = '<p class="ex-placeholder">Select a diagnosis to load the assessment and exercises.</p>';
             return;
         }
-
-        const suggestions = getSuggestedExercisesForDiagnosis(diagnosis);
-
-        if (!suggestions || suggestions.length === 0) {
-            container.innerHTML = `
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="info" class="w-4 h-4 text-slate-400"></i>
-                        <span class="text-xs text-slate-500 font-semibold">Diagnosis: <strong>${escapeHtml(diagnosis)}</strong></span>
-                    </div>
-                    <span class="text-[10px] text-slate-400">Use search box below or Browse Library to assign exercises</span>
-                </div>
-            `;
-            if (window.lucide) lucide.createIcons({ root: container });
-            return;
-        }
-
-        // Pagination calculations (10 exercises per page)
-        const totalPages = Math.max(1, Math.ceil(suggestions.length / ENROLL_PAGE_SIZE));
-        if (currentEnrollPage > totalPages) currentEnrollPage = totalPages;
-        if (currentEnrollPage < 1) currentEnrollPage = 1;
-
-        const startIndex = (currentEnrollPage - 1) * ENROLL_PAGE_SIZE;
-        const pageExercises = suggestions.slice(startIndex, startIndex + ENROLL_PAGE_SIZE);
-
-        // Check which exercises are already added to intake routine
-        const currentAddedList = (typeof enrollHepList !== 'undefined' && Array.isArray(enrollHepList)) ? enrollHepList : [];
-        const addedSet = new Set(currentAddedList.map(item => normalizeStr(item.name)));
-
-        const unaddedTotalCount = suggestions.filter(s => !addedSet.has(normalizeStr(s.name))).length;
-        const unaddedPageCount = pageExercises.filter(s => !addedSet.has(normalizeStr(s.name))).length;
-
-        container.innerHTML = `
-            <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-500/10 via-indigo-500/5 to-emerald-500/10 border-2 border-amber-300/80 dark:border-amber-700/60 shadow-sm space-y-3.5">
-                <!-- Header with Title, Badge, Pagination Buttons & Batch Prescribe -->
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2 border-b border-amber-200/50 dark:border-amber-800/40">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-600 text-white flex items-center justify-center shadow-sm flex-shrink-0">
-                            <i data-lucide="sparkles" class="w-4 h-4"></i>
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <h4 class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-100">
-                                    Auto-Suggested Protocol for: <span class="text-indigo-600 dark:text-indigo-400 underline decoration-amber-400">${escapeHtml(diagnosis)}</span>
-                                </h4>
-                                <span class="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-500 text-white shadow-xs">
-                                    ${suggestions.length} Relatable Home Exercises
-                                </span>
-                                ${totalPages > 1 ? `
-                                    <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                                        Page ${currentEnrollPage} of ${totalPages} (10 per page)
-                                    </span>
-                                ` : ''}
-                            </div>
-                            <p class="text-[10px] font-bold text-slate-400 uppercase mt-0.5">
-                                Showing 10 evidence-based home exercises per page • Scrollable list
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center gap-2 shrink-0 flex-wrap">
-                        ${totalPages > 1 ? `
-                            <div class="flex items-center gap-1 bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs">
-                                <button type="button" onclick="ClinicalExerciseRecommender.setEnrollPage(${currentEnrollPage - 1})" ${currentEnrollPage <= 1 ? 'disabled class="px-2 py-1 text-[10px] font-bold text-slate-300 dark:text-slate-600 cursor-not-allowed"' : 'class="px-2 py-1 text-[10px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg cursor-pointer flex items-center gap-0.5 active:scale-95"'}>
-                                    <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i> Prev
-                                </button>
-                                <span class="px-2 text-[10px] font-black text-amber-600 dark:text-amber-400">${currentEnrollPage}/${totalPages}</span>
-                                <button type="button" onclick="ClinicalExerciseRecommender.setEnrollPage(${currentEnrollPage + 1})" ${currentEnrollPage >= totalPages ? 'disabled class="px-2 py-1 text-[10px] font-bold text-slate-300 dark:text-slate-600 cursor-not-allowed"' : 'class="px-2 py-1 text-[10px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg cursor-pointer flex items-center gap-0.5 active:scale-95"'}>
-                                    Next <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-                                </button>
-                            </div>
-                        ` : ''}
-
-                        ${unaddedPageCount > 0 && totalPages > 1 ? `
-                            <button type="button" onclick="ClinicalExerciseRecommender.addCurrentPageEnrollHepSuggestions()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[10px] font-black uppercase tracking-wider shadow-sm flex items-center gap-1 active:scale-95 transition-all cursor-pointer">
-                                <span>Add Page (${unaddedPageCount})</span>
-                            </button>
-                        ` : ''}
-
-                        ${unaddedTotalCount > 0 ? `
-                            <button type="button" onclick="ClinicalExerciseRecommender.addAllEnrollHepSuggestions()" class="px-3.5 py-1.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white rounded-xl text-[10px] font-black uppercase tracking-wider shadow-sm flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer">
-                                <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-                                <span>Add All (${unaddedTotalCount})</span>
-                            </button>
-                        ` : `
-                            <span class="px-3 py-1.5 rounded-xl text-[10px] font-black uppercase bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1 shadow-xs">
-                                <i data-lucide="check-check" class="w-3.5 h-3.5 text-emerald-600"></i>
-                                All Added
-                            </span>
-                        `}
-                    </div>
-                </div>
-
-                <!-- Exercise Suggestion Cards Grid (Scrollable Container, 10 items) -->
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[380px] overflow-y-auto pr-1.5 custom-scroll">
-                    ${pageExercises.map((ex, idx) => {
-                        const isAdded = addedSet.has(normalizeStr(ex.name));
-                        const escapedName = ex.name.replace(/'/g, "\\'");
-                        const escapedSteps = (ex.steps || '').replace(/'/g, "\\'").replace(/\n/g, "\\n");
-                        const escapedVideo = (ex.video || '').replace(/'/g, "\\'");
-                        const escapedRegion = ex.region.replace(/'/g, "\\'");
-                        const escapedCat = ex.category.replace(/'/g, "\\'");
-                        const escapedSets = ex.setsReps.replace(/'/g, "\\'");
-                        const escapedFreq = ex.frequency.replace(/'/g, "\\'");
-
-                        const cardBorder = isAdded 
-                            ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/30' 
-                            : 'border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 hover:border-amber-400';
-
-                        return `
-                            <div class="p-3 rounded-2xl border ${cardBorder} shadow-xs flex flex-col justify-between transition-all gap-2">
-                                <div class="space-y-1.5">
-                                    <div class="flex items-center justify-between gap-1.5">
-                                        <span class="text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 truncate max-w-[150px]">
-                                            ${escapeHtml(ex.category)}
-                                        </span>
-                                        <span class="text-[8px] font-bold text-amber-600 dark:text-amber-400 uppercase">
-                                            ${escapeHtml(ex.setsReps)}
-                                        </span>
-                                    </div>
-                                    <h5 class="text-xs font-black text-slate-800 dark:text-slate-100 uppercase leading-snug">
-                                        ${escapeHtml(ex.name)}
-                                    </h5>
-                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed italic">
-                                        🎯 ${escapeHtml(ex.rationale)}
-                                    </p>
-                                </div>
-
-                                <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                                    <span class="text-[8px] font-bold text-slate-400 uppercase">
-                                        ${escapeHtml(ex.frequency)}
-                                    </span>
-                                    ${isAdded ? `
-                                        <button type="button" onclick="toggleEnrollHepItem('${escapedName}', '${escapedSteps}', '${escapedVideo}', '${escapedRegion}', '${escapedCat}')" class="px-2.5 py-1 rounded-xl text-[9px] font-black uppercase bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all cursor-pointer">
-                                            ✓ Added (Tap to Remove)
-                                        </button>
-                                    ` : `
-                                        <button type="button" onclick="ClinicalExerciseRecommender.addSingleEnrollHepSuggestion('${escapedName}', '${escapedSteps}', '${escapedVideo}', '${escapedRegion}', '${escapedCat}', '${escapedSets}', '${escapedFreq}')" class="px-3 py-1 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white rounded-xl text-[9px] font-black uppercase tracking-wider shadow-xs transition-all cursor-pointer flex items-center gap-1">
-                                            <i data-lucide="plus" class="w-3 h-3"></i> Add
-                                        </button>
-                                    `}
-                                </div>
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
-
-                <!-- Bottom Pagination Bar (when more than 10 exercises exist) -->
-                ${totalPages > 1 ? `
-                    <div class="flex items-center justify-between pt-2 border-t border-amber-200/50 dark:border-amber-800/40 text-[10px]">
-                        <span class="text-slate-500 dark:text-slate-400 font-medium">
-                            Showing exercises <strong>${startIndex + 1}–${Math.min(startIndex + ENROLL_PAGE_SIZE, suggestions.length)}</strong> of <strong>${suggestions.length}</strong> relatable home exercises
-                        </span>
-                        <div class="flex items-center gap-2">
-                            <button type="button" onclick="ClinicalExerciseRecommender.setEnrollPage(${currentEnrollPage - 1})" ${currentEnrollPage <= 1 ? 'disabled class="text-slate-300 dark:text-slate-600 cursor-not-allowed"' : 'class="text-indigo-600 dark:text-indigo-400 font-bold hover:underline cursor-pointer"'}>
-                                ← Previous 10
-                            </button>
-                            <span class="text-slate-300 dark:text-slate-700">•</span>
-                            <button type="button" onclick="ClinicalExerciseRecommender.setEnrollPage(${currentEnrollPage + 1})" ${currentEnrollPage >= totalPages ? 'disabled class="text-slate-300 dark:text-slate-600 cursor-not-allowed"' : 'class="text-indigo-600 dark:text-indigo-400 font-bold hover:underline cursor-pointer"'}>
-                                Next 10 →
-                            </button>
-                        </div>
-                    </div>
-                ` : ''}
-            </div>
-        `;
-
+        const all = getAllSuggestedExercises(diagnosis);
+        const suggestions = enrollExpanded ? all : all.slice(0, 6);
+        const addedList = (typeof enrollHepList !== 'undefined' && Array.isArray(enrollHepList)) ? enrollHepList : [];
+        const addedSet = new Set(addedList.map(i => normalizeStr(i.name)));
+        const unadded = suggestions.filter(s => !addedSet.has(normalizeStr(s.name))).length;
+        container.innerHTML = '<div class="ex-wrap">' +
+            '<div class="ex-head"><div><h4 class="ex-title">Simple Exercises: <span class="text-indigo-600 dark:text-indigo-300">' + escapeHtml(diagnosis) + '</span></h4>' +
+            '<p class="ex-sub">Showing ' + Math.min(6, all.length) + ' easy exercises first · Selected: ' + addedList.length + '</p></div>' +
+            (unadded ? '<button type="button" onclick="ClinicalExerciseRecommender.addAllEnrollHepSuggestions()" class="ex-btn">Add All ' + unadded + '</button>' : '<span class="ex-btn">✓ All Added</span>') + '</div>' +
+            safetyBannerHtml(diagnosis, '') +
+            '<div class="ex-grid">' + suggestions.map(ex => {
+                const isAdded = addedSet.has(normalizeStr(ex.name));
+                const addCall = 'ClinicalExerciseRecommender.addSingleEnrollHepSuggestion(' + [ex.name, ex.steps, ex.video, ex.region, ex.category, ex.setsReps, ex.frequency].map(jsArg).join(',') + ')';
+                const remCall = 'toggleEnrollHepItem(' + [ex.name, ex.steps, ex.video, ex.region, ex.category].map(jsArg).join(',') + ')';
+                return simpleCardHtml(ex, isAdded, addCall, remCall);
+            }).join('') + '</div>' +
+            (all.length > 6 ? '<button type="button" onclick="ClinicalExerciseRecommender.toggleEnrollExpanded()" class="ex-more">' + (enrollExpanded ? 'Show Fewer Exercises' : 'Show More Exercises (' + (all.length - 6) + ' more)') + '</button>' : '') +
+            '</div>';
         if (window.lucide) lucide.createIcons({ root: container });
     }
 
@@ -1536,118 +1648,30 @@
     function renderTabExSuggestions(patientName) {
         const bar = document.getElementById('ex-tab-recommendations-bar');
         if (!bar) return;
-
-        const p = (typeof patientLookup !== 'undefined' && patientLookup && patientName) 
-            ? patientLookup[patientName] 
-            : null;
-
-        if (!p) {
-            bar.innerHTML = '';
-            bar.classList.add('hidden');
-            activeTabSuggestionsFilter = false;
-            return;
-        }
-
+        const p = (typeof patientLookup !== 'undefined' && patientLookup && patientName) ? patientLookup[patientName] : null;
+        if (!p) { bar.innerHTML = ''; bar.classList.add('hidden'); activeTabSuggestionsFilter = false; return; }
         const diagnosis = cleanDisplayString(p.diag || p.condition || '');
-        if (!diagnosis) {
-            bar.innerHTML = `
-                <div class="bg-amber-50/70 dark:bg-amber-950/40 p-3 rounded-xl border border-amber-200 dark:border-amber-900/60 flex items-center justify-between gap-3 text-xs">
-                    <span class="text-amber-800 dark:text-amber-300 font-bold">
-                        ⚠️ No clinical diagnosis recorded for ${escapeHtml(p.name || patientName)}. Edit patient details to unlock tailored exercise suggestions.
-                    </span>
-                    <button type="button" onclick="openEditPatientModal('${(p.name || patientName).replace(/'/g, "\\'")}')" class="px-2.5 py-1 bg-amber-600 text-white rounded-lg text-[10px] font-black uppercase cursor-pointer">
-                        Add Diagnosis
-                    </button>
-                </div>
-            `;
-            bar.classList.remove('hidden');
-            if (window.lucide) lucide.createIcons({ root: bar });
-            return;
-        }
-
-        const suggestions = getSuggestedExercisesForDiagnosis(diagnosis);
-        if (!suggestions || suggestions.length === 0) {
-            bar.innerHTML = '';
-            bar.classList.add('hidden');
-            return;
-        }
-
-        // Check which exercises are already assigned
+        if (!diagnosis) { bar.innerHTML = ''; bar.classList.add('hidden'); activeTabSuggestionsFilter = false; return; }
+        const all = getAllSuggestedExercises(diagnosis);
+        const suggestions = tabExpanded ? all : all.slice(0, 6);
         const pid = typeof normId === 'function' ? normId(p.id) : p.id;
-        const assignedPlans = (window.exercisePlans && window.exercisePlans[pid]) 
-            ? window.exercisePlans[pid] 
-            : ((typeof exercisePlans !== 'undefined' && exercisePlans[pid]) ? exercisePlans[pid] : []);
-        const assignedSet = new Set(assignedPlans.map(item => normalizeStr(item.name)));
-
-        const unassigned = suggestions.filter(s => !assignedSet.has(normalizeStr(s.name)));
-
-        bar.innerHTML = `
-            <div class="bg-gradient-to-r from-indigo-50 via-amber-50/60 to-emerald-50 dark:from-indigo-950/60 dark:via-amber-950/40 dark:to-emerald-950/40 p-4 rounded-2xl border-2 border-indigo-200/80 dark:border-indigo-800/80 shadow-sm space-y-3">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-700 text-white flex items-center justify-center shadow-md flex-shrink-0">
-                            <i data-lucide="sparkles" class="w-4 h-4"></i>
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <h4 class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-100">
-                                    Clinical Recommendations: <span class="text-indigo-600 dark:text-indigo-400">${escapeHtml(diagnosis)}</span>
-                                </h4>
-                                <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-indigo-600 text-white shadow-xs">
-                                    ${suggestions.length} Suggested
-                                </span>
-                            </div>
-                            <p class="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase mt-0.5">
-                                Protocol tailored for ${escapeHtml(p.name || patientName)}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center gap-2 flex-wrap">
-                        ${unassigned.length > 0 ? `
-                            <button type="button" onclick="ClinicalExerciseRecommender.prescribeAllTabExSuggestions('${(p.name || patientName).replace(/'/g, "\\'")}')" class="px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-xl text-[10px] font-black uppercase tracking-wider shadow-sm flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer">
-                                <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-                                <span>Prescribe All Suggested (${unassigned.length})</span>
-                            </button>
-                        ` : `
-                            <span class="px-3 py-1.5 rounded-xl text-[10px] font-black uppercase bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
-                                <i data-lucide="check-check" class="w-3.5 h-3.5 text-emerald-600"></i>
-                                All Prescribed
-                            </span>
-                        `}
-
-                        <button type="button" onclick="ClinicalExerciseRecommender.toggleTabSuggestionsGridFilter()" class="px-3 py-2 ${activeTabSuggestionsFilter ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400'} border border-indigo-200 dark:border-indigo-700 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-xs hover:bg-indigo-50 active:scale-95 transition-all cursor-pointer">
-                            <i data-lucide="${activeTabSuggestionsFilter ? 'x' : 'filter'}" class="w-3.5 h-3.5"></i>
-                            <span>${activeTabSuggestionsFilter ? 'Show All 560+ Ex' : 'Filter Grid to Suggested'}</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Chips Row -->
-                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs">
-                    ${suggestions.map(ex => {
-                        const isAssigned = assignedSet.has(normalizeStr(ex.name));
-                        const chipClass = isAssigned
-                            ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-400';
-
-                        return `
-                            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[10px] font-bold shrink-0 shadow-2xs ${chipClass}">
-                                <span>${escapeHtml(ex.name)}</span>
-                                ${isAssigned ? `
-                                    <span class="text-emerald-600 dark:text-emerald-400 font-black text-[9px]">✓</span>
-                                ` : `
-                                    <button type="button" onclick="assignLibExerciseToPatient('${ex.region.replace(/'/g, "\\'")}', '${ex.category.replace(/'/g, "\\'")}', '${ex.name.replace(/'/g, "\\'")}')" class="ml-1 px-1.5 py-0.5 rounded-md bg-indigo-600 text-white text-[8px] font-black uppercase hover:bg-indigo-700 cursor-pointer" title="Prescribe to patient">
-                                        + Assign
-                                    </button>
-                                `}
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
-            </div>
-        `;
-
+        const assignedPlans = (window.exercisePlans && window.exercisePlans[pid]) ? window.exercisePlans[pid] : ((typeof exercisePlans !== 'undefined' && exercisePlans[pid]) ? exercisePlans[pid] : []);
+        const assignedSet = new Set(assignedPlans.map(i => normalizeStr(i.name)));
+        const unassigned = suggestions.filter(s => !assignedSet.has(normalizeStr(s.name))).length;
+        bar.innerHTML = '<div class="ex-wrap">' +
+            '<div class="ex-head"><div><h4 class="ex-title">Simple Exercises: <span class="text-indigo-600 dark:text-indigo-300">' + escapeHtml(diagnosis) + '</span></h4>' +
+            '<p class="ex-sub">' + escapeHtml(p.name || patientName) + ' · Showing ' + Math.min(6, all.length) + ' easy exercises first · Selected/Assigned: ' + assignedPlans.length + '</p></div>' +
+            '<span class="flex gap-2 flex-wrap">' +
+            (unassigned ? '<button type="button" onclick="ClinicalExerciseRecommender.prescribeAllTabExSuggestions(' + jsArg(p.name || patientName) + ')" class="ex-btn">Assign All ' + unassigned + '</button>' : '<span class="ex-btn">✓ All Assigned</span>') +
+            '<button type="button" onclick="ClinicalExerciseRecommender.toggleTabSuggestionsGridFilter()" class="ex-btn ex-btn-ghost">' + (activeTabSuggestionsFilter ? 'Show All Exercises' : 'Show Suggested Only') + '</button></span></div>' +
+            safetyBannerHtml(diagnosis, p.name || patientName) +
+            '<div class="ex-grid">' + suggestions.map(ex => {
+                const isAssigned = assignedSet.has(normalizeStr(ex.name));
+                const addCall = 'assignLibExerciseToPatient(' + [ex.region, ex.category, ex.name].map(jsArg).join(',') + ')';
+                return simpleCardHtml(ex, isAssigned, addCall, null);
+            }).join('') + '</div>' +
+            (all.length > 6 ? '<button type="button" onclick="ClinicalExerciseRecommender.toggleTabExpanded(' + jsArg(p.name || patientName) + ')" class="ex-more">' + (tabExpanded ? 'Show Fewer Exercises' : 'Show More Exercises (' + (all.length - 6) + ' more)') + '</button>' : '') +
+            '</div>';
         bar.classList.remove('hidden');
         if (window.lucide) lucide.createIcons({ root: bar });
     }
@@ -1701,86 +1725,27 @@
     function renderModalPlanSuggestions(patientName) {
         const container = document.getElementById('modal-plan-suggestions-container');
         if (!container) return;
-
-        const p = (typeof patientLookup !== 'undefined' && patientLookup && patientName) 
-            ? patientLookup[patientName] 
-            : null;
-
-        if (!p) {
-            container.innerHTML = '';
-            container.classList.add('hidden');
-            return;
-        }
-
+        const p = (typeof patientLookup !== 'undefined' && patientLookup && patientName) ? patientLookup[patientName] : null;
+        if (!p) { container.innerHTML = ''; container.classList.add('hidden'); return; }
         const diagnosis = cleanDisplayString(p.diag || p.condition || '');
-        if (!diagnosis) {
-            container.innerHTML = '';
-            container.classList.add('hidden');
-            return;
-        }
-
-        const suggestions = getSuggestedExercisesForDiagnosis(diagnosis);
-        if (!suggestions || suggestions.length === 0) {
-            container.innerHTML = '';
-            container.classList.add('hidden');
-            return;
-        }
-
+        if (!diagnosis) { container.innerHTML = ''; container.classList.add('hidden'); return; }
+        const all = getAllSuggestedExercises(diagnosis);
+        const suggestions = modalExpanded ? all : all.slice(0, 6);
         const cart = (typeof exCart !== 'undefined' && Array.isArray(exCart)) ? exCart : [];
-        const inCartSet = new Set(cart.map(item => normalizeStr(item.name)));
-
-        container.innerHTML = `
-            <div class="p-4 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-indigo-500/10 to-amber-500/10 border border-emerald-200 dark:border-emerald-800/60 space-y-3 mb-4">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <div class="w-7 h-7 rounded-lg bg-emerald-500 text-white flex items-center justify-center">
-                            <i data-lucide="sparkles" class="w-4 h-4"></i>
-                        </div>
-                        <div>
-                            <h5 class="text-xs font-black uppercase text-slate-800 dark:text-slate-100">
-                                Auto-Suggested for ${escapeHtml(diagnosis)}
-                            </h5>
-                            <p class="text-[9px] font-bold text-slate-400 uppercase">
-                                1-Click add evidence-based routine to cart
-                            </p>
-                        </div>
-                    </div>
-                    <button type="button" onclick="ClinicalExerciseRecommender.addAllModalPlanSuggestions('${(p.name || patientName).replace(/'/g, "\\'")}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer">
-                        <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Add All to Cart (${suggestions.length})
-                    </button>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto custom-scroll pr-1">
-                    ${suggestions.map(ex => {
-                        const inCart = inCartSet.has(normalizeStr(ex.name));
-                        const escapedName = ex.name.replace(/'/g, "\\'");
-                        const escapedSteps = (ex.steps || '').replace(/'/g, "\\'").replace(/\n/g, "\\n");
-                        const escapedVideo = (ex.video || '').replace(/'/g, "\\'");
-                        const escapedRegion = ex.region.replace(/'/g, "\\'");
-                        const escapedCat = ex.category.replace(/'/g, "\\'");
-
-                        return `
-                            <div class="p-2.5 rounded-xl border ${inCart ? 'border-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/40' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800'} flex items-center justify-between gap-2 shadow-2xs">
-                                <div class="min-w-0 flex-1">
-                                    <p class="text-[11px] font-black text-slate-800 dark:text-slate-100 uppercase truncate">${escapeHtml(ex.name)}</p>
-                                    <p class="text-[8px] font-bold text-slate-400 uppercase truncate">${escapeHtml(ex.category)}</p>
-                                </div>
-                                <div class="shrink-0">
-                                    ${inCart ? `
-                                        <span class="text-[9px] font-black text-emerald-600 uppercase">✓ In Cart</span>
-                                    ` : `
-                                        <button type="button" onclick="ClinicalExerciseRecommender.addSingleModalPlanSuggestion('${escapedName}', '${escapedSteps}', '${escapedVideo}', '${escapedRegion}', '${escapedCat}')" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[9px] font-black uppercase cursor-pointer">
-                                            + Add
-                                        </button>
-                                    `}
-                                </div>
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
-            </div>
-        `;
-
+        const inCartSet = new Set(cart.map(i => normalizeStr(i.name)));
+        const unadded = suggestions.filter(s => !inCartSet.has(normalizeStr(s.name))).length;
+        container.innerHTML = '<div class="ex-wrap" style="margin-bottom:10px">' +
+            '<div class="ex-head"><div><h5 class="ex-title">Simple Exercises: <span class="text-emerald-700 dark:text-emerald-300">' + escapeHtml(diagnosis) + '</span></h5>' +
+            '<p class="ex-sub">Showing ' + Math.min(6, all.length) + ' easy exercises first · Selected: ' + cart.length + '</p></div>' +
+            (unadded ? '<button type="button" onclick="ClinicalExerciseRecommender.addAllModalPlanSuggestions(' + jsArg(p.name || patientName) + ')" class="ex-btn">Add All ' + unadded + '</button>' : '<span class="ex-btn">✓ All Added</span>') + '</div>' +
+            safetyBannerHtml(diagnosis, p.name || patientName) +
+            '<div class="ex-grid">' + suggestions.map(ex => {
+                const inCart = inCartSet.has(normalizeStr(ex.name));
+                const addCall = 'ClinicalExerciseRecommender.addSingleModalPlanSuggestion(' + [ex.name, ex.steps, ex.video, ex.region, ex.category].map(jsArg).join(',') + ')';
+                return simpleCardHtml(ex, inCart, addCall, 'removeFromCart(' + jsArg(ex.name) + '); ClinicalExerciseRecommender.renderModalPlanSuggestions(' + jsArg(p.name || patientName) + ')');
+            }).join('') + '</div>' +
+            (all.length > 6 ? '<button type="button" onclick="ClinicalExerciseRecommender.toggleModalExpanded(' + jsArg(p.name || patientName) + ')" class="ex-more">' + (modalExpanded ? 'Show Fewer Exercises' : 'Show More Exercises (' + (all.length - 6) + ' more)') + '</button>' : '') +
+            '</div>';
         container.classList.remove('hidden');
         if (window.lucide) lucide.createIcons({ root: container });
     }
@@ -1845,6 +1810,47 @@
        7. HTML ESCAPE HELPER
        ================================================================= */
 
+
+    /* COMPACT UI: self-contained CSS, no Tailwind dependency */
+    function injectExCss() {
+        if (typeof document === 'undefined' || typeof document.createElement !== 'function' || !document.getElementById || document.getElementById('ex-compact-css')) return;
+        const st = document.createElement('style');
+        st.id = 'ex-compact-css';
+        st.textContent = [
+            '.ex-wrap{border:1.5px solid #fcd34d;background:rgba(255,251,235,.7);border-radius:14px;padding:10px 12px;font-size:12px;color:#1e293b}',
+            '.ex-wrap *{box-sizing:border-box}',
+            '.ex-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:7px}',
+            '.ex-title{font-size:13px;font-weight:900;margin:0}.ex-sub{font-size:10.5px;font-weight:700;color:#64748b;margin:1px 0 0}',
+            '.ex-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}',
+            '.ex-card{border:1px solid #e2e8f0;background:#fff;border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:4px}',
+            '.ex-card.ex-added{border-color:#6ee7b7;background:rgba(236,253,245,.7)}',
+            '.ex-meta{display:flex;align-items:center;justify-content:space-between;gap:6px}',
+            '.ex-badge{font-size:9px;font-weight:900;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid}',
+            '.ex-easy{background:#d1fae5;color:#047857;border-color:#a7f3d0}.ex-med{background:#fef3c7;color:#b45309;border-color:#fde68a}.ex-adv{background:#ffe4e6;color:#be123c;border-color:#fecdd3}',
+            '.ex-dose{font-size:10.5px;font-weight:900;color:#4f46e5;text-align:right}',
+            '.ex-name{font-size:13px;font-weight:900;line-height:1.3;margin:0}',
+            '.ex-why{font-size:11px;font-weight:800;color:#047857;margin:0}',
+            '.ex-steps{font-size:11px;color:#475569;line-height:1.45;white-space:pre-line;margin:0}',
+            '.ex-add{margin-top:auto;width:100%;padding:6px;border:none;border-radius:9px;background:#f59e0b;color:#fff;font-size:11px;font-weight:900;text-transform:uppercase;cursor:pointer}',
+            '.ex-add.ex-on{background:#059669}.ex-assigned{display:block;text-align:center;margin-top:auto;width:100%;padding:6px;border-radius:9px;background:#059669;color:#fff;font-size:11px;font-weight:900;text-transform:uppercase}',
+            '.ex-btn{padding:6px 12px;border:none;border-radius:9px;background:#059669;color:#fff;font-size:10.5px;font-weight:900;text-transform:uppercase;cursor:pointer}',
+            '.ex-btn-ghost{background:#fff;color:#4338ca;border:1.5px solid #a5b4fc}',
+            '.ex-more{width:100%;margin-top:8px;padding:7px;border-radius:10px;border:1.5px solid #a5b4fc;background:#fff;color:#4338ca;font-size:11px;font-weight:900;text-transform:uppercase;cursor:pointer}',
+            '.ex-note{padding:7px 10px;border-radius:10px;font-size:11px;font-weight:800;margin-bottom:7px}',
+            '.ex-safety{background:#fff1f2;border:1px solid #fecdd3;color:#881337}',
+            '.ex-caution{background:#fffbeb;border:1px solid #fde68a;color:#78350f}',
+            '.ex-placeholder{font-size:11px;font-weight:700;color:#94a3b8;padding:6px 2px;margin:0}',
+            'body.dark-mode .ex-wrap,.dark .ex-wrap{background:rgba(15,23,42,.7);border-color:#92400e;color:#e2e8f0}',
+            'body.dark-mode .ex-card,.dark .ex-card{background:#0f172a;border-color:#334155}',
+            'body.dark-mode .ex-steps,.dark .ex-steps{color:#cbd5e1}',
+            'body.dark-mode .ex-btn-ghost,.dark .ex-btn-ghost,body.dark-mode .ex-more,.dark .ex-more{background:#0f172a}',
+            '@media(max-width:1024px){.ex-grid{grid-template-columns:1fr 1fr}}',
+            '@media(max-width:640px){.ex-grid{grid-template-columns:1fr}}'
+        ].join('');
+        (document.head || document.documentElement).appendChild(st);
+    }
+    injectExCss();
+
     function escapeHtml(str) {
         if (!str) return '';
         return String(str)
@@ -1903,6 +1909,23 @@
             }
         };
 
+
+        // Hinglish search: ghutna/kamar/gardan/kandha -> English region words
+        if (typeof window.searchEnrollHepExercises === 'function' && !window.searchEnrollHepExercises._hinglishWrapped) {
+            const origSearch = window.searchEnrollHepExercises;
+            window.searchEnrollHepExercises = function (q) { return origSearch(translateHinglish(q)); };
+            window.searchEnrollHepExercises._hinglishWrapped = true;
+        }
+        if (typeof window.onExLibSearch === 'function' && !window.onExLibSearch._hinglishWrapped) {
+            const origLibSearch = window.onExLibSearch;
+            window.onExLibSearch = function (q) { return origLibSearch(translateHinglish(q)); };
+            window.onExLibSearch._hinglishWrapped = true;
+        }
+        ['enroll-hep-search','ex-lib-search-input'].forEach(function (id) {
+            const el = document.getElementById(id);
+            if (el) el.placeholder = 'Search exercises (for example knee, back, neck, shoulder)...';
+        });
+
         // Initial render for current enrollment input if any
         if (diagInput && diagInput.value) {
             renderEnrollHepSuggestions(diagInput.value);
@@ -1958,10 +1981,10 @@
                 : 'border-slate-100 bg-white shadow-sm hover:shadow-md hover:border-indigo-200';
 
             return `
-                <div class="glass-card p-5 rounded-3xl border ${cardBorderClass} flex flex-col justify-between transition-all group">
+                <div class="glass-card p-3 rounded-2xl border ${cardBorderClass} flex flex-col justify-between transition-all group">
                     <div class="space-y-3">
                         <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <span class="text-[8px] font-black uppercase px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 truncate max-w-[170px]">
+                            <span class="text-[8px] font-black uppercase px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 truncate" style="max-width:170px">
                                 ✨ Suggested: ${escapeHtml(ex.category)}
                             </span>
                             <span class="text-[8px] font-bold uppercase px-2 py-0.5 rounded-md bg-amber-50 text-amber-700">
@@ -1979,7 +2002,7 @@
                         </div>
 
                         ${ex.steps ? `
-                        <div class="p-3 bg-slate-50/80 rounded-2xl border border-slate-100/80 text-[11px] text-slate-600 leading-relaxed font-medium whitespace-pre-line max-h-36 overflow-y-auto custom-scroll">
+                        <div class="p-2 bg-slate-50/80 rounded-xl border border-slate-100/80 text-[10.5px] text-slate-600 leading-relaxed font-medium whitespace-pre-line max-h-24 overflow-y-auto custom-scroll">
                             ${escapeHtml(ex.steps)}
                         </div>` : ''}
                     </div>
@@ -2012,6 +2035,17 @@
     window.ClinicalExerciseRecommender = {
         protocols: CLINICAL_PROTOCOLS,
         getSuggestedExercises: getSuggestedExercisesForDiagnosis,
+        getAllSuggestedExercises: getAllSuggestedExercises,
+        searchExercises: searchExercises,
+        translateHinglish: translateHinglish,
+        safetyNoteFor: safetyNoteFor,
+        getPositiveTestCautions: getPositiveTestCautions,
+        familyForDiagnosis: familyForDiagnosis,
+        simplePlans: SIMPLE_PLANS,
+        familyToPlan: FAMILY_TO_PLAN,
+        toggleEnrollExpanded: toggleEnrollExpanded,
+        toggleTabExpanded: toggleTabExpanded,
+        toggleModalExpanded: toggleModalExpanded,
         resolveLibraryExercise: resolveLibraryExercise,
         renderEnrollHepSuggestions: renderEnrollHepSuggestions,
         setEnrollPage: setEnrollPage,
