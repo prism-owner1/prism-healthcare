@@ -98,7 +98,7 @@
       '.ca-remove{padding:4px 9px;border-radius:8px;border:none;background:#fff1f2;color:#e11d48;font-size:9.5px;font-weight:900;text-transform:uppercase;cursor:pointer}',
       '.ca-placeholder{font-size:11px;font-weight:700;color:#94a3b8;padding:6px 2px;margin:0}',
       '.ca-card{padding:10px 12px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px}',
-      '.ca-modal-wrap{position:fixed;inset:0;background:rgba(2,6,23,.6);z-index:280;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:14px}',
+      '.ca-modal-wrap{position:fixed;inset:0;background:rgba(2,6,23,.6);z-index:10050;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:14px}',
       '.ca-modal-wrap.hidden{display:none}',
       '.ca-modal{background:#fff;border-radius:20px;padding:16px 18px;max-width:760px;width:100%;margin:auto;box-shadow:0 20px 50px rgba(0,0,0,.25)}',
       '.ca-modal-scroll{max-height:64vh;overflow-y:auto;padding-right:4px}',
@@ -1782,7 +1782,16 @@
       '<button type="button" id="reassess-cancel" class="ca-btn" style="flex:1;padding:8px">Cancel</button>' +
       '<button type="button" id="reassess-save" class="ca-btn" style="flex:2;padding:8px;background:#4f46e5;color:#fff;border-color:#4f46e5">Save Assessment</button></div></div>';
     document.body.appendChild(modal);
-    function close() { modal.classList.add('hidden'); }
+    function close() {
+      modal.classList.add('hidden');
+      /* UIFIX14: restore scroll lock taken on open, unless another
+         top-layer modal (duplicate-session confirm) is still open.
+         Log Session drawer itself does not lock body scroll. */
+      var dup = document.getElementById('duplicate-session-modal');
+      if (!(dup && !dup.classList.contains('hidden'))) {
+        document.body.style.overflow = modal.dataset.prevBodyOverflow || '';
+      }
+    }
     modal.querySelector('#reassess-close').addEventListener('click', close);
     modal.querySelector('#reassess-cancel').addEventListener('click', close);
     modal.querySelector('#reassess-picker').addEventListener('change', function (e) {
@@ -1828,6 +1837,14 @@
     modal.querySelector('#reassess-patient-label').innerText = (p.name || patientName) + ' · ' + (p.id || '') + (p.diag ? ' · ' + p.diag : '');
     modal.querySelector('#reassess-picker').innerHTML = familyOptions(reassessState.family);
     renderReassessForm();
+    /* UIFIX14: layer above the mobile Log Session drawer (z 9999).
+       Move to <body> so no transformed ancestor can trap it, and lock
+       body scroll while open; close() restores the previous value. */
+    if (modal.parentElement !== document.body) document.body.appendChild(modal);
+    if (modal.classList.contains('hidden')) {
+      modal.dataset.prevBodyOverflow = document.body.style.overflow || '';
+      document.body.style.overflow = 'hidden';
+    }
     modal.classList.remove('hidden');
   }
 

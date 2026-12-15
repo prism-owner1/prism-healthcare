@@ -29,10 +29,10 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="qrcode.js?v=UIFIX13-20261215"></script>
-    <script src="exercises.js?v=UIFIX13-20261215"></script>
-    <script src="diagnosis.js?v=UIFIX13-20261215"></script>
-    <script src="exercise-recommender.js?v=UIFIX13-20261215"></script>
+    <script src="qrcode.js?v=UIFIX14-20261215"></script>
+    <script src="exercises.js?v=UIFIX14-20261215"></script>
+    <script src="diagnosis.js?v=UIFIX14-20261215"></script>
+    <script src="exercise-recommender.js?v=UIFIX14-20261215"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
@@ -2778,6 +2778,32 @@ html.dark .instruction-modal-footer {
         #reg-exp-save-btn { min-height: 44px; }
         /* Same missing-arbitrary-z trap in ai-patient-assistant.js */
         #prism-doctor-modal { z-index: 10002 !important; }
+
+        /* UIFIX14: ADD ROM / Re-assessment popup must open IN FRONT of the
+           Log Session form. On mobile/tablet (<1024px) that form is a
+           bottom-sheet drawer at z-index 9999 with backdrop 9990, while the
+           assessment modal was z-index 280, so it opened behind the
+           calendar and could not be filled without closing Log Session.
+           Explicit rules here (survive stale assessment.js CSS) + JS moves
+           the modal to <body> and locks scroll on open. Duplicate-session
+           confirm can also trigger from the drawer on save, same trap. */
+        #reassessment-modal {
+            position: fixed !important;
+            inset: 0 !important;
+            z-index: 10050 !important;
+            align-items: flex-start;
+            justify-content: center;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+        #reassessment-modal:not(.hidden) { display: flex !important; }
+        #reassessment-modal .ca-modal {
+            max-height: calc(100dvh - 2rem);
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+        #duplicate-session-modal { z-index: 10060 !important; }
+        #toast-container { z-index: 10100 !important; }
 </style>
     <link rel="stylesheet" href="tailwind.css">
     <style id="modern-ui-system">
@@ -4320,7 +4346,7 @@ html.dark .instruction-modal-footer {
             .lock-auth-pane { padding: 1.7rem 1.35rem 1.35rem !important; }
         }
     </style>
-    <script src="app-toast-keeper.js?v=UIFIX13-20261215"></script>
+    <script src="app-toast-keeper.js?v=UIFIX14-20261215"></script>
 <style id="dashboard-only-style">
 /* ===== Dashboard only (demo screenshot layout), scoped to #tab-overview ===== */
 #tab-overview{
@@ -9804,7 +9830,7 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
         </div>
     </div>
 
-    <script src="app-main.js?v=UIFIX13-20261215"></script>
+    <script src="app-main.js?v=UIFIX14-20261215"></script>
 <div id="today-patient-modal" class="today-patient-modal" role="dialog" aria-modal="true" aria-labelledby="today-patient-title" aria-hidden="true">
   <div class="today-patient-card">
     <div class="today-patient-head">
@@ -9873,9 +9899,9 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
     <div id="dash-period-body"></div>
   </div>
 </div>
-<script id="dashboard-only-script" src="dashboard.js?v=UIFIX13-20261215"></script>
+<script id="dashboard-only-script" src="dashboard.js?v=UIFIX14-20261215"></script>
 
-<script id="nav-final-script" src="nav-final.js?v=UIFIX13-20261215"></script>
+<script id="nav-final-script" src="nav-final.js?v=UIFIX14-20261215"></script>
 
 <style id="nav-final2-style">
 /* ===== NavFinal2: logo, settings gear/panel, mobile search sheet ===== */
@@ -9931,16 +9957,16 @@ body.dark-mode .nav-final2-search-head b{color:#e8eef7}
 @media print{#nav-final2-settings-panel,#nav-final2-search-overlay{display:none!important}}
 </style>
 
-<script id="nav-final2-script" src="nav-final2.js?v=UIFIX13-20261215"></script>
+<script id="nav-final2-script" src="nav-final2.js?v=UIFIX14-20261215"></script>
 
 <style id="nav-final3-style">
 /* ===== NavFinal3: Settings inside Administrator profile menu ===== */
 #nav-final3-settings-item .nav-final-menu-ico svg{width:19px;height:19px}
 @media print{#nav-final3-settings-item{display:none!important}}
 </style>
-<script id="nav-final3-script" src="nav-final3.js?v=UIFIX13-20261215"></script>
+<script id="nav-final3-script" src="nav-final3.js?v=UIFIX14-20261215"></script>
 
-<script id="nav-final4-script" src="nav-final4.js?v=UIFIX13-20261215"></script>
+<script id="nav-final4-script" src="nav-final4.js?v=UIFIX14-20261215"></script>
 
 <style id="nav-final5-style">
 /* ===== NavFinal5: text-only menus, popup sections ===== */
@@ -9968,7 +9994,7 @@ body.dark-mode #mobile-more-sheet .more-sheet-item>div:first-child>div:first-chi
 body.dark-mode .dash-period-row.subtotal span{color:#e8eef7}
 @media print{#nav-final5-style{display:none!important}}
 </style>
-<script id="nav-final5-script" src="nav-final5.js?v=UIFIX13-20261215"></script>
+<script id="nav-final5-script" src="nav-final5.js?v=UIFIX14-20261215"></script>
 
 <style id="nav-final6-style">
 /* ===== NavFinal6: collection popup scrolls inside, header stays ===== */
@@ -10100,7 +10126,7 @@ body.dark-mode #mobile-more-sheet .more-sheet-item{
   align-items:center;justify-content:center;flex:none;background:#e0e7ff;color:#4f46e5}
 @media print{#nav-final7-style{display:none!important}}
 </style>
-<script id="nav-final7-script" src="nav-final7.js?v=UIFIX13-20261215"></script>
+<script id="nav-final7-script" src="nav-final7.js?v=UIFIX14-20261215"></script>
 
 <style id="nav-final7-mobile-old-style">
 /* ===== NavFinal7-MobileOld: previous mobile navigation design =====
@@ -10267,7 +10293,7 @@ body.dark-mode #tab-enroll #enroll-image-wrap{border-color:#4c1d95!important}
 }
 @media print{#enroll-final-style{display:none!important}}
 </style>
-<script id="enroll-final-script" src="enroll-final.js?v=UIFIX13-20261215"></script>
+<script id="enroll-final-script" src="enroll-final.js?v=UIFIX14-20261215"></script>
 <!-- ENROLLFINAL3: icon-overlap fix + smaller body chart + L/R markers (fields/handlers/body image preserved) -->
 <style id="enroll-final3-style">
 /* Root cause: EnrollFinal layer set input padding 11px 13px !important, overriding
@@ -10319,7 +10345,7 @@ body.dark-mode #enroll-findings-list .efc-remove{background:#4c0519;border-color
 @media(max-width:760px){.ef3-lr{min-width:20px;height:20px;font-size:11px;padding:0 4px;border-width:1.5px}.ef3-lr-side{font-size:8px;height:18px}}
 @media print{#enroll-final3-style{display:none!important}}
 </style>
-<script id="enroll-final3-script" src="enroll-final3.js?v=UIFIX13-20261215"></script>
+<script id="enroll-final3-script" src="enroll-final3.js?v=UIFIX14-20261215"></script>
 
 <!-- ENROLLFINAL4: body-chart finding popup viewport-fit (popup moved to body level, compact, internal scroll only on small screens; chart/L-R/Anatomy.png/handlers unchanged) -->
 <style id="enroll-final4-style">
@@ -10392,7 +10418,7 @@ html.ef4-popup-open,body.ef4-popup-open{overflow:hidden!important}
 }
 @media print{#enroll-final4-style{display:none!important}}
 </style>
-<script id="enroll-final4-script" src="enroll-final4.js?v=UIFIX13-20261215"></script>
+<script id="enroll-final4-script" src="enroll-final4.js?v=UIFIX14-20261215"></script>
 <style id="log-session-polish-20261212">
 /* LOG SESSION POLISH ONLY (2026-12-12): colour, shadow, border-colour and
    focus-ring polish scoped to #tab-log-session. No width, height, padding,
@@ -10617,7 +10643,7 @@ body.dark-mode .nav-final-profile-role{color:#2dd4bf!important}
 @media(max-width:1180px){.nav-final-profile-name,.nav-final-profile-role{display:none!important}}
 div:has(>#settings-user-initial){background:linear-gradient(135deg,#f59e0b,#ec4899)!important;border-radius:50%!important;width:42px!important;height:42px!important;font-size:14px!important;box-shadow:0 6px 16px -6px rgba(236,72,153,.55)}
 </style>
-<script id="profile-fix-script" src="profile-fix.js?v=UIFIX13-20261215"></script>
+<script id="profile-fix-script" src="profile-fix.js?v=UIFIX14-20261215"></script>
 <!-- FINANCE INSIGHTS 2026-12-12: appended layer, existing Finance untouched -->
 <style id="fin-insights-style">
 #fin-insights{font-family:inherit}
@@ -10685,7 +10711,7 @@ html.dark .fi-balance-foot b,body.dark-mode .fi-balance-foot b{color:#f8fafc}
 @media(max-width:900px){#fin-insights .fi-grid{grid-template-columns:repeat(2,1fr)}#fin-insights .fi-grid3{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){#fin-insights .fi-grid,#fin-insights .fi-grid3,#fin-insights .fi-grid2{grid-template-columns:1fr}#fin-insights .fi-val{font-size:19px}}
 </style>
-<script id="fin-insights-script" src="finance-insights.js?v=UIFIX13-20261215"></script>
+<script id="fin-insights-script" src="finance-insights.js?v=UIFIX14-20261215"></script>
 <style id="login-redesign-20261213-style">
 /* Formal clinic login redesign — visual layer only.
    Login IDs, handlers, credential/PIN/biometric logic unchanged. */
@@ -10814,7 +10840,7 @@ html.dark #lock-screen .lock-switch-link,body.dark-mode #lock-screen .lock-switc
 }
 @media print{#lock-screen::before,#lock-screen::after{display:none!important}}
 </style>
-<script id="clinical-id-fetch-guard" src="clinical-id-fetch-guard.js?v=UIFIX13-20261215"></script>
+<script id="clinical-id-fetch-guard" src="clinical-id-fetch-guard.js?v=UIFIX14-20261215"></script>
 
 <!-- INQUIRY DESKTOP REDESIGN / MOBILE COLOUR ONLY -->
 <style id="iq-final-style">
@@ -10898,7 +10924,7 @@ html.dark #lock-screen .lock-switch-link,body.dark-mode #lock-screen .lock-switc
   html.dark #tab-inquiry .iq-col-1{background:#172554} html.dark #tab-inquiry .iq-col-2{background:#2e1065}
 }
 </style>
-<script id="iq-final-script" src="inquiry-final.js?v=UIFIX13-20261215"></script>
+<script id="iq-final-script" src="inquiry-final.js?v=UIFIX14-20261215"></script>
 <style id="iq-final3-compact-style">
 /* Desktop inquiry registry rows: original pre-redesign row size (~64px measured), new design/colours/labels. Mobile unchanged. */
 @media (min-width:1024px){
@@ -10928,18 +10954,18 @@ html.dark #lock-screen .lock-switch-link,body.dark-mode #lock-screen .lock-switc
   }
 }
 </style>
-<script id="clinical-id-instant-branch-cache" src="clinical-id-instant-cache.js?v=UIFIX13-20261215"></script>
+<script id="clinical-id-instant-branch-cache" src="clinical-id-instant-cache.js?v=UIFIX14-20261215"></script>
 <style id="finance-filter-20261213-style">
 #fin-summary-cards,#fin-expenditure-card,#fin-commission-card,#fin-daily-commission-card,#fin-insights{scroll-margin-top:96px}
 .fin-filter-highlight{outline:3px solid rgba(99,102,241,.55)!important;outline-offset:3px;transition:outline-color .3s}
 </style>
-<script id="finance-filter-20261213" src="finance-filter.js?v=UIFIX13-20261215"></script>
-<script src="assessment.js?v=UIFIX13-20261215" onerror="console.warn('assessment.js missing - upload it in the same folder as the HTML')"></script>
-<script src="treatment.js?v=UIFIX13-20261215" onerror="console.warn('treatment.js missing - upload it in the same folder as the HTML')"></script>
-<script src="emr-files-check.js?v=UIFIX13-20261215"></script>
+<script id="finance-filter-20261213" src="finance-filter.js?v=UIFIX14-20261215"></script>
+<script src="assessment.js?v=UIFIX14-20261215" onerror="console.warn('assessment.js missing - upload it in the same folder as the HTML')"></script>
+<script src="treatment.js?v=UIFIX14-20261215" onerror="console.warn('treatment.js missing - upload it in the same folder as the HTML')"></script>
+<script src="emr-files-check.js?v=UIFIX14-20261215"></script>
 
 <!-- ═══ WAMERGE-20261214: Meta WhatsApp Cloud API (API-first, wa.me fallback), ported from WHATSAPPAPI-20261213 into the Clinical Assessment EMR frontend ═══ -->
-<script src="whatsapp-messages.js?v=UIFIX13-20261215"></script>
+<script src="whatsapp-messages.js?v=UIFIX14-20261215"></script>
 
 </body>
 </html>
