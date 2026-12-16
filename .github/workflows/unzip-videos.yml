@@ -1,0 +1,29 @@
+name: Unzip Videos
+on:
+  push:
+    paths:
+      - 'videos-part1.zip'
+      - 'videos-part2.zip'
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract video zips
+        run: |
+          for z in videos-part1.zip videos-part2.zip; do
+            if [ -f "$z" ]; then
+              unzip -o "$z"
+              rm "$z"
+            fi
+          done
+      - name: Commit videos folder
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add videos
+          git add -u
+          git commit -m "Add exercise videos" || echo "Nothing to commit"
+          git push
