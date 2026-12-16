@@ -1179,6 +1179,8 @@
             firstVisitDate: firstVisitDate,
             latestVisitDate: latestVisitDate,
             caseStatus: caseStatus,
+            balanceCaseStatus: balance ? String(balance.caseStatus || balance.status || '') : '',
+            balanceClosed: balance ? balance.closed : undefined,
             sessionRate: sessionRate,
             remainingSessions: remainingSessions || "Regular",
             walletBalance: walletBalance || "₹0",
@@ -1200,10 +1202,1510 @@
         return hinglishPattern.test(query);
     }
 
+
+    // UIFIX27: simple condition details for the patient's own diagnosis.
+    // Knowledge only — UI and behaviour unchanged.
+    const CLINIC_CONTACT = {
+        phoneDisplay: "+91 97080 59081",
+        call: "tel:+919708059081",
+        whatsapp: "https://wa.me/919708059081",
+        website: "https://prismhealthcare.in",
+        review: "https://g.page/r/CbjaRxUysOqhEBM/review"
+    };
+    function contactActions(isHi) {
+        return [
+            { label: isHi ? "📞 क्लिनिक को कॉल करें" : "📞 Call Clinic", href: CLINIC_CONTACT.call },
+            { label: isHi ? "💬 व्हाट्सएप करें" : "💬 WhatsApp Clinic", href: CLINIC_CONTACT.whatsapp }
+        ];
+    }
+
+    /* UIFIX34: AI tells ONLY prescribed exercises. Condition info and
+       precautions remain allowed; generic exercise lists are stripped. */
+    function prismStripExerciseSections(text) {
+        let out = String(text || '');
+        out = out.replace(/\*\*(Key Safe Exercises|Safe Exercises|Recommended Exercises|Clinical Exercises|सुरक्षित व्यायाम|अनुशंसित व्यायाम):?\*\*[\s\S]*?(?=\n\n\*\*(Doctor Advice|डॉक्टर सलाह|Clinical|सावधानी)|$)/g, '');
+        out = out.replace(/\n{3,}/g, '\n\n').trim();
+        return out;
+    }
+    function prismPrescribedNames(ctx) {
+        try { return smartExerciseRows(ctx).map(r => r.name).filter(Boolean); } catch (e) { return []; }
+    }
+    function prismNonPrescribedExerciseAsk(query, ctx) {
+        // Detect (never explain) a named library exercise that is not prescribed.
+        try {
+            const lib = (typeof EXERCISE_LIBRARY !== 'undefined') ? EXERCISE_LIBRARY : null;
+            if (!lib) return null;
+            const words = String(query || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(w => w.length > 2);
+            if (!words.length) return null;
+            const prescribed = prismPrescribedNames(ctx).map(n => n.toLowerCase());
+            let best = null, bestScore = 0;
+            for (const cat of Object.values(lib)) for (const subs of Object.values(cat)) for (const e of subs) {
+                const name = String(e.name || '');
+                if (prescribed.some(pn => pn === name.toLowerCase())) continue;
+                const nw = name.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(w => w.length > 2);
+                let score = 0; nw.forEach(w => { if (words.includes(w)) score += 2; });
+                if (score >= 4 && score > bestScore) { bestScore = score; best = name; }
+            }
+            return best;
+        } catch (e) { return null; }
+    }
+    function prismPrescribedOnlyAnswer(query, ctx, isHi) {
+        if (!ctx || !ctx.isLoggedIn) return null;
+        if (prismIsRedFlagQuery(query)) return null;
+        const q = String(query || '');
+        const t = ' ' + q.toLowerCase() + ' ';
+        const names = prismPrescribedNames(ctx);
+        const L = (en, hi) => isHi ? hi : en;
+        const listText = names.length
+            ? L(`\n\n**Your prescribed exercises (${names.length}):**\n` + names.map((n, i) => `${i + 1}. ${n}`).join('\n'),
+                `\n\n**आपके निर्धारित व्यायाम (${names.length}):**\n` + names.map((n, i) => `${i + 1}. ${n}`).join('\n'))
+            : L('\n\n**No exercises are prescribed for you yet.** Please contact the clinic so your physiotherapist can prescribe your home exercise plan.',
+                '\n\n**अभी आपके लिए कोई व्यायाम निर्धारित नहीं है।** कृपया क्लिनिक से संपर्क करें ताकि आपके फिजियोथेरेपिस्ट आपका घरेलू व्यायाम कार्यक्रम निर्धारित कर सकें।');
+        const contact = L('\n\n**Clinic Contact:** +91 97080 59081 (call / WhatsApp).',
+                          '\n\n**क्लिनिक संपर्क:** +91 97080 59081 (कॉल / व्हाट्सएप)।');
+        const actions = [
+            { label: L('🏋️ My Prescribed Exercises', '🏋️ मेरे निर्धारित व्यायाम'), onclick: "PrismAI.ask('Explain my prescribed exercises')" },
+            { label: L('📞 Contact Clinic', '📞 क्लिनिक संपर्क'), href: 'tel:+919708059081' },
+            { label: L('💬 WhatsApp Clinic', '💬 व्हाट्सएप क्लिनिक'), href: 'https://wa.me/919708059081' }
+        ];
+        const wantsNew = /(aur exercise|new exercise|nayi exercise|naya exercise|extra exercise|add.*exercise|exercise add|suggest.*exercise|exercise suggest|recommend.*exercise|exercise recommend|koi exercise batao|exercise batao|kaunsi exercise karu|konsi exercise karu|which exercise should i do|what exercise should i do|exercise for my|exercises for my|exercise for (knee|back|shoulder|neck|hip|ankle|elbow|wrist)|और व्यायाम|नया व्यायाम|व्यायाम बताओ|कौन सा व्यायाम करूँ|कौनसा व्यायाम)/i.test(q);
+        if (wantsNew) {
+            return { title: L('🏋️ Only Your Prescribed Exercises', '🏋️ केवल आपके निर्धारित व्यायाम'),
+                text: L('I can only guide you on the exercises prescribed for you by your physiotherapist. Please do only your prescribed exercises, and ask the clinic before adding any new exercise — a wrong exercise can increase pain or delay recovery.',
+                        'मैं केवल उन्हीं व्यायामों के बारे में मार्गदर्शन दे सकता हूँ जो आपके फिजियोथेरेपिस्ट ने आपके लिए निर्धारित किए हैं। कृपया केवल अपने निर्धारित व्यायाम करें, और कोई नया व्यायाम जोड़ने से पहले क्लिनिक से पूछें — गलत व्यायाम दर्द बढ़ा सकता है या रिकवरी धीमी कर सकता है।')
+                    + listText + contact,
+                actions };
+        }
+        const named = prismNonPrescribedExerciseAsk(q, ctx);
+        const exerciseIntent = /(exercise|kaise|how|karu|kare|steps|video|batao|explain|व्यायाम|कैसे)/i.test(q) || q.trim().split(/\s+/).length <= 5;
+        if (named && exerciseIntent) {
+            return { title: L('🏋️ Not in Your Prescribed Plan', '🏋️ आपके निर्धारित कार्यक्रम में नहीं है'),
+                text: L(`**${named}** is not in your prescribed exercise plan, so please do not start it on your own. Do only your prescribed exercises. If you feel a new exercise should be added, please ask the clinic at your next session or on WhatsApp — your physiotherapist will decide after checking your progress.`,
+                        `**${named}** आपके निर्धारित व्यायाम कार्यक्रम में नहीं है, इसलिए कृपया इसे अपने आप शुरू न करें। केवल अपने निर्धारित व्यायाम करें। यदि आपको लगता है कि नया व्यायाम जुड़ना चाहिए, तो अगले सेशन में या व्हाट्सएप पर क्लिनिक से पूछें — आपकी प्रगति जांचकर आपके फिजियोथेरेपिस्ट निर्णय लेंगे।`)
+                    + listText + contact,
+                actions };
+        }
+        const asksList = /(my exercises|prescribed exercises|explain my.*exercise|meri exercise|mere exercise|mera exercise|exercise list|exercise batao|व्यायाम सूची|मेरे व्यायाम)/i.test(q);
+        if (asksList && !names.length) {
+            return { title: L('🏋️ No Exercises Prescribed Yet', '🏋️ अभी कोई व्यायाम निर्धारित नहीं है'),
+                text: L('No home exercises are prescribed for you yet. Please contact the clinic so your physiotherapist can prescribe your exercise plan after checking you.',
+                        'अभी आपके लिए कोई घरेलू व्यायाम निर्धारित नहीं है। कृपया क्लिनिक से संपर्क करें ताकि आपकी जांच के बाद आपके फिजियोथेरेपिस्ट आपका व्यायाम कार्यक्रम निर्धारित कर सकें।')
+                    + contact,
+                actions };
+        }
+        return null;
+    }
+    function simpleConditionAnswer(kind, ctx, isHi) {
+        const diag = (ctx && ctx.diagnosis) ? String(ctx.diagnosis) : "";
+        const cond = CLINICAL_KB.conditions.find(c => diag && c.match.test(diag)) || null;
+        const condTitle = cond ? (isHi ? cond.titleHi : cond.title) : diag;
+        const contactLine = isHi
+            ? `\n\n**क्लिनिक संपर्क:** Prism Physiotherapy — **${CLINIC_CONTACT.phoneDisplay}** (कॉल / व्हाट्सएप)। अपनी स्थिति के बारे में व्यक्तिगत सलाह के लिए क्लिनिक से संपर्क करें।`
+            : `\n\n**Clinic Contact:** Prism Physiotherapy — **${CLINIC_CONTACT.phoneDisplay}** (call / WhatsApp). For personal advice about your condition, please contact the clinic.`;
+        if (kind === 'contact') {
+            return {
+                title: isHi ? "📞 क्लिनिक संपर्क" : "📞 Clinic Contact",
+                text: isHi
+                    ? `**Prism Physiotherapy**\n• **फोन / व्हाट्सएप:** ${CLINIC_CONTACT.phoneDisplay}\n• **वेबसाइट:** prismhealthcare.in\n• अपॉइंटमेंट, व्यायाम या दर्द से जुड़े किसी भी प्रश्न के लिए कॉल या व्हाट्सएप करें।\n• यदि अनुभव अच्छा रहा हो, तो Google पर समीक्षा भी दे सकते हैं: ${CLINIC_CONTACT.review}`
+                    : `**Prism Physiotherapy**\n• **Phone / WhatsApp:** ${CLINIC_CONTACT.phoneDisplay}\n• **Website:** prismhealthcare.in\n• Call or WhatsApp us for appointments, exercise doubts, or any pain-related question.\n• If your experience was good, you may also review us on Google: ${CLINIC_CONTACT.review}`,
+                actions: contactActions(isHi)
+            };
+        }
+        if (!cond) {
+            const _grp = (typeof conditionGroupOf === 'function') ? conditionGroupOf(diag) : null;
+            if (_grp) {
+                const gtext = {
+                    about: isHi ? `आपकी दर्ज स्थिति **${diag}** है। ${_grp.hi}\n\n**फिजियोथेरेपी कैसे मदद करती है:** दर्द और जकड़न कम करना, गति और ताकत बढ़ाना, रोज़ के काम आसान बनाना।\n\n**सावधानियां:** ${_grp.precHi}\n\n**समय:** ${_grp.recHi} **2 सप्ताह बाद** समीक्षा के लिए आएं।`
+                                : `Your recorded condition is **${diag}**. ${_grp.en}\n\n**How physiotherapy helps:** reduce pain and stiffness, improve movement and strength, and make daily activities easier.\n\n**Precautions:** ${_grp.precEn}\n\n**Recovery:** ${_grp.recEn} Please come for **review after 2 weeks**.`,
+                    why: isHi ? `**${diag}** में फिजियोथेरेपी दर्द कम करने, गति बढ़ाने और मांसपेशियां मजबूत करने में मदद करती है। ${_grp.hi}\n\n**सावधानियां:** ${_grp.precHi}`
+                              : `In **${diag}**, physiotherapy helps reduce pain, improve movement, and strengthen muscles. ${_grp.en}\n\n**Precautions:** ${_grp.precEn}`,
+                    precaution: isHi ? `**${diag} के लिए सावधानियां:** ${_grp.precHi}\n\nदर्द 2/10 से अधिक बढ़े तो व्यायाम रोक दें। **तुरंत संपर्क करें** यदि दर्द तेज़ी से बढ़े, सुन्नता/कमज़ोरी आए, या पेशाब-शौच में समस्या हो। **2 सप्ताह बाद** समीक्षा के लिए आएं।`
+                                     : `**Precautions for ${diag}:** ${_grp.precEn}\n\nStop exercise if pain rises above 2 out of 10. **Contact us immediately** if pain increases sharply, numbness or weakness appears, or there is bladder/bowel problem. Please come for **review after 2 weeks**.`
+                };
+                return { title: isHi ? `ℹ️ ${diag}` : `ℹ️ ${diag}`, text: gtext[kind] + contactLine, actions: contactActions(isHi) };
+            }
+            const generic = {
+                about: isHi
+                    ? `आपकी दर्ज स्थिति **${diag || 'आपकी स्थिति'}** है। फिजियोथेरेपी में दर्द कम करना, जोड़ों की गति बढ़ाना, मांसपेशियां मजबूत करना और रोज़ के काम आसान बनाना मुख्य लक्ष्य होता है। नियमित सत्र और घर पर बताए गए व्यायाम से धीरे-धीरे सुधार होता है।`
+                    : `Your recorded condition is **${diag || 'your condition'}**. In physiotherapy, the main goals are to reduce pain, improve joint movement, strengthen muscles, and make daily activities easier. Regular sessions and your home exercises bring gradual improvement.`,
+                why: isHi
+                    ? `फिजियोथेरेपी **${diag || 'आपकी स्थिति'}** में दर्द और जकड़न कम करने, गति और ताकत बढ़ाने तथा रोज़ के काम बिना दर्द के करने में मदद करती है। यह दवा के बिना, व्यायाम और विशेष तकनीकों से शरीर को ठीक होने में सहारा देती है।`
+                    : `Physiotherapy helps in **${diag || 'your condition'}** by reducing pain and stiffness, improving movement and strength, and helping you do daily work with less pain. It supports healing through exercise and specialised techniques, without depending only on medicines.`,
+                precaution: isHi
+                    ? `**सावधानियां:**\n• केवल बताए गए व्यायाम करें, दर्द 2/10 से अधिक बढ़े तो रुक जाएं।\n• भारी सामान उठाने और अचानक झटके वाले काम से बचें।\n• **तुरंत संपर्क करें** यदि दर्द तेज़ी से बढ़े, सुन्नता/कमज़ोरी आए, या पेशाब-शौच में समस्या हो।\n• **2 सप्ताह बाद** समीक्षा (review) के लिए आएं।`
+                    : `**Precautions:**\n• Do only the exercises prescribed for you. Stop if pain rises above 2 out of 10.\n• Avoid heavy lifting and sudden jerky movements.\n• **Contact us immediately** if pain increases sharply, numbness or weakness appears, or there is any bladder/bowel problem.\n• Please come for **review after 2 weeks**.`
+            };
+            return {
+                title: isHi ? `ℹ️ ${diag || 'आपकी स्थिति'}` : `ℹ️ ${diag || 'Your Condition'}`,
+                text: generic[kind] + contactLine,
+                actions: contactActions(isHi)
+            };
+        }
+        const detail = prismStripExerciseSections(isHi ? cond.hi : cond.en);
+        const intro = {
+            about: isHi
+                ? `आपकी दर्ज स्थिति **${diag}** है। नीचे इसकी सरल जानकारी दी गई है।\n\n`
+                : `Your recorded condition is **${diag}**. Here is simple information about it.\n\n`,
+            why: isHi
+                ? `**${diag}** में फिजियोथेरेपी दर्द कम करने, गति बढ़ाने और मांसपेशियां मजबूत करने में मदद करती है। नीचे आपकी स्थिति से जुड़ी जानकारी है।\n\n`
+                : `In **${diag}**, physiotherapy helps reduce pain, improve movement, and strengthen muscles. Here is information related to your condition.\n\n`,
+            precaution: isHi
+                ? `**${diag}** के लिए सावधानियां नीचे दी गई हैं। दर्द 2/10 से अधिक बढ़े तो व्यायाम रोक दें। **2 सप्ताह बाद** समीक्षा के लिए आएं।\n\n`
+                : `Precautions for **${diag}** are given below. Stop exercise if pain rises above 2 out of 10. Please come for **review after 2 weeks**.\n\n`
+        };
+        return {
+            title: `ℹ️ ${condTitle}`,
+            text: intro[kind] + detail + contactLine,
+            actions: contactActions(isHi)
+        };
+    }
+    function conditionIntentOf(q) {
+        const t = String(q || '').toLowerCase();
+        if (/(book|appointment|contact|phone|whatsapp|call clinic|clinic number|review on google|google review|संपर्क|अपॉइंटमेंट|कॉल करें|फोन नंबर)/.test(t) && !/(exercise|precaution|condition|disease|bimari)/.test(t)) return 'contact';
+        if (/(why physiotherapy|physiotherapy.*(help|benefit|fayda|फायदा)|फिजियोथेरेपी.*(मदद|फायदा|क्यों))/.test(t)) return 'why';
+        if (/(precaution|savdhani|सावधानी|परहेज|when should i contact|kab sampark|कब संपर्क|red flag)/.test(t)) return 'precaution';
+        if (/(about my condition|my condition|my disease|meri bimari|मेरी बीमारी|मेरी स्थिति|condition details|bimari ke bare|बीमारी के बारे|what is my (condition|diagnosis|problem))/.test(t)) return 'about';
+        return null;
+    }
+
+    /* ========================================================================
+     * UIFIX28 SMART LAYER — better understanding, context answers, memory.
+     * UI unchanged. Replies: formal English or Hindi (Devanagari) only.
+     * Hinglish is understood as INPUT only.
+     * ======================================================================== */
+    const prismSmartMemory = { topic: null, exercise: null, lastIntent: null };
+
+    function smartNorm(q) {
+        let t = ' ' + String(q || '').toLowerCase().replace(/[?!.,;:'"()]/g, ' ') + ' ';
+        const syn = [
+            [/\b(dard|dardh|pain|ache|dukhta|dukh raha|takleef)\b/g, ' pain '],
+            [/\b(sujan|soojan|swelling|swollen|phula|phoola)\b/g, ' swelling '],
+            [/\b(akad|akdan|jakdan|stiffness|stiff|jam gaya|jam)\b/g, ' stiffness '],
+            [/\b(kamzori|kamjori|weakness|weak|taakat nahi)\b/g, ' weakness '],
+            [/\b(sunn|sunapan|numbness|numb|jhunjhunahat|tingling|cheenti)\b/g, ' numbness '],
+            [/\b(bukhar|fever|tap)\b/g, ' fever '],
+            [/\b(gir gaya|gir gayi|fall|fell|chot lag|injury ho)\b/g, ' fall injury '],
+            [/\b(sek|sikai|garam|thanda|baraf|barf|ice|heat)\b/g, ' sek '],
+            [/\b(dawai|dawa|medicine|tablet|goli)\b/g, ' medicine '],
+            [/\b(kasrat|vyayam|exercise|exercises|workout)\b/g, ' exercise '],
+            [/\b(kitne session|kitna session|sessions bache|session bache|remaining session)\b/g, ' sessions left '],
+            [/\b(balance|wallet|due|paisa|payment|fees|fee|package|charge)\b/g, ' money '],
+            [/\b(appointment|booking|book|kab aau|kab aaun|visit kab|timing|time kya)\b/g, ' appointment '],
+            [/\b(report|reports|xray|x-ray|mri|scan)\b/g, ' report '],
+            [/\b(aur batao|aur bataiye|more|detail me|vistar se|samjhao)\b/g, ' more '],
+            [/\b(kitne din|kab theek|kab thik|recovery time|theek hone me|thik hone me)\b/g, ' recovery time '],
+            [/\b(badh gaya|badh gayi|zyada ho gaya|increase|increased|worse)\b/g, ' increased '],
+            [/\b(subah|morning)\b/g, ' morning '],
+            [/\b(chest|chhati|saans|breath|breathless)\b/g, ' chest breath ']
+        ];
+        const dev = [[/सुन्नता|झुनझुनाहट/g,' numbness '],[/कमज़ोरी|कमजोरी/g,' weakness '],[/दर्द/g,' pain '],[/सूजन/g,' swelling '],[/जकड़न/g,' stiffness '],[/बुखार/g,' fever '],[/दवा/g,' medicine '],[/व्यायाम/g,' exercise '],[/बढ़ गया|बढ़ गई/g,' increased '],[/सुबह/g,' morning '],[/सीने|सांस/g,' chest breath '],[/सेंक/g,' sek ']];
+        dev.forEach(([r, v]) => { t = t.replace(r, v); });
+        syn.forEach(([r, v]) => { t = t.replace(r, v); });
+        return t.replace(/\s+/g, ' ').trim();
+    }
+
+    function smartActions(isHi, list) {
+        const map = {
+            condition: { label: isHi ? 'ℹ️ मेरी स्थिति' : 'ℹ️ About My Condition', onclick: "PrismAI.ask('About my condition')" },
+            precaution: { label: isHi ? '⚠️ सावधानियां' : '⚠️ Precautions for Me', onclick: "PrismAI.ask('Precautions for me')" },
+            exercises: { label: isHi ? '🏋️ मेरे व्यायाम' : '🏋️ My Exercises', onclick: "PrismAI.ask('Explain my prescribed exercises')" },
+            sessions: { label: isHi ? '📅 सेशन कितने बचे' : '📅 Sessions Left', onclick: "PrismAI.ask('How many sessions are left?')" },
+            contact: { label: isHi ? '📞 क्लिनिक संपर्क' : '📞 Contact Clinic', onclick: "PrismAI.ask('Book / Contact clinic')" },
+            pain: { label: isHi ? '🩺 दर्द बढ़ गया' : '🩺 Pain Increased', onclick: "PrismAI.ask('My pain has increased')" },
+            sek: { label: isHi ? '❄️ गरम या ठंडा सेंक' : '❄️ Ice or Heat', onclick: "PrismAI.ask('When to use ice vs warm water bag?')" }
+        };
+        return list.map(k => map[k]).filter(Boolean).slice(0, 3);
+    }
+
+    function smartExerciseRows(ctx) {
+        return (ctx && ctx.exercises ? ctx.exercises : []).map(ex => {
+            if (Array.isArray(ex)) return { name: String(ex[2] || '').trim(), steps: String(ex[4] || '').trim(), freq: String(ex[6] || '').trim() };
+            return { name: String(ex.name || '').trim(), steps: String(ex.steps || ex.instructions || '').trim(), freq: String(ex.frequency || ex.freq || '').trim() };
+        }).filter(e => e.name);
+    }
+
+    function smartFindExercise(qNorm, ctx) {
+        const rows = smartExerciseRows(ctx);
+        const words = qNorm.split(' ').filter(w => w.length > 2);
+        let best = null, bestScore = 0;
+        rows.forEach(r => {
+            const nameWords = r.name.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(w => w.length > 2);
+            let score = 0;
+            nameWords.forEach(nw => { if (words.includes(nw)) score += 2; else if (words.some(w => nw.startsWith(w) || w.startsWith(nw))) score += 1; });
+            if (score > bestScore) { bestScore = score; best = r; }
+        });
+        if (best && bestScore >= 2) return best;
+        // UIFIX34: prescribed exercises only - no library suggestions.
+        return bestScore >= 2 ? best : null;
+    }
+
+    function smartAnswer(query, ctx, isHi) {
+        const raw = String(query || '');
+        const t = smartNorm(raw);
+        const diag = (ctx && ctx.diagnosis) ? String(ctx.diagnosis) : '';
+        const contactLine = isHi
+            ? `\n\n**क्लिनिक संपर्क:** ${CLINIC_CONTACT.phoneDisplay} (कॉल / व्हाट्सएप)।`
+            : `\n\n**Clinic Contact:** ${CLINIC_CONTACT.phoneDisplay} (call / WhatsApp).`;
+        const done = (intent, title, text, acts) => {
+            prismSmartMemory.lastIntent = intent;
+            return { title, text, actions: smartActions(isHi, acts || ['condition', 'exercises', 'contact']) };
+        };
+
+        // Critical red flags -> existing triage handles (return null)
+        if (/(chest breath|bladder|bowel|peshab|urine|cauda|saddle)/.test(t) && /(pain|breath|ruk|leak|numb|control)/.test(t)) return null;
+
+        // Follow-up: "aur batao / more / kitne din lagega / ye kaise karu"
+        if (/^(more|aur|detail|samjhao)/.test(t) || t === 'more') {
+            if (prismSmartMemory.exercise && prismPrescribedNames(ctx).some(n => n.toLowerCase() === String(prismSmartMemory.exercise.name || '').toLowerCase())) {
+                const e = prismSmartMemory.exercise;
+                return done('exercise', `🏋️ ${e.name}`,
+                    (isHi ? `**${e.name}** धीरे-धीरे और नियंत्रण के साथ करें। दर्द 2/10 से अधिक बढ़े तो रुक जाएं। वीडियो देखने के लिए नीचे **Exercises** टैब में **Watch Video** दबाएं।`
+                          : `Do **${e.name}** slowly and with control. Stop if pain rises above 2 out of 10. To watch the video, open the **Exercises** tab below and tap **Watch Video**.`) + contactLine,
+                    ['exercises', 'precaution', 'contact']);
+            }
+            if (prismSmartMemory.topic === 'condition' || prismSmartMemory.topic === 'precaution') {
+                return simpleConditionAnswer(prismSmartMemory.topic === 'precaution' ? 'why' : 'precaution', ctx, isHi);
+            }
+            return simpleConditionAnswer('about', ctx, isHi);
+        }
+        if (/recovery time/.test(t)) {
+            prismSmartMemory.topic = 'condition';
+            return done('recovery', isHi ? '⏳ ठीक होने में समय' : '⏳ Recovery Time',
+                (isHi ? `**${diag || 'आपकी स्थिति'}** में सुधार धीरे-धीरे होता है। नियमित सत्र और घर पर व्यायाम करने से आमतौर पर कुछ सप्ताहों में दर्द और गति में सुधार दिखता है। हर मरीज़ की गति अलग होती है, इसलिए **2 सप्ताह बाद** समीक्षा में आपकी प्रगति देखकर आगे की योजना बनेगी। यदि दर्द बढ़ता जाए या नई कमज़ोरी/सुन्नता आए तो तुरंत संपर्क करें।`
+                      : `Recovery in **${diag || 'your condition'}** is gradual. With regular sessions and home exercises, pain and movement usually improve over a few weeks. Every patient recovers at a different speed, so at your **review after 2 weeks** we will check your progress and plan the next step. Contact us immediately if pain keeps increasing or new weakness/numbness appears.`) + contactLine,
+                ['precaution', 'exercises', 'contact']);
+        }
+
+        // Symptom guidance
+        if (/fever/.test(t)) return done('symptom', isHi ? '🌡️ बुखार' : '🌡️ Fever',
+            (isHi ? `बुखार हो तो उस दिन व्यायाम और सत्र से आराम करें, पानी पर्याप्त पिएं। बुखार 2 दिन से अधिक रहे, तेज़ हो, या दर्द वाली जगह लाल/गर्म हो तो तुरंत डॉक्टर या क्लिनिक से संपर्क करें। दवा की खुराक के लिए डॉक्टर से ही पूछें।`
+                  : `If you have fever, rest from exercises and sessions that day and drink enough water. If fever lasts more than 2 days, is high, or the painful area is red and hot, contact a doctor or the clinic immediately. Please ask a doctor for medicine dosage.`) + contactLine,
+            ['contact', 'precaution']);
+        if (/fall injury/.test(t)) return done('symptom', isHi ? '⚠️ गिरना / चोट' : '⚠️ Fall / Injury',
+            (isHi ? `गिरने या नई चोट के बाद व्यायाम रोक दें। सूजन हो तो ठंडा सेंक करें और उस हिस्से को आराम दें। तेज़ दर्द, सूजन बढ़ना, हिलाने में असमर्थता या सुन्नता हो तो तुरंत क्लिनिक या अस्पताल जाएं, एक्स-रे की ज़रूरत पड़ सकती है।`
+                  : `Stop exercises after a fall or new injury. If there is swelling, apply a cold pack and rest the part. If there is severe pain, increasing swelling, inability to move, or numbness, visit the clinic or hospital immediately — an X-ray may be needed.`) + contactLine,
+            ['contact', 'sek']);
+        if (/numbness|weakness/.test(t)) return done('symptom', isHi ? '⚠️ सुन्नता / कमज़ोरी' : '⚠️ Numbness / Weakness',
+            (isHi ? `नई सुन्नता, झुनझुनाहट या कमज़ोरी को हल्के में न लें। व्यायाम रोककर क्लिनिक को बताएं। यदि कमज़ोरी बढ़ रही हो, पेशाब-शौच में समस्या हो, या दोनों पैरों में सुन्नता हो तो **तुरंत अस्पताल** जाएं।`
+                  : `Do not ignore new numbness, tingling, or weakness. Stop the exercise and inform the clinic. If weakness is increasing, there is bladder/bowel difficulty, or numbness in both legs, go to **hospital immediately**.`) + contactLine,
+            ['contact', 'precaution']);
+        if (/swelling/.test(t)) return done('symptom', isHi ? '🧊 सूजन' : '🧊 Swelling',
+            (isHi ? `सूजन हो तो उस हिस्से को आराम दें, ऊपर उठाकर रखें और दिन में 2-3 बार 10-15 मिनट ठंडा सेंक करें। मालिश न करें। सूजन तेज़ी से बढ़े, जगह लाल/गर्म हो, या पिंडली में दर्द के साथ सूजन हो तो तुरंत संपर्क करें।`
+                  : `For swelling, rest the part, keep it raised, and apply a cold pack for 10-15 minutes, 2-3 times a day. Do not massage. Contact us immediately if swelling increases fast, the area is red/hot, or there is calf pain with swelling.`) + contactLine,
+            ['sek', 'contact']);
+        if (/pain/.test(t) && /(increased|exercise|morning|stiffness|zyada|bad)/.test(t)) return done('symptom', isHi ? '🩺 दर्द बढ़ गया' : '🩺 Pain Increased',
+            (isHi ? `व्यायाम के बाद हल्का दर्द कुछ घंटों में ठीक हो जाना चाहिए। यदि दर्द **2/10 से अधिक** बढ़ा है या अगले दिन भी बना है, तो अगली बार व्यायाम की मात्रा आधी कर दें और दर्द बढ़ाने वाला व्यायाम रोक दें। ठंडा सेंक मदद कर सकता है। दर्द लगातार बढ़े, रात में नींद खराब करे, या सुन्नता/कमज़ोरी आए तो क्लिनिक से संपर्क करें।`
+                  : `Mild pain after exercise should settle within a few hours. If pain has increased **above 2 out of 10** or stays the next day, halve the exercise amount next time and stop the exercise that increases pain. A cold pack may help. Contact the clinic if pain keeps increasing, disturbs sleep, or numbness/weakness appears.`) + contactLine,
+            ['sek', 'precaution', 'contact']);
+        if (/stiffness/.test(t)) return done('symptom', isHi ? '🦴 जकड़न' : '🦴 Stiffness',
+            (isHi ? `सुबह की जकड़न आमतौर पर हल्की गति से कम होती है। बताए गए व्यायाम धीरे-धीरे करें, ज़बरदस्ती न खींचें। गरम सेंक जकड़न में मदद कर सकता है, लेकिन नई सूजन हो तो ठंडा सेंक करें। जकड़न बढ़ती जाए तो समीक्षा में बताएं।`
+                  : `Morning stiffness usually reduces with gentle movement. Do your prescribed exercises slowly, do not force the stretch. Warm pack can help stiffness, but use cold pack if there is fresh swelling. Tell us at review if stiffness keeps increasing.`) + contactLine,
+            ['sek', 'exercises', 'contact']);
+        if (/medicine/.test(t)) return done('medicine', isHi ? '💊 दवा' : '💊 Medicine',
+            (isHi ? `दवा की खुराक या दवा बदलने की सलाह मैं नहीं दे सकता — इसके लिए अपने डॉक्टर या क्लिनिक से पूछें। फिजियोथेरेपी के साथ दवा केवल डॉक्टर के निर्देश अनुसार ही लें।`
+                  : `I cannot advise medicine dosage or change your medicine — please ask your doctor or the clinic for that. Take medicine only as directed by your doctor, along with physiotherapy.`) + contactLine,
+            ['contact', 'condition']);
+        if (/sek/.test(t)) return null; // existing ice/heat guide handles
+
+        // Sessions / money / appointment / report from real context
+        if (/sessions left/.test(t) || (/session/.test(t) && /(left|remaining|bache|kitne)/.test(t))) {
+            const rem = ctx.remainingSessions, att = ctx.attendedCount || 0, last = ctx.latestVisitDate || '';
+            return done('sessions', isHi ? '📅 आपके सेशन' : '📅 Your Sessions',
+                (isHi ? `आपके **${att} सेशन** हो चुके हैं। **बचे हुए सेशन: ${rem}**।${last ? ` अंतिम सेशन: **${last}**।` : ''} नियमित आते रहें, और **2 सप्ताह बाद** समीक्षा के लिए आएं।`
+                      : `You have completed **${att} sessions**. **Sessions remaining: ${rem}**.${last ? ` Last session: **${last}**.` : ''} Please attend regularly and come for **review after 2 weeks**.`) + contactLine,
+                ['exercises', 'contact']);
+        }
+        if (/money/.test(t)) {
+            const wal = ctx.walletBalance || '₹0', due = ctx.outstandingDue || '₹0', rem = ctx.remainingSessions;
+            return done('money', isHi ? '💳 बैलेंस / पैकेज' : '💳 Balance / Package',
+                (isHi ? `आपका **वॉलेट बैलेंस: ${wal}** है और **बकाया (due): ${due}** है। बचे हुए सेशन: **${rem}**। पूरी जानकारी **Billing** टैब में पासबुक में देखें। भुगतान या पैकेज के प्रश्न के लिए क्लिनिक से संपर्क करें।`
+                      : `Your **wallet balance is ${wal}** and **outstanding due is ${due}**. Sessions remaining: **${rem}**. See full details in the passbook under the **Billing** tab. For payment or package questions, please contact the clinic.`) + contactLine,
+                ['sessions', 'contact']);
+        }
+        if (/appointment/.test(t)) return simpleConditionAnswer('contact', ctx, isHi);
+        if (/report/.test(t)) return done('report', isHi ? '📄 रिपोर्ट' : '📄 Reports',
+            (isHi ? `अपनी रिपोर्ट (एक्स-रे / MRI) क्लिनिक में साथ लाएं या व्हाट्सएप पर भेज दें, डॉक्टर देखकर बताएंगे। रिपोर्ट के आधार पर इलाज में बदलाव समीक्षा में होगा।`
+                  : `Please bring your report (X-ray / MRI) to the clinic or send it on WhatsApp; the doctor will review it. Any treatment change based on the report will be decided at your review.`) + contactLine,
+            ['contact', 'condition']);
+
+        // Exercise-specific help
+        const ex = smartFindExercise(t, ctx);
+        if (ex && /(exercise|kaise|how|karu|kare|steps|video|batao|explain)/.test(t) || (ex && t.split(' ').length <= 5 && ex.name.toLowerCase().split(' ').some(w => w.length > 3 && t.includes(w)))) {
+            prismSmartMemory.exercise = ex; prismSmartMemory.topic = 'exercise';
+            const steps = isHi && ex.steps_hi ? ex.steps_hi : (ex.steps || '');
+            return done('exercise', `🏋️ ${ex.name}`,
+                `**${ex.name}**${ex.freq ? ` — ${ex.freq}` : ''}\n${steps || (isHi ? 'कदम देखने के लिए Exercises टैब खोलें।' : 'Open the Exercises tab to see the steps.')}\n\n` +
+                (isHi ? `वीडियो देखने के लिए नीचे **Exercises** टैब में इस व्यायाम पर **Watch Video** दबाएं। दर्द 2/10 से अधिक बढ़े तो रुक जाएं।`
+                      : `To watch the video, open the **Exercises** tab below and tap **Watch Video** on this exercise. Stop if pain rises above 2 out of 10.`) + contactLine,
+                ['exercises', 'precaution', 'contact']);
+        }
+        if (/exercise/.test(t) && /(kab|kitni|frequency|times a day|din me|daily|roz)/.test(t)) {
+            const rows = smartExerciseRows(ctx);
+            return done('exercise', isHi ? '🏋️ व्यायाम कितनी बार' : '🏋️ Exercise Frequency',
+                (isHi ? `आपके बताए गए व्यायाम **${rows.length}** हैं। हर व्यायाम उतनी ही बार करें जितना उस पर लिखा है, आमतौर पर दिन में 1-2 बार। दर्द 2/10 से अधिक बढ़े तो मात्रा कम कर दें। सूची **Exercises** टैब में देखें।`
+                      : `You have **${rows.length} prescribed exercises**. Do each one as many times as written on it, usually 1-2 times a day. Reduce the amount if pain rises above 2 out of 10. See the list in the **Exercises** tab.`) + contactLine,
+                ['exercises', 'precaution']);
+        }
+        return null;
+    }
+
+
+    /* ========================================================================
+     * UIFIX29 SMART LAYER ROUND 2 — category coverage, progress intelligence,
+     * lifestyle intents, multi-intent, clarification, deeper memory.
+     * UI unchanged. Replies formal English / Hindi (Devanagari) only.
+     * ======================================================================== */
+    const CONDITION_GROUPS = [
+        { match: /(plantar|fasciitis|heel pain|calcaneal|spur|edi|एड़ी)/i, en: "Plantar fasciitis is irritation of the thick band under the foot, causing heel pain, worst with first morning steps.", hi: "प्लांटर फैसिआइटिस में पैर के तलवे की मोटी परत में जलन होती है, जिससे एड़ी में दर्द होता है, सुबह पहले कदम पर सबसे अधिक।", precEn: "Wear soft cushioned footwear, avoid barefoot walking on hard floor, calf stretching daily, ice bottle roll for heel pain.", precHi: "नरम गद्देदार जूते पहनें, कठोर फर्श पर नंगे पैर न चलें, रोज़ पिंडली खिंचाव करें, एड़ी दर्द पर बर्फ की बोतल घुमाएँ।", recEn: "Usually improves over 6-12 weeks with stretching and footwear care.", recHi: "आमतौर पर 6-12 सप्ताह में खिंचाव और जूते की देखभाल से सुधार होता है।" },
+        { match: /(tennis elbow|lateral epicondyl|golfer|medial epicondyl|elbow tendin)/i, en: "Tennis/golfer's elbow is tendon irritation at the elbow from repeated gripping or wrist work, causing pain on lifting and gripping.", hi: "टेनिस/गोल्फर एल्बो में कोहनी की नस (टेंडन) में बार-बार पकड़ने या कलाई के काम से जलन होती है, सामान उठाने और पकड़ने में दर्द होता है।", precEn: "Avoid heavy gripping, twisting and lifting with palm down; use the other hand; wrist stretching and gradual strengthening as prescribed.", precHi: "भारी पकड़, मरोड़ने और हथेली नीचे करके उठाने से बचें; दूसरा हाथ उपयोग करें; कलाई खिंचाव और धीरे-धीरे मजबूती व्यायाम करें।", recEn: "Often needs 6-12 weeks of load management and progressive exercise.", recHi: "अक्सर 6-12 सप्ताह भार प्रबंधन और धीरे-धीरे व्यायाम की ज़रूरत होती है।" },
+        { match: /(acl|anterior cruciate|meniscus|ligament.*knee|knee.*ligament|mcl|lcl|pcl)/i, en: "Knee ligament/meniscus injury makes the knee painful, swollen or unstable, especially on turning, stairs and sports movements.", hi: "घुटने के लिगामेंट/मेनिस्कस चोट से घुटने में दर्द, सूजन या अस्थिरता होती है, विशेषकर मुड़ने, सीढ़ी और खेल की गति में।", precEn: "Avoid pivoting, deep squatting and running until cleared; brace if advised; quadriceps strengthening and balance training are key.", precHi: "मंज़ूरी मिलने तक मुड़ने, गहरे बैठने और दौड़ने से बचें; सलाह हो तो ब्रेस पहनें; जांघ की मजबूती और संतुलन अभ्यास मुख्य है।", recEn: "Recovery is staged over weeks to months depending on injury/surgery and strength milestones.", recHi: "रिकवरी चोट/ऑपरेशन और ताकत के चरणों के अनुसार सप्ताहों से महीनों में होती है।" },
+        { match: /(frozen shoulder|adhesive capsulitis)/i, en: "Frozen shoulder is stiffness of the shoulder capsule, limiting lifting and rotating the arm, often painful at night.", hi: "फ्रोजन शोल्डर में कंधे का कैप्सूल कड़ा हो जाता है, हाथ उठाना और घुमाना कठिन होता है, रात में दर्द अधिक होता है।", precEn: "Keep moving within pain limit, pendulum and assisted stretching daily, avoid sudden jerky lifting, heat before exercise helps.", precHi: "दर्द सीमा में गति बनाए रखें, रोज़ पेंडुलम और सहारा लेकर खिंचाव करें, अचानक झटके से न उठाएँ, व्यायाम से पहले गरम सेंक मदद करता है।", recEn: "Improves gradually over months; regular stretching is essential.", recHi: "महीनों में धीरे-धीरे सुधार होता है; नियमित खिंचाव आवश्यक है।" },
+        { match: /(rotator cuff|supraspinatus|shoulder impingement|subacromial|biceps tendin|labral|slap|ac joint|shoulder pain)/i, en: "Rotator cuff/shoulder tendon problems cause pain on lifting the arm overhead and weakness, often from overuse or degeneration.", hi: "रोटेटर कफ/कंधे की नस की समस्या में हाथ ऊपर उठाने में दर्द और कमज़ोरी होती है, अक्सर अधिक उपयोग या घिसाव से।", precEn: "Avoid overhead heavy lifting and sleeping on painful side; posture correction and cuff strengthening as prescribed.", precHi: "सिर के ऊपर भारी उठाने और दर्द वाले कंधे पर सोने से बचें; मुद्रा सुधार और कफ मजबूती व्यायाम करें।", recEn: "Usually 6-12 weeks of progressive exercise for good improvement.", recHi: "अच्छे सुधार के लिए आमतौर पर 6-12 सप्ताह धीरे-धीरे व्यायाम चाहिए।" },
+        { match: /(cervical|neck|csrn|trapezitis|tech neck|gardan)/i, en: "Cervical/neck problems arise from disc, joint or muscle strain and poor posture, sometimes with arm tingling.", hi: "गर्दन/सर्वाइकल समस्या डिस्क, जोड़ या मांसपेशी तनाव और खराब मुद्रा से होती है, कभी बांह में झुनझुनाहट भी होती है।", precEn: "Screen at eye level, thin neck-support pillow, avoid long downward phone use, chin tucks daily.", precHi: "स्क्रीन आँख के स्तर पर रखें, पतला गर्दन सहारा तकिया लें, लंबे समय नीचे देखकर फोन न चलाएँ, रोज़ चिन टक करें।", recEn: "Often improves in 4-8 weeks with posture care and exercise.", recHi: "अक्सर 4-8 सप्ताह में मुद्रा देखभाल और व्यायाम से सुधार होता है।" },
+        { match: /(lumbar|sciatica|disc|pivd|lsrn|back pain|kamar|spondylolisthesis|stenosis)/i, en: "Low back/disc/sciatica problems involve disc, joint or nerve irritation, causing back pain sometimes travelling down the leg.", hi: "कमर/डिस्क/सायटिका समस्या में डिस्क, जोड़ या नस में जलन होती है, दर्द कभी पैर तक जाता है।", precEn: "Avoid forward bending and heavy lifting, bend knees to lift, walk daily, sit with back support and stand every 40 minutes.", precHi: "आगे झुकने और भारी उठाने से बचें, घुटने मोड़कर उठाएँ, रोज़ चलें, पीठ सहारे से बैठें और हर 40 मिनट खड़े हों।", recEn: "Many cases improve in 4-8 weeks; nerve pain may take longer.", recHi: "कई मामले 4-8 सप्ताह में सुधरते हैं; नस दर्द में अधिक समय लग सकता है।" },
+        { match: /(knee oa|osteoarthritis|knee arthritis|ghutna|chondromalacia|patellofemoral|runner)/i, en: "Knee osteoarthritis/patellofemoral pain is joint wear or kneecap overload causing pain on stairs, squatting and walking.", hi: "घुटने का ऑस्टियोआर्थराइटिस/कटोरी दर्द जोड़ घिसाव या कटोरी पर अधिक भार से होता है, सीढ़ी, बैठने और चलने में दर्द होता है।", precEn: "Quadriceps strengthening, weight control, avoid deep squatting and floor sitting, use railing on stairs.", precHi: "जांघ की मजबूती, वजन नियंत्रण, गहरे बैठने और फर्श पर बैठने से बचें, सीढ़ी पर रेलिंग पकड़ें।", recEn: "Strength and pain usually improve over 6-12 weeks of regular exercise.", recHi: "नियमित व्यायाम से 6-12 सप्ताह में ताकत और दर्द में सुधार होता है।" },
+        { match: /(hip|groin|piriformis|si joint|sacroiliac|bursitis|trochanteric|labral hip|fai)/i, en: "Hip/SI joint problems cause groin, side-hip or buttock pain and difficulty walking, sitting or climbing stairs.", hi: "कूल्हे/SI जोड़ समस्या में जांघ के जोड़, कूल्हे के किनारे या नितंब में दर्द होता है, चलने, बैठने या सीढ़ी में कठिनाई होती है।", precEn: "Avoid sitting cross-legged and low chairs, glute strengthening, do not sleep on painful side without pillow between knees.", precHi: "पालथी और नीची कुर्सी से बचें, नितंब मजबूती करें, घुटनों के बीच तकिए बिना दर्द वाले कूल्हे पर न सोएँ।", recEn: "Often improves over 6-10 weeks with strengthening.", recHi: "अक्सर 6-10 सप्ताह मजबूती से सुधार होता है।" },
+        { match: /(ankle sprain|ankle|achilles|foot|toe|metatarsal|peroneal)/i, en: "Ankle/foot problems include sprain, tendon irritation and joint stiffness causing pain, swelling and balance difficulty.", hi: "टखने/पैर समस्या में मोच, नस जलन और जोड़ जकड़न होती है, दर्द, सूजन और संतुलन कठिनाई होती है।", precEn: "Supportive footwear, ice for fresh swelling, balance and calf strengthening, avoid uneven ground early.", precHi: "सहारा देने वाले जूते, ताज़ी सूजन पर बर्फ, संतुलन और पिंडली मजबूती, शुरुआत में ऊबड़-खाबड़ जगह से बचें।", recEn: "Sprains often improve in 3-6 weeks; tendon pain may need longer loading program.", recHi: "मोच अक्सर 3-6 सप्ताह में सुधरती है; नस दर्द में लंबा कार्यक्रम चाहिए।" },
+        { match: /(carpal|wrist|hand|finger|trigger|de quervain|thumb)/i, en: "Wrist/hand tendon or nerve problems cause pain, tingling or weak grip with typing, lifting and household work.", hi: "कलाई/हाथ की नस या तंत्रिका समस्या में टाइपिंग, उठाने और घर के काम में दर्द, झुनझुनाहट या पकड़ कमज़ोरी होती है।", precEn: "Wrist neutral while typing, frequent breaks, avoid tight gripping, splint only if advised.", precHi: "टाइपिंग में कलाई सीधी रखें, बार-बार विराम लें, कसकर पकड़ने से बचें, स्प्लिंट केवल सलाह पर।", recEn: "Often 4-8 weeks with load change and exercises.", recHi: "अक्सर 4-8 सप्ताह भार बदलाव और व्यायाम से सुधार होता है।" },
+        { match: /(stroke|hemiplegia|paralysis|lakwa|brain)/i, en: "After stroke, weakness, stiffness and balance problems need daily practice to relearn movement and walking safely.", hi: "स्ट्रोक के बाद कमज़ोरी, जकड़न और संतुलन समस्या में रोज़ अभ्यास से गति और सुरक्षित चलना फिर सीखना होता है।", precEn: "Fall precautions at home, support while walking, regular position change, family-assisted practice as taught.", precHi: "घर में गिरने से बचाव, चलने में सहारा, नियमित स्थिति बदलाव, सिखाए अनुसार परिवार सहायता अभ्यास।", recEn: "Recovery continues over months; early regular therapy gives best gains.", recHi: "रिकवरी महीनों चलती है; जल्दी नियमित थेरेपी से सबसे अच्छा लाभ होता है।" },
+        { match: /(parkinson|tremor)/i, en: "Parkinson's affects movement speed, stiffness, balance and walking; large-amplitude exercise and cueing help.", hi: "पार्किंसन में गति धीमी, जकड़न, संतुलन और चलना प्रभावित होता है; बड़े आकार के व्यायाम और संकेत मदद करते हैं।", precEn: "Remove trip hazards, walk with support if needed, big steps practice, medicine timing as doctor advised.", precHi: "ठोकर वाली चीज़ें हटाएँ, ज़रूरत पर सहारे से चलें, बड़े कदम अभ्यास, दवा समय डॉक्टर अनुसार।", recEn: "Ongoing therapy maintains mobility and reduces fall risk.", recHi: "निरंतर थेरेपी गतिशीलता बनाए रखती है और गिरने का खतरा घटाती है।" },
+        { match: /(cerebral palsy|pediatric|child|autism|milestone|developmental)/i, en: "Children's therapy builds sitting, standing, walking, hand use and play skills through guided practice and family training.", hi: "बच्चों की थेरेपी मार्गदर्शित अभ्यास और परिवार प्रशिक्षण से बैठना, खड़ा होना, चलना, हाथ उपयोग और खेल कौशल बनाती है।", precEn: "Daily home practice as taught, safe play area, correct sitting support, regular review of milestones.", precHi: "सिखाए अनुसार रोज़ घर अभ्यास, सुरक्षित खेल जगह, सही बैठने का सहारा, नियमित प्रगति समीक्षा।", recEn: "Progress is gradual over months with consistent practice.", recHi: "नियमित अभ्यास से महीनों में धीरे-धीरे प्रगति होती है।" },
+        { match: /(fracture|post.?op|post operative|tkr|thr|replacement|surgery|orif|cast)/i, en: "After fracture/surgery, stiffness, weakness and swelling are common; graded movement restores joint range and strength safely.", hi: "फ्रैक्चर/ऑपरेशन के बाद जकड़न, कमज़ोरी और सूजन सामान्य है; क्रमिक गति से जोड़ की गति और ताकत सुरक्षित लौटती है।", precEn: "Follow weight-bearing instructions strictly, keep limb raised for swelling, report fever/redness/wound discharge immediately.", precHi: "वजन डालने के निर्देश सख्ती से मानें, सूजन के लिए अंग ऊपर रखें, बुखार/लालिमा/घाव रिसाव तुरंत बताएँ।", recEn: "Milestones progress over 6-12 weeks or longer after major surgery.", recHi: "बड़े ऑपरेशन के बाद चरण 6-12 सप्ताह या अधिक में बढ़ते हैं।" },
+        { match: /(vertigo|bppv|dizziness|vestibular|chakkar)/i, en: "Vertigo/BPPV causes spinning sensation with head position change; specific repositioning and balance exercises help.", hi: "वर्टिगो/BPPV में सिर की स्थिति बदलने पर चक्कर घूमता है; विशेष स्थिति अभ्यास और संतुलन व्यायाम मदद करते हैं।", precEn: "Rise slowly, avoid driving during severe vertigo, support while walking, do only taught manoeuvres.", precHi: "धीरे उठें, तेज़ चक्कर में गाड़ी न चलाएँ, चलने में सहारा लें, केवल सिखाए अभ्यास करें।", recEn: "Often improves in days to a few weeks with correct manoeuvres.", recHi: "अक्सर सही अभ्यास से दिनों से कुछ सप्ताह में सुधार होता है।" },
+        { match: /(bell|facial palsy|face)/i, en: "Bell's palsy is facial nerve weakness causing one-sided face droop and incomplete eye closure; eye care is important.", hi: "बेल्स पाल्सी में चेहरे की तंत्रिका कमज़ोरी से एक ओर चेहरा लटकता है और आँख पूरी बंद नहीं होती; आँख देखभाल ज़रूरी है।", precEn: "Protect the eye, use drops/patch only as doctor advised, gentle facial exercises, avoid forceful massage.", precHi: "आँख की रक्षा करें, ड्रॉप/पैच केवल डॉक्टर सलाह पर, हल्के चेहरे व्यायाम, ज़ोरदार मालिश न करें।", recEn: "Many recover over weeks; follow-up is important.", recHi: "कई लोग सप्ताहों में ठीक होते हैं; फॉलो-अप ज़रूरी है।" },
+        { match: /(ankylosing|spondylitis|rheumatoid|arthritis|fibromyalgia|crps|chronic pain)/i, en: "Inflammatory/chronic pain conditions cause stiffness and pain flares; regular movement, posture and pacing are central.", hi: "सूजन/पुराने दर्द की स्थिति में जकड़न और दर्द बढ़ना होता है; नियमित गति, मुद्रा और गति संतुलन मुख्य है।", precEn: "Daily mobility exercise, avoid long rest, heat for stiffness, report hot swollen joint or fever.", precHi: "रोज़ गति व्यायाम, लंबा आराम न करें, जकड़न पर गरम सेंक, गर्म सूजा जोड़ या बुखार बताएँ।", recEn: "Long-term management; function improves with consistent exercise.", recHi: "दीर्घकालिक प्रबंधन; नियमित व्यायाम से कार्य क्षमता सुधरती है।" },
+        { match: /(pelvic|postnatal|antenatal|pregnancy|postpartum|incontinence)/i, en: "Pelvic floor/pregnancy-related problems need gentle strengthening, breathing and posture care with safety first.", hi: "पेल्विक फ्लोर/गर्भावस्था संबंधित समस्या में हल्की मजबूती, सांस और मुद्रा देखभाल सुरक्षा के साथ चाहिए।", precEn: "Avoid heavy lifting and breath-holding strain; stop and contact clinic for bleeding, severe pain or reduced baby movement.", precHi: "भारी उठाना और सांस रोककर ज़ोर लगाने से बचें; रक्तस्राव, तेज़ दर्द या बच्चे की गति कम हो तो तुरंत संपर्क करें।", recEn: "Gradual improvement over weeks with guided program.", recHi: "मार्गदर्शित कार्यक्रम से सप्ताहों में धीरे-धीरे सुधार होता है।" },
+        { match: /(spinal cord|sci|myelopathy|neuropathy|diabetic foot|amputation|burn|lymphedema|swelling limb)/i, en: "This condition needs careful skin, circulation, strength and mobility care with regular monitoring.", hi: "इस स्थिति में त्वचा, रक्त प्रवाह, ताकत और गतिशीलता की सावधान देखभाल व नियमित निगरानी चाहिए।", precEn: "Daily skin/foot check, pressure relief, report wound/redness/fever immediately, assistive device as advised.", precHi: "रोज़ त्वचा/पैर जांच, दबाव राहत, घाव/लालिमा/बुखार तुरंत बताएँ, सलाह अनुसार सहायक उपकरण।", recEn: "Long-term rehabilitation with staged goals.", recHi: "चरणबद्ध लक्ष्यों के साथ दीर्घकालिक पुनर्वास।" },
+        { match: /(respiratory|copd|asthma|breathing|cardiac|heart)/i, en: "Breathing/cardiac rehabilitation improves stamina with graded walking, breathing exercises and energy pacing.", hi: "सांस/हृदय पुनर्वास क्रमिक चलना, सांस व्यायाम और ऊर्जा संतुलन से सहनशक्ति बढ़ाता है।", precEn: "Stop and seek urgent care for chest pain, severe breathlessness or dizziness; follow doctor medicine advice.", precHi: "सीने दर्द, तेज़ सांस फूलना या चक्कर पर रुककर तुरंत चिकित्सा लें; डॉक्टर की दवा सलाह मानें।", recEn: "Stamina builds over 6-12 weeks of graded activity.", recHi: "क्रमिक गतिविधि से 6-12 सप्ताह में सहनशक्ति बनती है।" },
+        { match: /(thoracic|posture|upper back|kyphosis|scoliosis|desk|ergonomic)/i, en: "Thoracic/posture problems cause mid-back stiffness and shoulder ache from prolonged sitting and weak back muscles.", hi: "पीठ के ऊपरी भाग/मुद्रा समस्या में लंबे बैठने और कमज़ोर पीठ मांसपेशियों से जकड़न और कंधे दर्द होता है।", precEn: "Desk/screen ergonomics, stand and move every 40 minutes, thoracic mobility and scapular strengthening.", precHi: "डेस्क/स्क्रीन व्यवस्था, हर 40 मिनट खड़े होकर चलें, पीठ गति और कंधे की हड्डी मजबूती।", recEn: "Often improves in 4-8 weeks with posture habits.", recHi: "अक्सर 4-8 सप्ताह मुद्रा आदतों से सुधार होता है।" },
+        { match: /(muscle strain|sprain|contusion|quad strain|hamstring|calf strain|groin strain)/i, en: "Muscle strain/sprain is fibre injury from sudden load, causing pain, swelling and weakness in the part.", hi: "मांसपेशी खिंचाव/मोच अचानक भार से रेशे चोट है, उस हिस्से में दर्द, सूजन और कमज़ोरी होती है।", precEn: "Ice and rest first 48 hours, then gradual loading; avoid stretching aggressively early.", precHi: "पहले 48 घंटे बर्फ और आराम, फिर धीरे-धीरे भार; शुरुआत में ज़ोरदार खिंचाव न करें।", recEn: "Mild strains improve in 2-4 weeks; larger tears take longer.", recHi: "हल्का खिंचाव 2-4 सप्ताह में सुधरता है; बड़ा फटाव अधिक समय लेता है।" },
+        { match: /(tmj|jaw)/i, en: "Jaw/TMJ problems cause jaw pain, clicking and difficulty opening the mouth or chewing.", hi: "जबड़े/TMJ समस्या में जबड़े दर्द, आवाज़ और मुंह खोलने/चबाने में कठिनाई होती है।", precEn: "Soft diet, avoid wide yawning and gum chewing, jaw rest position tongue on palate.", precHi: "नरम भोजन, बड़ा मुंह खोलने और च्युइंग गम से बचें, जीभ तालु पर रखकर जबड़ा आराम स्थिति।", recEn: "Often improves in 4-6 weeks with habits and exercises.", recHi: "अक्सर 4-6 सप्ताह आदतों और व्यायाम से सुधार होता है।" }
+    ];
+    function conditionGroupOf(diag) {
+        return CONDITION_GROUPS.find(g => diag && g.match.test(diag)) || null;
+    }
+
+    const prismSmart2Memory = { symptom: null, topic: null, pendingClarify: null };
+
+    function smart2Norm(q) {
+        let t = smartNorm(q);
+        const extra = [
+            [/\b(neend|sona|sone|sleep|sleeping|takiya|pillow|karwat)\b/g, ' sleep '],
+            [/\b(seedhi|seedhiyan|stairs|stair|chadhna|utarna)\b/g, ' stairs '],
+            [/\b(wazan|bhaari|bhari|weight uthana|lifting|lift karna|saman uthana)\b/g, ' lifting '],
+            [/\b(drive|driving|gaadi|gadi|bike|scooter|car chalana)\b/g, ' driving '],
+            [/\b(desk|office|computer|laptop|kursi|chair|baithna|baith kar|posture)\b/g, ' desk posture '],
+            [/\b(tel|oil|maalish|malish|massage)\b/g, ' massage '],
+            [/\b(belt|collar|support|brace|bandage|crepe)\b/g, ' support belt '],
+            [/\b(khana|diet|protein|calcium|vitamin|doodh|anda|paneer)\b/g, ' diet '],
+            [/\b(cigarette|smoking|sharab|alcohol|tambaku)\b/g, ' smoking alcohol '],
+            [/\b(pregnant|pregnancy|garbh|bachcha pet)\b/g, ' pregnancy '],
+            [/\b(progress|pragati|improvement|sudhar|behtar ho raha|fayda ho raha)\b/g, ' progress '],
+            [/\b(aaj kya|today plan|aaj ka plan|kya karu aaj|routine batao)\b/g, ' today plan '],
+            [/\b(badhau|badhaun|increase karu|progression|level up|zyada karu exercise)\b/g, ' progression '],
+            [/\b(miss ho gaya|missed|chhoot gaya|nahi aa paya|session miss|gap ho gaya)\b/g, ' missed session '],
+            [/\b(package khatm|package khatam|renew|renewal|package finish|session khatm)\b/g, ' package ending '],
+            [/\b(uske liye|iske liye|for that|usme kya)\b/g, ' for that '],
+            [/\b(nahi hai|nahi ho raha|no pain|dard nahi)\b/g, ' no pain '],
+            [/\b(sirf|only|bas)\b/g, ' only ']
+        ];
+        extra.forEach(([r, v]) => { t = t.replace(r, v); });
+        return t.replace(/\s+/g, ' ').trim();
+    }
+
+    function smart2Answer(query, ctx, isHi) {
+        const raw = String(query || '');
+        const t = smart2Norm(raw);
+        const diag = (ctx && ctx.diagnosis) ? String(ctx.diagnosis) : '';
+        const grp = conditionGroupOf(diag);
+        const contactLine = isHi
+            ? `\n\n**क्लिनिक संपर्क:** ${CLINIC_CONTACT.phoneDisplay} (कॉल / व्हाट्सएप)।`
+            : `\n\n**Clinic Contact:** ${CLINIC_CONTACT.phoneDisplay} (call / WhatsApp).`;
+        const done = (intent, title, text, acts) => {
+            prismSmartMemory.lastIntent = intent;
+            prismSmart2Memory.topic = intent;
+            return { title, text, actions: smartActions(isHi, acts || ['condition', 'exercises', 'contact']) };
+        };
+        const L = (en, hi) => isHi ? hi : en;
+
+        if (/(chest breath|bladder|bowel|peshab|urine|saddle)/.test(t) && /(pain|breath|ruk|leak|numb|control)/.test(t)) return null;
+
+        // Multi-intent: split on aur/and/also when two known intents present
+        const parts = raw.split(/\s+(?:aur|and|also|plus)\s+/i).map(s => s.trim()).filter(s => s.length > 3);
+        if (parts.length >= 2 && !prismSmart2Memory._inMulti) {
+            const answers = [];
+            prismSmart2Memory._inMulti = true;
+            try {
+                for (const p of parts.slice(0, 2)) {
+                    const ci = conditionIntentOf(p);
+                    const a = ci ? simpleConditionAnswer(ci, ctx, isHi) : (smart2Answer(p, ctx, isHi) || smartAnswer(p, ctx, isHi));
+                    if (a && a.text) answers.push(a);
+                }
+            } catch (e) {}
+            prismSmart2Memory._inMulti = false;
+            if (answers.length >= 2) {
+                return { title: L('ℹ️ Your Questions', 'ℹ️ आपके प्रश्न'), text: answers.map(a => a.text).join('\n\n---\n\n'), actions: smartActions(isHi, ['exercises', 'precaution', 'contact']) };
+            }
+        }
+
+        // Clarification answer follow-up
+        if (prismSmart2Memory.pendingClarify && /(subah|morning|raat|night|exercise ke baad|after exercise|chalne|walking|baithne|sitting|hamesha|always)/.test(t)) {
+            const when = t;
+            prismSmart2Memory.pendingClarify = null;
+            prismSmart2Memory.symptom = 'pain';
+            return done('symptom', L('🩺 Pain Guidance', '🩺 दर्द मार्गदर्शन'),
+                L(`Thank you for telling. Pain mainly ${/morning/.test(when) ? 'in the morning usually means stiffness — gentle movement and warm pack help' : /exercise/.test(when) ? 'after exercise — keep pain within 2 out of 10 and halve the amount next time' : 'with activity — pace your work, take breaks, and do your prescribed exercises'}. ${grp ? grp.precEn : 'Do only prescribed exercises and avoid heavy loading.'} Contact the clinic if pain keeps increasing, disturbs sleep, or numbness/weakness appears.`,
+                  `बताने के लिए धन्यवाद। ${/morning/.test(when) ? 'सुबह का दर्द आमतौर पर जकड़न होता है — हल्की गति और गरम सेंक मदद करता है।' : /exercise/.test(when) ? 'व्यायाम के बाद दर्द — दर्द 2/10 के अंदर रखें और अगली बार मात्रा आधी करें।' : 'गतिविधि के साथ दर्द — काम धीरे करें, विराम लें और बताए गए व्यायाम करें।'} ${grp ? grp.precHi : 'केवल बताए गए व्यायाम करें और भारी भार से बचें।'} दर्द बढ़ता रहे, नींद खराब हो, या सुन्नता/कमज़ोरी आए तो क्लिनिक से संपर्क करें।`) + contactLine,
+                ['sek', 'precaution', 'contact']);
+        }
+
+        // Negation: no pain, only stiffness etc.
+        if (/no pain/.test(t) && /stiffness/.test(t)) {
+            prismSmart2Memory.symptom = 'stiffness';
+            return done('symptom', L('🦴 Stiffness Without Pain', '🦴 बिना दर्द जकड़न'),
+                L(`Good that there is no pain — only stiffness means the joint/muscle needs regular gentle movement. Do your prescribed mobility exercises daily, warm pack before exercise can help, and do not force the stretch. ${grp ? grp.precEn : ''}`,
+                  `अच्छा है कि दर्द नहीं है — केवल जकड़न का मतलब है जोड़/मांसपेशी को नियमित हल्की गति चाहिए। रोज़ बताए गए गति व्यायाम करें, व्यायाम से पहले गरम सेंक मदद कर सकता है, ज़बरदस्ती न खींचें। ${grp ? grp.precHi : ''}`) + contactLine,
+                ['exercises', 'sek', 'contact']);
+        }
+
+        // Vague pain -> clarification chips
+        if (/^(pain hai|pain|dard hai|dard ho raha hai|pain ho raha hai)$/.test(t) || (t.split(' ').length <= 3 && /pain/.test(t) && !/(increased|morning|exercise|chest)/.test(t))) {
+            prismSmart2Memory.pendingClarify = 'pain';
+            return { title: L('🩺 Tell Me More', '🩺 थोड़ा और बताइए'),
+                text: L(`I understand you have pain. To guide you correctly, please tell me: is the pain more in the morning, after exercise, while walking, or while sitting? Tap an option below or type your answer.`,
+                        `समझ गया, आपको दर्द है। सही मार्गदर्शन के लिए बताइए: दर्द सुबह अधिक है, व्यायाम के बाद, चलते समय, या बैठते समय? नीचे विकल्प दबाएँ या लिखकर भेजें।`),
+                actions: [
+                    { label: L('🌅 Morning', '🌅 सुबह'), onclick: "PrismAI.ask('Pain is more in the morning')" },
+                    { label: L('🏋️ After Exercise', '🏋️ व्यायाम के बाद'), onclick: "PrismAI.ask('Pain after exercise')" },
+                    { label: L('🚶 While Walking', '🚶 चलते समय'), onclick: "PrismAI.ask('Pain while walking')" }
+                ] };
+        }
+
+        // Personal progress / today plan / progression / missed / package ending
+        if (/\bprogress\b/.test(t) && !/progression/.test(t)) {
+            const att = ctx.attendedCount || 0, rem = ctx.remainingSessions, last = ctx.latestVisitDate || '';
+            const rows = smartExerciseRows(ctx);
+            return done('progress', L('📈 Your Progress', '📈 आपकी प्रगति'),
+                L(`For **${diag || 'your condition'}**, you have completed **${att} sessions**${last ? `, last session on **${last}**` : ''}. **Sessions remaining: ${rem}**. You have **${rows.length} prescribed home exercises** — doing them daily is the biggest reason for progress. ${grp ? grp.recEn : 'Improvement is gradual over weeks.'} Please come for **review after 2 weeks** so we can measure pain, movement and strength and update your plan. Tell me: is your pain less than before, same, or more?`,
+                  `**${diag || 'आपकी स्थिति'}** के लिए आपके **${att} सेशन** हो चुके हैं${last ? `, अंतिम सेशन **${last}**` : ''}। **बचे हुए सेशन: ${rem}**। आपके **${rows.length} घरेलू व्यायाम** बताए गए हैं — रोज़ करना ही प्रगति का सबसे बड़ा कारण है। ${grp ? grp.recHi : 'सुधार सप्ताहों में धीरे-धीरे होता है।'} **2 सप्ताह बाद** समीक्षा में दर्द, गति और ताकत मापकर योजना आगे बढ़ाएँगे। बताइए: दर्द पहले से कम है, उतना ही है, या अधिक?`) + contactLine,
+                ['exercises', 'sessions', 'contact']);
+        }
+        if (/today plan/.test(t)) {
+            const rows = smartExerciseRows(ctx);
+            const list = rows.slice(0, 6).map((r, i) => `${i + 1}. ${r.name}${r.freq ? ' — ' + r.freq : ''}`).join('\n');
+            return done('today', L('✅ Today\'s Plan', '✅ आज की योजना'),
+                L(`**Today for ${diag || 'your condition'}:**\n1. Check your pain (0-10) before starting.\n2. Do your exercises slowly:\n${list || 'Open the Exercises tab to see your list.'}\n3. ${grp ? grp.precEn : 'Avoid heavy loading and sudden jerky movements.'}\n4. Walk gently for 10-20 minutes if pain allows.\nStop any exercise if pain rises above 2 out of 10.`,
+                  `**आज ${diag || 'आपकी स्थिति'} के लिए:**\n1. शुरू करने से पहले दर्द (0-10) देखें।\n2. व्यायाम धीरे-धीरे करें:\n${list || 'सूची के लिए Exercises टैब खोलें।'}\n3. ${grp ? grp.precHi : 'भारी भार और अचानक झटके से बचें।'}\n4. दर्द अनुमति दे तो 10-20 मिनट हल्का चलें।\nदर्द 2/10 से अधिक बढ़े तो वह व्यायाम रोक दें।`) + contactLine,
+                ['exercises', 'precaution', 'contact']);
+        }
+        if (/progression/.test(t) || (/exercise/.test(t) && /(increase|badhana|level)/.test(t))) {
+            return done('progression', L('📶 Increasing Exercise', '📶 व्यायाम बढ़ाना'),
+                L(`Increase exercise only when: pain during exercise stays within 2 out of 10, no extra pain/swelling next morning, and the current level feels easy for 3-4 days. Then increase slowly — a few more repetitions or slightly more resistance, one change at a time. Do not jump levels on your own after surgery/fracture; progression will be decided at your **review after 2 weeks** or in session.`,
+                  `व्यायाम तभी बढ़ाएँ जब: व्यायाम में दर्द 2/10 के अंदर रहे, अगली सुबह अतिरिक्त दर्द/सूजन न हो, और वर्तमान स्तर 3-4 दिन आसान लगे। फिर धीरे बढ़ाएँ — कुछ बार अधिक या हल्का अधिक प्रतिरोध, एक बार में एक बदलाव। ऑपरेशन/फ्रैक्चर के बाद अपने आप स्तर न बढ़ाएँ; प्रगति **2 सप्ताह बाद** समीक्षा या सेशन में तय होगी।`) + contactLine,
+                ['exercises', 'precaution', 'contact']);
+        }
+        if (/missed session/.test(t)) {
+            return done('missed', L('📅 Missed Session', '📅 सेशन छूट गया'),
+                L(`No problem — one missed session does not spoil recovery. Continue home exercises gently, do not double the exercise to compensate, and come for your next session as planned. If you have missed many days, inform the clinic on WhatsApp so we can reschedule and check your progress.`,
+                  `कोई बात नहीं — एक सेशन छूटने से रिकवरी खराब नहीं होती। घर के व्यायाम हल्के जारी रखें, भरपाई के लिए दोगुना व्यायाम न करें, और अगले सेशन पर आएं। कई दिन छूट गए हों तो व्हाट्सएप पर क्लिनिक को बताएँ ताकि समय बदलकर प्रगति देख सकें।`) + contactLine,
+                ['contact', 'exercises']);
+        }
+        if (/package ending|money ending|money khatm/.test(t)) {
+            const rem = ctx.remainingSessions, wal = ctx.walletBalance || '₹0', due = ctx.outstandingDue || '₹0';
+            return done('package', L('💳 Package Renewal', '💳 पैकेज नवीनीकरण'),
+                L(`Your **sessions remaining: ${rem}**, wallet **${wal}**, due **${due}**. Do not stop treatment suddenly when the package ends — at your review we will check progress and suggest whether you need more sessions, a maintenance home program, or discharge. For renewal and current offers, call or WhatsApp the clinic.`,
+                  `आपके **बचे हुए सेशन: ${rem}**, वॉलेट **${wal}**, बकाया **${due}**। पैकेज खत्म होते ही इलाज अचानक न रोकें — समीक्षा में प्रगति देखकर बताएंगे कि और सेशन चाहिए, घर का रखरखाव कार्यक्रम, या छुट्टी। नवीनीकरण और वर्तमान ऑफर के लिए क्लिनिक को कॉल या व्हाट्सएप करें।`) + contactLine,
+                ['contact', 'sessions']);
+        }
+        if (/pain/.test(t) && /(kab kam|kam kab|when.*reduce|reduce kab|theek kab)/.test(t)) {
+            return done('recovery', L('⏳ When Will Pain Reduce', '⏳ दर्द कब कम होगा'),
+                L(`In **${diag || 'your condition'}**, ${grp ? grp.recEn : 'pain usually reduces gradually over a few weeks with regular sessions and home exercises.'} Pain often reduces first at rest, then during activity. Keep exercises within 2 out of 10 pain and come for **review after 2 weeks**. If pain is increasing week by week, contact the clinic earlier.`,
+                  `**${diag || 'आपकी स्थिति'}** में, ${grp ? grp.recHi : 'नियमित सेशन और घर व्यायाम से दर्द आमतौर पर कुछ सप्ताहों में धीरे-धीरे कम होता है।'} दर्द पहले आराम में, फिर गतिविधि में कम होता है। व्यायाम दर्द 2/10 के अंदर रखें और **2 सप्ताह बाद** समीक्षा पर आएं। दर्द सप्ताह दर सप्ताह बढ़े तो पहले संपर्क करें।`) + contactLine,
+                ['precaution', 'exercises', 'contact']);
+        }
+
+        // Lifestyle intents
+        if (/sleep/.test(t)) return done('sleep', L('🛏️ Sleeping Position', '🛏️ सोने की मुद्रा'),
+            L(`For **${diag || 'your condition'}**: ${grp ? grp.precEn : 'Sleep on a firm mattress with a pillow that keeps neck and spine straight.'} Generally: side-lying with pillow between knees helps back/hip; back-lying with pillow under knees unloads the spine; avoid sleeping on the painful shoulder; use a thin neck-support pillow, not double pillows. Morning pain/stiffness that eases in 30 minutes is common; night pain that keeps worsening should be told at review.`,
+              `**${diag || 'आपकी स्थिति'}** के लिए: ${grp ? grp.precHi : 'मज़बूत गद्दे पर सोएं, तकिया गर्दन और रीढ़ सीधी रखे।'} सामान्यतः: करवट लेकर घुटनों के बीच तकिया कमर/कूल्हे में मदद करता है; पीठ के बल घुटनों के नीचे तकिया रीढ़ का भार घटाता है; दर्द वाले कंधे पर न सोएं; पतला गर्दन सहारा तकिया लें, दोहरा तकिया नहीं। सुबह दर्द/जकड़न 30 मिनट में घटे तो सामान्य है; रात दर्द बढ़ता रहे तो समीक्षा में बताएँ।`) + contactLine,
+            ['precaution', 'contact']);
+        if (/stairs/.test(t)) return done('stairs', L('🪜 Stairs', '🪜 सीढ़ी'),
+            L(`Use the railing, go one step at a time, and lead with the stronger leg going up and the painful leg first coming down, unless your therapist taught otherwise. Avoid carrying heavy loads on stairs. If knee/hip pain rises above 2 out of 10, reduce stair trips and tell us at review.`,
+              `रेलिंग पकड़ें, एक-एक सीढ़ी चलें, ऊपर जाते समय मज़बूत पैर पहले और नीचे आते समय दर्द वाला पैर पहले रखें, जब तक थेरेपिस्ट ने अलग न सिखाया हो। सीढ़ी पर भारी सामान न ले जाएं। घुटने/कूल्हे दर्द 2/10 से अधिक बढ़े तो सीढ़ी कम करें और समीक्षा में बताएँ।`) + contactLine,
+            ['precaution', 'exercises']);
+        if (/lifting/.test(t)) return done('lifting', L('🏋️ Lifting Weight', '🏋️ वजन उठाना'),
+            L(`Avoid heavy lifting until cleared. For light objects: keep them close to the body, bend knees not waist, do not twist while lifting, and split load into smaller parts. Stop if pain shoots or rises above 2 out of 10.`,
+              `मंज़ूरी तक भारी वजन न उठाएँ। हल्की चीज़ों के लिए: शरीर के पास रखें, कमर नहीं घुटने मोड़ें, उठाते समय न मुड़ें, भार छोटे हिस्सों में बाँटें। दर्द दौड़े या 2/10 से अधिक बढ़े तो रुक जाएं।`) + contactLine,
+            ['precaution', 'contact']);
+        if (/driving/.test(t)) return done('driving', L('🚗 Driving', '🚗 गाड़ी चलाना'),
+            L(`Drive only when you can sit comfortably, turn to check mirrors, and react quickly without severe pain. Start with short drives, keep seat support for your back/neck, and take breaks every 30-40 minutes. Do not drive with severe vertigo, strong sedating medicine, or after surgery until your doctor clears you.`,
+              `गाड़ी तभी चलाएँ जब आराम से बैठ सकें, शीशा देखने मुड़ सकें और तेज़ दर्द बिना तुरंत प्रतिक्रिया दे सकें। छोटी दूरी से शुरू करें, पीठ/गर्दन सहारा रखें, हर 30-40 मिनट विराम लें। तेज़ चक्कर, नींद वाली दवा, या ऑपरेशन के बाद डॉक्टर मंज़ूरी बिना गाड़ी न चलाएँ।`) + contactLine,
+            ['precaution', 'contact']);
+        if (/desk posture/.test(t)) return done('posture', L('💺 Desk Posture', '💺 डेस्क मुद्रा'),
+            L(`Screen at eye level, feet flat, back supported, elbows near body at about 90 degrees, and stand/walk for 2 minutes every 40 minutes. Keep phone at eye level instead of bending the neck down. ${grp ? grp.precEn : ''}`,
+              `स्क्रीन आँख के स्तर पर, पैर सपाट, पीठ सहारा, कोहनी शरीर के पास लगभग 90 डिग्री, और हर 40 मिनट 2 मिनट खड़े होकर चलें। गर्दन झुकाने की जगह फोन आँख के स्तर पर रखें। ${grp ? grp.precHi : ''}`) + contactLine,
+            ['exercises', 'precaution']);
+        if (/sek/.test(t) && /(garam|thanda|ice|heat|warm|cold|kaunsa|which|better)/.test(t)) return null; // existing detailed ice/heat guide
+        if (/massage/.test(t)) return done('massage', L('💆 Oil / Massage', '💆 तेल / मालिश'),
+            L(`Gentle oil application for comfort is fine, but avoid deep/forceful massage on a fresh injury, swollen joint, fracture area, calf swelling, or numb area. Massage does not replace exercise and strengthening. Stop if pain or swelling increases after massage.`,
+              `आराम के लिए हल्का तेल लगाना ठीक है, लेकिन ताज़ी चोट, सूजे जोड़, फ्रैक्चर जगह, पिंडली सूजन या सुन्न जगह पर गहरी/ज़ोरदार मालिश न करें। मालिश व्यायाम और मजबूती का विकल्प नहीं है। मालिश बाद दर्द/सूजन बढ़े तो रोक दें।`) + contactLine,
+            ['sek', 'precaution']);
+        if (/support belt/.test(t)) return done('support', L('🦺 Belt / Collar / Support', '🦺 बेल्ट / कॉलर / सपोर्ट'),
+            L(`Belt, collar or brace should be used only for the time and purpose advised — usually short-term during activity, not all day, because muscles become weak with continuous support. Remove it for exercises unless told otherwise, and tell us at review if you feel dependent on it.`,
+              `बेल्ट, कॉलर या ब्रेस केवल बताए समय और उद्देश्य के लिए उपयोग करें — आमतौर पर गतिविधि में थोड़े समय, पूरे दिन नहीं, क्योंकि लगातार सहारे से मांसपेशियां कमज़ोर होती हैं। अलग निर्देश न हो तो व्यायाम समय उतार दें, और निर्भरता लगे तो समीक्षा में बताएँ।`) + contactLine,
+            ['precaution', 'contact']);
+        if (/diet/.test(t)) return done('diet', L('🥗 Diet for Recovery', '🥗 रिकवरी के लिए भोजन'),
+            L(`General guidance: enough protein (dal, paneer, egg, milk, soya, chicken/fish if you eat), calcium sources (milk, curd, ragi, sesame), vitamin D from sunlight and food, fruits/vegetables and enough water. Avoid excess sugar and smoking/alcohol, which slow healing. This is general information, not a personal diet prescription — for diabetes, kidney or other medical diet needs, ask your doctor.`,
+              `सामान्य मार्गदर्शन: पर्याप्त प्रोटीन (दाल, पनीर, अंडा, दूध, सोया, खाते हों तो चिकन/मछली), कैल्शियम स्रोत (दूध, दही, रागी, तिल), धूप और भोजन से विटामिन D, फल/सब्ज़ी और पर्याप्त पानी। अधिक चीनी और धूम्रपान/शराब से बचें, ये ठीक होना धीमा करते हैं। यह सामान्य जानकारी है, व्यक्तिगत आहार निर्देश नहीं — मधुमेह, गुर्दा या अन्य चिकित्सा आहार के लिए डॉक्टर से पूछें।`) + contactLine,
+            ['condition', 'contact']);
+        if (/smoking alcohol/.test(t)) return done('habit', L('🚭 Smoking / Alcohol', '🚭 धूम्रपान / शराब'),
+            L(`Smoking and excess alcohol slow bone, tendon and wound healing and can increase pain sensitivity. Reducing or stopping, especially after fracture/surgery, clearly helps recovery. If you need help to quit, tell the clinic or your doctor.`,
+              `धूम्रपान और अधिक शराब हड्डी, नस और घाव ठीक होना धीमा करते हैं और दर्द संवेदनशीलता बढ़ा सकते हैं। कम करना या छोड़ना, विशेषकर फ्रैक्चर/ऑपरेशन बाद, रिकवरी में स्पष्ट मदद करता है। छोड़ने में मदद चाहिए तो क्लिनिक या डॉक्टर को बताएँ।`) + contactLine,
+            ['contact', 'condition']);
+        if (/pregnancy/.test(t)) return done('pregnancy', L('🤰 Pregnancy Caution', '🤰 गर्भावस्था सावधानी'),
+            L(`In pregnancy, do only exercises specifically advised for you, avoid heavy lifting, breath-holding strain and lying flat on the back for long if uncomfortable. Stop and contact your doctor/clinic immediately for bleeding, severe abdominal/back pain, dizziness, or reduced baby movement.`,
+              `गर्भावस्था में केवल विशेष रूप से बताए व्यायाम करें, भारी उठाना, सांस रोककर ज़ोर और असहज हो तो लंबे समय पीठ के बल लेटना टालें। रक्तस्राव, तेज़ पेट/कमर दर्द, चक्कर, या बच्चे की गति कम हो तो तुरंत डॉक्टर/क्लिनिक से संपर्क करें।`) + contactLine,
+            ['contact', 'precaution']);
+
+        // Follow-up referring to last symptom/topic: "uske liye kya karu"
+        if (/for that/.test(t) || /^(kya karu|what should i do|uske liye kya karu)$/.test(t)) {
+            if (prismSmart2Memory.symptom === 'stiffness') return done('symptom', L('🦴 For Stiffness', '🦴 जकड़न के लिए'),
+                L(`For stiffness: gentle daily mobility exercises, warm pack before exercise, keep moving in small amounts through the day, and avoid long sitting. ${grp ? grp.precEn : ''}`,
+                  `जकड़न के लिए: रोज़ हल्के गति व्यायाम, व्यायाम से पहले गरम सेंक, दिन भर थोड़ी-थोड़ी गति, लंबे बैठने से बचें। ${grp ? grp.precHi : ''}`) + contactLine, ['exercises', 'sek']);
+            if (prismSmartMemory.exercise) return smartAnswer('more', ctx, isHi);
+            return simpleConditionAnswer('precaution', ctx, isHi);
+        }
+        return null;
+    }
+
+
+    /* ========================================================================
+     * UIFIX30 SMART LAYER ROUND 3 — intent scoring, daily coach, pain
+     * check-in, condition phases, myths, report terms, emotional support,
+     * short/detail, smart fallback. UI unchanged. Replies formal English /
+     * Hindi (Devanagari) only; Hinglish understood as INPUT only.
+     * ======================================================================== */
+    const prismSmart3Memory = { lastAnswer: null, pendingPainCheck: false, lastPain: null, exerciseDoneToday: false };
+
+    function smart3Norm(q) {
+        let t = ' ' + smart2Norm(q) + ' ';
+        const spell = [
+            [/\b(exersize|excercise|exercize|exercies|kasarat|vyayaam)\b/g, ' exercise '],
+            [/\b(physiotherpy|physiotherapi|fiziotherapy|physio therapy)\b/g, ' physiotherapy '],
+            [/\b(precautionn|precausions|savdhani|savdhaniya|parhez|parhej)\b/g, ' precaution '],
+            [/\b(sesions|sessons|sesion)\b/g, ' sessions '],
+            [/\b(appointement|apointment|appoinment)\b/g, ' appointment '],
+            [/\b(sholder|shouler|kandhe)\b/g, ' shoulder '],
+            [/\b(ghutane|ghutno|knees|kne)\b/g, ' knee '],
+            [/\b(kammar|kamr|peeth)\b/g, ' back '],
+            [/\b(gardhan|gardan me|neckk)\b/g, ' neck '],
+            [/\b(sujan|sujn|sweling|swellng)\b/g, ' swelling '],
+            [/\b(stifness|stiffnes|akdan|jakdan)\b/g, ' stiffness '],
+            [/\b(numbnes|sunapan|sunnata)\b/g, ' numbness '],
+            [/\b(weekness|kamzori|kamjori)\b/g, ' weakness '],
+            [/\b(mri|emri)\b/g, ' mri report '],
+            [/\b(xray|x rey)\b/g, ' xray report '],
+            [/\b(acl)\b/g, ' acl knee ligament '],
+            [/\b(oa)\b/g, ' osteoarthritis knee oa '],
+            [/\b(rom)\b/g, ' range of motion rom '],
+            [/\b(vas)\b/g, ' pain score vas '],
+            [/\b(tkr)\b/g, ' total knee replacement tkr '],
+            [/\b(thr)\b/g, ' total hip replacement thr '],
+            [/\b(pivd|lsrn|csrn)\b/g, ' disc nerve '],
+            [/\b(bppv)\b/g, ' vertigo bppv ']
+        ];
+        spell.forEach(([r, v]) => { t = t.replace(r, v); });
+        return t.replace(/\s+/g, ' ').trim();
+    }
+
+    // Weighted multi-signal intent scoring (not first-match).
+    const SMART3_INTENTS = [
+        { id: 'short', signals: [[/\b(short|chhota|chota|brief|2 line|do line|sankshep)\b/, 3], [/(short me|chhota batao|brief me)/, 3]] },
+        { id: 'detail', signals: [[/\b(detail|vistar|vistaar|elaborate|full batao|poora batao|pura batao)\b/, 3], [/(detail me|vistar se)/, 3]] },
+        { id: 'paincheck', signals: [[/दर्द जांच|दर्द जाँच/, 5], [/(pain check|dard check|pain score|vas|dard kitna hai check|mera dard check)/, 4], [/\b(check karo|check kar do)\b.*\b(pain|dard)\b/, 3]] },
+        { id: 'exdone', signals: [[/(exercise kar liya|exercise kar li|exercise ho gaya|exercise done|workout done|vyayam kar liya|exercise complete|kar liya exercise)/, 5]] },
+        { id: 'coach', signals: [[/(daily coach|coach|aaj ka plan|today plan|aaj kya karu|aaj kya karna|routine batao)/, 4], [/\b(good morning|good afternoon|good evening|namaste|namaskar|hello|hi|hey)\b/, 2]] },
+        { id: 'phases', signals: [[/(phase|stage|early stage|middle stage|late stage|shuruaat me kya|baad me kya hoga)/, 3], [/(do s and don|dos and dont|kya karu kya na karu|kya kare kya na kare|milestone|timeline)/, 4]] },
+        { id: 'myth', signals: [[/(myth|galatfehmi|bhram|suna hai ki|sach hai kya|zaroori hai kya|jaruri hai kya)/, 3], [/(bed rest|operation hi|mri zaroori|mri jaruri|exercise se dard badhega|dard badhe to band|band kar du exercise)/, 4]] },
+        { id: 'reportterm', signals: [[/(disc bulge|bulge|osteophyte|effusion|tear grade|grade 1|grade 2|grade 3|vitamin d|vitamin b12|b12|degenerative|desiccation|stenosis|protrusion|extrusion|synovitis|bursitis report|report me likha|report mein likha|mri me|mri mein|xray me|xray mein)/, 4]] },
+        { id: 'emotion', signals: [[/परेशान|मन नहीं|डर लग|चिंता|थक गया|थक गई|हार गया|उदास|रो रहा|रो रही|निराश/, 4], [/(pareshan|frustrated|frustration|demotivated|motivation nahi|mann nahi|man nahi|thak gaya|thak gayi|haar gaya|darr lag|dar lag|scared|afraid|chinta|tension ho|udaas|depressed|rone|ro raha|ro rahi|give up|chhod du|chod du|fayda nahi ho raha|koi fayda nahi)/, 4]] },
+        { id: 'abbrev', signals: [[/(acl|tkr|thr|rom|vas|osteoarthritis).*(kya hai|matlab|meaning|full form|samjhao|what is)/, 4], [/(kya hai|matlab|meaning).*(acl|tkr|thr|rom|vas)/, 4]] }
+    ];
+    function smart3ScoreIntents(t) {
+        return SMART3_INTENTS.map(it => {
+            let score = 0;
+            it.signals.forEach(([re, w]) => { if (re.test(t)) score += w; });
+            return { id: it.id, score };
+        }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+    }
+
+    function smart3DaysSince(dateStr) {
+        if (!dateStr) return null;
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return null;
+        const now = new Date(); now.setHours(0, 0, 0, 0); d.setHours(0, 0, 0, 0);
+        return Math.round((now - d) / 86400000);
+    }
+
+    function smart3Answer(query, ctx, isHi) {
+        const raw = String(query || '');
+        const t = smart3Norm(raw);
+        const diag = (ctx && ctx.diagnosis) ? String(ctx.diagnosis) : '';
+        const grp = (typeof conditionGroupOf === 'function') ? conditionGroupOf(diag) : null;
+        const L = (en, hi) => isHi ? hi : en;
+        const contactLine = L(`\n\n**Clinic Contact:** ${CLINIC_CONTACT.phoneDisplay} (call / WhatsApp).`,
+                              `\n\n**क्लिनिक संपर्क:** ${CLINIC_CONTACT.phoneDisplay} (कॉल / व्हाट्सएप)।`);
+        const done = (intent, title, text, acts, extra) => {
+            prismSmartMemory.lastIntent = intent;
+            prismSmart2Memory.topic = intent;
+            const ans = Object.assign({ title, text, actions: smartActions(isHi, acts || ['condition', 'exercises', 'contact']) }, extra || {});
+            if (!ans._short && !ans._detail) prismSmart3Memory.lastAnswer = ans;
+            return ans;
+        };
+
+        // Safety: critical red flags -> existing triage handles.
+        if (/(chest breath|bladder|bowel|peshab|urine|cauda|saddle|calf)/.test(t) && /(pain|breath|ruk|leak|numb|control|swelling|red|hot)/.test(t)) return null;
+
+        const scored = smart3ScoreIntents(t + ' ' + raw.toLowerCase());
+        if (/(detail|vistar|vistaar|विस्तार|poora batao|pura batao)/i.test(raw)) scored.unshift({ id: 'detail', score: 99 });
+        if (/(short me|short mein|chhota batao|chota batao|संक्षेप)/i.test(raw)) scored.unshift({ id: 'short', score: 99 });
+        const top = scored.length ? scored[0].id : null;
+        const has = id => scored.some(s => s.id === id);
+
+        // --- Short / detail of last answer ---
+        if (top === 'short' || top === 'detail') {
+            const last = prismSmart3Memory.lastAnswer;
+            if (!last) return done('shortdetail', L('ℹ️ Short / Detail', 'ℹ️ संक्षेप / विवरण'),
+                L(`Please ask your question first. After my answer, say "short" for a 2-line version or "detail" for the full explanation.`,
+                  `पहले अपना प्रश्न पूछिए। मेरे उत्तर के बाद "संक्षेप" कहने पर 2 पंक्तियों में और "विस्तार" कहने पर पूरा विवरण मिलेगा।`),
+                ['condition', 'exercises', 'contact']);
+            if (top === 'short') {
+                const clean = String(last.text).replace(/\*\*/g, '');
+                const lines = clean.split('\n').map(s => s.trim()).filter(Boolean);
+                const sents = clean.replace(/\n/g, ' ').split(/(?<=[।.])\s+/).filter(Boolean);
+                const shortText = (sents.slice(0, 2).join(' ') || lines.slice(0, 2).join(' '));
+                return done('short', last.title, shortText, ['condition', 'contact'], { _short: true });
+            }
+            const detailText = String(last.text) + L(
+                `\n\n**In detail:** ${grp ? grp.en : 'Follow your prescribed exercises daily and increase slowly only when pain stays within 2 out of 10.'}\n**Precautions:** ${grp ? grp.precEn : 'Avoid heavy lifting and sudden jerky movements.'}\n**Next step:** Continue your plan, note your pain daily, and come for **review after 2 weeks**.`,
+                `\n\n**विस्तार से:** ${grp ? grp.hi : 'रोज़ बताए गए व्यायाम करें और दर्द 2/10 के अंदर रहे तभी धीरे-धीरे बढ़ाएँ।'}\n**सावधानियां:** ${grp ? grp.precHi : 'भारी वजन और अचानक झटके वाले काम से बचें।'}\n**अगला कदम:** योजना जारी रखें, रोज़ दर्द नोट करें और **2 सप्ताह बाद** समीक्षा के लिए आएं।`) + contactLine;
+            return done('detail', last.title, detailText, ['exercises', 'precaution', 'contact'], { _detail: true });
+        }
+
+        // --- Pain check-in: number reply or direct "pain 7" ---
+        const painNumMatch = t.match(/(?:pain|dard)\s*(?:is|hai|=|:)?\s*(\d{1,2})\s*(?:\/\s*10|out of 10|number)?/) || (prismSmart3Memory.pendingPainCheck ? t.match(/^\s*(\d{1,2})\s*(?:\/\s*10)?\s*$/) : null);
+        const _wasPendingPain = prismSmart3Memory.pendingPainCheck;
+        if (_wasPendingPain && !(painNumMatch && /\d/.test(t))) prismSmart3Memory.pendingPainCheck = false;
+        if ((top === 'paincheck' && !has('abbrev')) || (_wasPendingPain && painNumMatch) || (painNumMatch && /(pain|dard)/.test(t) && /\d/.test(t))) {
+            const num = painNumMatch ? parseInt(painNumMatch[1], 10) : null;
+            if (num === null || isNaN(num) || num > 10) {
+                prismSmart3Memory.pendingPainCheck = true;
+                return { title: L('🩺 Pain Check', '🩺 दर्द जांच'),
+                    text: L(`Please tell me your pain right now on a scale of **0 to 10** — 0 means no pain, 10 means the worst pain. Tap an option below or type the number, for example "pain 4".`,
+                            `कृपया अभी का दर्द **0 से 10** के पैमाने पर बताइए — 0 अर्थात बिल्कुल दर्द नहीं, 10 अर्थात सबसे अधिक दर्द। नीचे विकल्प दबाएँ या संख्या लिखें, जैसे "दर्द 4"।`),
+                    actions: [
+                        { label: L('🟢 Pain 0-2 (Mild)', '🟢 दर्द 0-2 (हल्का)'), onclick: "PrismAI.ask('My pain is 2 out of 10')" },
+                        { label: L('🟡 Pain 3-5 (Moderate)', '🟡 दर्द 3-5 (मध्यम)'), onclick: "PrismAI.ask('My pain is 4 out of 10')" },
+                        { label: L('🔴 Pain 6-10 (Severe)', '🔴 दर्द 6-10 (तेज़)'), onclick: "PrismAI.ask('My pain is 7 out of 10')" }
+                    ] };
+            }
+            prismSmart3Memory.pendingPainCheck = false;
+            prismSmart3Memory.lastPain = num;
+            if (num <= 2) return done('paincheck', L('🟢 Pain ' + num + '/10 — Good', '🟢 दर्द ' + num + '/10 — अच्छा है'),
+                L(`Pain **${num}/10** is in the safe zone. Continue your exercises as prescribed. You may increase slowly only if pain stays within 2 out of 10 and there is no extra pain next morning. Keep noting your pain daily.`,
+                  `दर्द **${num}/10** सुरक्षित सीमा में है। बताए गए व्यायाम जारी रखें। दर्द 2/10 के अंदर रहे और अगली सुबह अतिरिक्त दर्द न हो, तभी धीरे-धीरे बढ़ाएँ। रोज़ दर्द नोट करते रहें।`),
+                ['exercises', 'precaution']);
+            if (num <= 5) return done('paincheck', L('🟡 Pain ' + num + '/10 — Reduce Load', '🟡 दर्द ' + num + '/10 — भार कम करें'),
+                L(`Pain **${num}/10** means reduce today's load: do exercises at half quantity, slower, and stop any exercise that sharply increases pain. Use ice for fresh swelling or a warm pack for stiffness, 12-15 minutes. If pain stays above 5 for more than 2 days, contact the clinic.${contactLine}`,
+                  `दर्द **${num}/10** का अर्थ है आज भार कम करें: व्यायाम आधी मात्रा में, धीरे-धीरे करें और जो व्यायाम दर्द तेज़ बढ़ाए उसे रोक दें। ताज़ी सूजन पर बर्फ या जकड़न पर गरम सेंक 12-15 मिनट करें। दर्द 2 दिन से अधिक 5 से ऊपर रहे तो क्लिनिक से संपर्क करें।${contactLine}`),
+                ['sek', 'precaution', 'contact']);
+            return done('paincheck', L('🔴 Pain ' + num + '/10 — Contact Clinic', '🔴 दर्द ' + num + '/10 — क्लिनिक से संपर्क करें'),
+                L(`Pain **${num}/10** is high. Please stop exercises today, rest the part, and **contact the clinic today** so we can review your condition. Seek urgent care immediately if there is chest pain, breathlessness, new weakness/numbness, fever, or bladder/bowel problem.${contactLine}`,
+                  `दर्द **${num}/10** अधिक है। कृपया आज व्यायाम रोक दें, उस भाग को आराम दें और **आज ही क्लिनिक से संपर्क करें** ताकि आपकी स्थिति की समीक्षा हो सके। सीने में दर्द, सांस फूलना, नई कमज़ोरी/सुन्नता, बुखार या पेशाब-शौच की समस्या हो तो तुरंत आपातकालीन सहायता लें।${contactLine}`),
+                ['contact', 'precaution']);
+        }
+
+        // --- Exercise completed check-in ---
+        if (has('exdone')) {
+            prismSmart3Memory.exerciseDoneToday = true;
+            const rows = smartExerciseRows(ctx);
+            return { title: L('✅ Well Done', '✅ बहुत बढ़िया'),
+                text: L(`Very good — completing your home exercises is the most important part of recovery${diag ? ' for **' + diag + '**' : ''}. ${rows.length ? 'You have **' + rows.length + ' prescribed exercises**; consistency matters more than quantity.' : ''}\n\n**Next step:** Tell me your pain now (0-10) so I can guide today's load correctly. Drink water, avoid heavy work for some time, and note any swelling or extra pain by tomorrow morning.`,
+                        `बहुत बढ़िया — घर के व्यायाम पूरे करना${diag ? ' **' + diag + '** की' : ''} रिकवरी का सबसे महत्वपूर्ण भाग है। ${rows.length ? 'आपके **' + rows.length + ' निर्धारित व्यायाम** हैं; मात्रा से अधिक नियमितता महत्वपूर्ण है।' : ''}\n\n**अगला कदम:** अभी का दर्द (0-10) बताइए ताकि आज का भार सही बताया जा सके। पानी पिएं, कुछ समय भारी काम न करें और कल सुबह तक सूजन या अतिरिक्त दर्द पर ध्यान दें।`),
+                actions: [
+                    { label: L('🩺 Check My Pain', '🩺 मेरा दर्द जांचें'), onclick: "PrismAI.ask('Pain check')" },
+                    { label: L('📈 My Progress', '📈 मेरी प्रगति'), onclick: "PrismAI.ask('How is my progress?')" },
+                    { label: L('📞 Contact Clinic', '📞 क्लिनिक संपर्क'), onclick: "PrismAI.ask('Book / Contact clinic')" }
+                ] };
+        }
+
+        // --- Long mixed sentence: combine top smart3 intent + delegated parts ---
+        if (t.split(' ').length >= 10 && scored.length >= 1) {
+            const parts = raw.split(/\s+(?:aur|and|also|plus|lekin|but)\s+/i).map(s => s.trim()).filter(s => s.length > 3);
+            if (parts.length >= 2 && !prismSmart3Memory._inMulti) {
+                const answers = [];
+                prismSmart3Memory._inMulti = true;
+                try {
+                    for (const p of parts.slice(0, 3)) {
+                        const a = smart3Answer(p, ctx, isHi) || smart2Answer(p, ctx, isHi) || smartAnswer(p, ctx, isHi) ||
+                                  (conditionIntentOf(p) ? simpleConditionAnswer(conditionIntentOf(p), ctx, isHi) : null);
+                        if (a && a.text && !answers.some(x => x.text === a.text)) answers.push(a);
+                    }
+                } catch (e) {}
+                prismSmart3Memory._inMulti = false;
+                if (answers.length >= 2) return done('multi3', L('ℹ️ Your Questions', 'ℹ️ आपके प्रश्न'),
+                    answers.map(a => a.text).join('\n\n---\n\n'), ['exercises', 'precaution', 'contact']);
+            }
+        }
+
+        // --- Abbreviations ---
+        if (has('abbrev')) {
+            const abbr = [
+                [/\bacl\b/, L('**ACL** means Anterior Cruciate Ligament — an important ligament inside the knee that keeps it stable during turning and sports movements.', '**ACL** का अर्थ है Anterior Cruciate Ligament — घुटने के अंदर का महत्वपूर्ण लिगामेंट जो मुड़ने और खेल की गतिविधियों में घुटने को स्थिर रखता है।')],
+                [/\btkr\b|total knee replacement/, L('**TKR** means Total Knee Replacement — knee joint replacement surgery. After TKR, physiotherapy restores bending, straightening, walking and strength.', '**TKR** का अर्थ है Total Knee Replacement — घुटना जोड़ प्रत्यारोपण सर्जरी। TKR के बाद फिजियोथेरेपी से घुटना मोड़ना, सीधा करना, चलना और ताकत वापस आती है।')],
+                [/\bthr\b|total hip replacement/, L('**THR** means Total Hip Replacement — hip joint replacement surgery. Physiotherapy after THR restores walking, strength and safe daily movement.', '**THR** का अर्थ है Total Hip Replacement — कूल्हा जोड़ प्रत्यारोपण सर्जरी। THR के बाद फिजियोथेरेपी से चलना, ताकत और सुरक्षित दैनिक गति वापस आती है।')],
+                [/\brom\b|range of motion/, L('**ROM** means Range of Motion — how much a joint can move, measured in degrees. AROM is movement by yourself; PROM is movement with help.', '**ROM** का अर्थ है Range of Motion — जोड़ कितना हिल सकता है, डिग्री में मापा जाता है। AROM स्वयं की गति है; PROM सहायता से की गई गति है।')],
+                [/\bvas\b|pain score/, L('**VAS** is the pain score from 0 to 10 — 0 means no pain and 10 means the worst pain. We use it to track your progress.', '**VAS** दर्द का 0 से 10 तक का स्कोर है — 0 अर्थात दर्द नहीं और 10 अर्थात सबसे अधिक दर्द। इससे आपकी प्रगति देखी जाती है।')],
+                [/osteoarthritis|\boa\b/, L('**OA** means Osteoarthritis — gradual wear of joint cartilage causing pain and stiffness, commonly in the knee. Exercise and weight care are its main treatment.', '**OA** का अर्थ है Osteoarthritis — जोड़ की कार्टिलेज का धीरे-धीरे घिसना, जिससे दर्द और जकड़न होती है, प्रायः घुटने में। व्यायाम और वजन नियंत्रण इसका मुख्य उपचार है।')]
+            ];
+            const hit = abbr.find(([re]) => re.test(t));
+            if (hit) return done('abbrev', L('ℹ️ Meaning', 'ℹ️ अर्थ'), hit[1] + contactLine, ['condition', 'exercises', 'contact']);
+        }
+
+        // --- Report / test terms ---
+        if (has('reportterm')) {
+            const terms = [
+                [/disc bulge|bulge|protrusion/, L('**Disc bulge** means the cushion between spine bones has pushed out slightly. It is very common and often improves with physiotherapy, posture care and exercises. It does not always mean surgery.', '**डिस्क बल्ज** का अर्थ है रीढ़ की हड्डियों के बीच की गद्दी थोड़ी बाहर निकल आई है। यह बहुत सामान्य है और प्रायः फिजियोथेरेपी, मुद्रा सुधार और व्यायाम से ठीक होता है। इसका अर्थ हमेशा सर्जरी नहीं होता।')],
+                [/extrusion|sequestration/, L('**Disc extrusion** means disc material has come out more than a bulge and may press a nerve. Treatment depends on pain, weakness and examination — your doctor will interpret it with your symptoms.', '**डिस्क एक्सट्रूज़न** का अर्थ है डिस्क का भाग बल्ज से अधिक बाहर आया है और तंत्रिका दबा सकता है। उपचार दर्द, कमज़ोरी और जांच पर निर्भर करता है — डॉक्टर आपके लक्षणों के साथ रिपोर्ट समझाएंगे।')],
+                [/osteophyte/, L('**Osteophyte** means a small extra bone growth at the joint edge, seen with wear and tear. It is common with age; exercise, strength and posture care help the pain.', '**ऑस्टियोफाइट** का अर्थ है जोड़ के किनारे छोटी अतिरिक्त हड्डी बढ़ना, जो घिसावट में दिखता है। यह उम्र के साथ सामान्य है; व्यायाम, ताकत और मुद्रा सुधार से दर्द में मदद मिलती है।')],
+                [/effusion/, L('**Effusion** means extra fluid inside a joint, usually due to irritation or injury. Rest, ice and graded exercise help; if the joint is hot, red or fever is present, contact the clinic promptly.', '**एफ्यूज़न** का अर्थ है जोड़ के अंदर अतिरिक्त तरल, प्रायः जलन या चोट से। आराम, बर्फ और क्रमिक व्यायाम मदद करते हैं; जोड़ गरम, लाल हो या बुखार हो तो शीघ्र क्लिनिक से संपर्क करें।')],
+                [/tear|grade/, L('**Tear grade** describes how much a tendon/ligament/meniscus is damaged — Grade 1 is mild strain, Grade 2 partial tear, Grade 3 complete tear. Many partial tears recover well with physiotherapy; your doctor decides based on examination.', '**टियर ग्रेड** बताता है कि टेंडन/लिगामेंट/मेनिस्कस कितना क्षतिग्रस्त है — ग्रेड 1 हल्का खिंचाव, ग्रेड 2 आंशिक टूटना, ग्रेड 3 पूर्ण टूटना। कई आंशिक टियर फिजियोथेरेपी से अच्छी तरह ठीक होते हैं; डॉक्टर जांच के आधार पर निर्णय लेते हैं।')],
+                [/vitamin d|diet d\b/, L('**Vitamin D** helps bone and muscle strength. Low levels can cause body ache and weakness. Sunlight, diet and supplement only as advised by your doctor help; do not self-dose high strength tablets.', '**विटामिन D** हड्डी और मांसपेशी की ताकत के लिए आवश्यक है। कमी से शरीर दर्द और कमज़ोरी हो सकती है। धूप, भोजन और केवल डॉक्टर की सलाह से सप्लीमेंट लें; स्वयं अधिक मात्रा की गोली न लें।')],
+                [/b12|vitamin b/, L('**Vitamin B12** is needed for nerves and blood. Low B12 can cause tingling, numbness and weakness. Diet and supplement as advised by your doctor correct it over weeks.', '**विटामिन B12** तंत्रिकाओं और रक्त के लिए आवश्यक है। कमी से झुनझुनाहट, सुन्नता और कमज़ोरी हो सकती है। भोजन और डॉक्टर की सलाह से सप्लीमेंट से यह कुछ सप्ताह में ठीक होता है।')],
+                [/degenerative|desiccation|spondylosis/, L('**Degenerative / desiccation / spondylosis** means age-related wear and drying of discs/joints. It is common after middle age and is managed mainly with exercise, posture and activity, not bed rest.', '**डिजेनेरेटिव / डेसिकेशन / स्पॉन्डिलोसिस** का अर्थ है उम्र से जुड़ी डिस्क/जोड़ों की घिसावट और सूखना। यह मध्य आयु के बाद सामान्य है और मुख्यतः व्यायाम, मुद्रा और सक्रियता से संभलता है, बिस्तर आराम से नहीं।')],
+                [/stenosis/, L('**Stenosis** means narrowing of the space for nerves in the spine, which can cause leg pain while walking. Physiotherapy, walking programme and posture care help; severe weakness needs prompt doctor review.', '**स्टेनोसिस** का अर्थ है रीढ़ में तंत्रिकाओं की जगह सिकुड़ना, जिससे चलते समय पैर दर्द हो सकता है। फिजियोथेरेपी, चलने का कार्यक्रम और मुद्रा सुधार मदद करते हैं; अधिक कमज़ोरी हो तो शीघ्र डॉक्टर समीक्षा आवश्यक है।')],
+                [/synovitis|bursitis/, L('**Synovitis / bursitis** means inflammation of the joint lining or fluid sac, causing pain and swelling. Ice, load modification and graded exercise help it settle.', '**सिनोवाइटिस / बर्साइटिस** का अर्थ है जोड़ की झिल्ली या तरल थैली में सूजन, जिससे दर्द और सूजन होती है। बर्फ, भार सुधार और क्रमिक व्यायाम से यह शांत होता है।')]
+            ];
+            const hits = terms.filter(([re]) => re.test(t)).slice(0, 2);
+            if (hits.length) return done('reportterm', L('📄 Report Explanation', '📄 रिपोर्ट की जानकारी'),
+                hits.map(h => h[1]).join('\n\n') + L(`\n\n*This is general information only. Your treating doctor interprets the full report with your examination. Please bring the report to the clinic or send it on WhatsApp.*`,
+                                                     `\n\n*यह केवल सामान्य जानकारी है। आपके उपचारक डॉक्टर जांच के साथ पूरी रिपोर्ट समझाते हैं। कृपया रिपोर्ट क्लिनिक लाएं या व्हाट्सएप पर भेजें।*`) + contactLine,
+                ['condition', 'contact']);
+        }
+
+        // --- Myths ---
+        if (has('myth')) {
+            const myths = [
+                [/bed rest|bistar|aaram hi|rest hi/, L('**Myth: Complete bed rest cures back/joint pain.** Truth: Short rest for 1-2 days in severe pain is fine, but long bed rest makes muscles weak and stiffness worse. Gentle movement and graded exercise recover faster.', '**भ्रम: पूरा बिस्तर आराम कमर/जोड़ दर्द ठीक करता है।** सत्य: तेज़ दर्द में 1-2 दिन आराम ठीक है, लेकिन लंबा बिस्तर आराम मांसपेशियां कमज़ोर और जकड़न अधिक करता है। हल्की गति और क्रमिक व्यायाम शीघ्र ठीक करते हैं।')],
+                [/mri|report zaroori|report jaruri/, L('**Myth: MRI is always necessary.** Truth: MRI is needed only in selected cases — severe/progressive weakness, bladder-bowel problem, major injury, or pain not improving. Many MRI findings are normal age changes. Your doctor decides if MRI will change treatment.', '**भ्रम: MRI हमेशा आवश्यक है।** सत्य: MRI केवल चुनिंदा स्थितियों में आवश्यक है — अधिक/बढ़ती कमज़ोरी, पेशाब-शौच समस्या, बड़ी चोट, या दर्द न सुधरना। MRI की कई बातें उम्र के सामान्य परिवर्तन होती हैं। डॉक्टर तय करते हैं कि MRI से उपचार बदलेगा या नहीं।')],
+                [/operation|surgery|oparation/, L('**Myth: Operation is the only treatment.** Truth: Most spine, shoulder and knee problems improve with physiotherapy, exercise and load care. Surgery is considered only for specific conditions or when proper conservative treatment fails. Never decide only from a report.', '**भ्रम: ऑपरेशन ही एकमात्र उपचार है।** सत्य: अधिकांश रीढ़, कंधा और घुटना समस्याएं फिजियोथेरेपी, व्यायाम और भार सुधार से सुधरती हैं। सर्जरी केवल विशेष स्थितियों में या उचित उपचार असफल होने पर विचार होती है। केवल रिपोर्ट से निर्णय न लें।')],
+                [/exercise se|dard badhe|band kar|exercise se pain|pain badhega/, L('**Myth: If exercise causes any pain, stop forever.** Truth: Mild discomfort up to 2 out of 10 during exercise is acceptable. Reduce quantity if pain crosses that or stays increased next morning — do not stop movement completely. Sharp, shooting or increasing pain should be reported to the clinic.', '**भ्रम: व्यायाम से थोड़ा भी दर्द हो तो हमेशा के लिए बंद कर दें।** सत्य: व्यायाम में 2/10 तक हल्की असुविधा स्वीकार्य है। दर्द इससे अधिक हो या अगली सुबह बढ़ा रहे तो मात्रा कम करें — गति पूरी तरह बंद न करें। तेज़, चुभता या बढ़ता दर्द क्लिनिक को बताएं।')],
+                [/garam|thanda|sek/, L('**Myth: Heat is always better than ice.** Truth: Ice suits fresh injury, swelling and flare-ups; heat suits old stiffness and muscle spasm. Using heat on fresh swelling can increase it.', '**भ्रम: गरम सेंक हमेशा बर्फ से बेहतर है।** सत्य: ताज़ी चोट, सूजन और अचानक दर्द बढ़ने पर बर्फ उपयुक्त है; पुरानी जकड़न और मांसपेशी ऐंठन पर गरम सेंक। ताज़ी सूजन पर गरम सेंक सूजन बढ़ा सकता है।')]
+            ];
+            const hit = myths.find(([re]) => re.test(t));
+            if (hit) return done('myth', L('💡 Myth vs Truth', '💡 भ्रम और सत्य'), hit[1] + contactLine, ['condition', 'precaution', 'contact']);
+            return done('myth', L('💡 Common Myths', '💡 सामान्य भ्रम'),
+                L(`Common myths: complete bed rest cures pain; MRI is always necessary; operation is the only treatment; any pain during exercise means stop forever. In truth, graded movement, correct exercise and review guide recovery for most conditions. Ask me any one myth in detail.`,
+                  `सामान्य भ्रम: पूरा बिस्तर आराम दर्द ठीक करता है; MRI हमेशा आवश्यक है; ऑपरेशन ही एकमात्र उपचार है; व्यायाम में थोड़ा दर्द हो तो हमेशा बंद कर दें। सत्य यह है कि अधिकांश स्थितियों में क्रमिक गति, सही व्यायाम और समीक्षा से रिकवरी होती है। किसी एक भ्रम के बारे में विस्तार से पूछिए।`) + contactLine,
+                ['condition', 'precaution', 'contact']);
+        }
+
+        // --- Condition phases / do's and don'ts / milestones ---
+        if (has('phases')) {
+            const name = diag || L('your condition', 'आपकी स्थिति');
+            return done('phases', L('📶 Recovery Phases', '📶 रिकवरी के चरण'),
+                L(`**${name} — recovery phases:**\n• **Early phase:** Pain and swelling control, gentle movement, posture care. Goal: pain reduces at rest.\n• **Middle phase:** Range and strength building with progressive exercises. Goal: daily activities become easier.\n• **Late phase:** Balance, endurance and return to full activity/work. Goal: confidence without fear of pain.\n\n**Do:** Daily prescribed exercises, short frequent walks, correct posture, note pain 0-10.\n**Do not:** Heavy lifting, sudden jerky movement, long bed rest, copying others' exercises.\n\n${grp ? '**Precautions:** ' + grp.precEn + '\n' : ''}**Timeline:** ${grp ? grp.recEn : 'Improvement is gradual over weeks.'} Milestones are checked at **review after 2 weeks**.`,
+                  `**${name} — रिकवरी के चरण:**\n• **प्रारंभिक चरण:** दर्द और सूजन नियंत्रण, हल्की गति, मुद्रा सुधार। लक्ष्य: आराम में दर्द कम हो।\n• **मध्य चरण:** क्रमिक व्यायाम से गति और ताकत बढ़ाना। लक्ष्य: रोज़ के काम आसान हों।\n• **अंतिम चरण:** संतुलन, सहनशक्ति और पूर्ण गतिविधि/कार्य पर वापसी। लक्ष्य: बिना डर आत्मविश्वास।\n\n**करें:** रोज़ निर्धारित व्यायाम, छोटी-छोटी बार-बार सैर, सही मुद्रा, दर्द 0-10 नोट करें।\n**न करें:** भारी वजन, अचानक झटका, लंबा बिस्तर आराम, दूसरों के व्यायाम की नकल।\n\n${grp ? '**सावधानियां:** ' + grp.precHi + '\n' : ''}**समय:** ${grp ? grp.recHi : 'सुधार कुछ सप्ताह में धीरे-धीरे होता है।'} **2 सप्ताह बाद** समीक्षा में प्रगति देखी जाती है।`),
+                ['exercises', 'precaution', 'contact']);
+        }
+
+        // --- Emotional support ---
+        if (has('emotion')) {
+            const att = ctx.attendedCount || 0;
+            return done('emotion', L('🤝 We Are With You', '🤝 हम आपके साथ हैं'),
+                L(`I understand this is difficult, and feeling frustrated or worried during recovery is completely normal. Recovery is rarely a straight line — some days feel better, some days feel slow, but that does not mean treatment is failing.${att ? ` You have already completed **${att} sessions**; that consistency is real progress.` : ''}\n\n**One small step today:** Do just the easiest prescribed exercise once, slowly, and note your pain. Small daily steps build recovery.\n\nIf pain is severe, weakness/numbness is increasing, or you feel very distressed, please contact us — do not suffer silently.${contactLine}`,
+                  `मैं समझता हूं यह कठिन है, और रिकवरी के दौरान निराशा या चिंता महसूस होना बिल्कुल सामान्य है। रिकवरी सीधी रेखा में नहीं होती — कुछ दिन बेहतर, कुछ दिन धीमे लगते हैं, लेकिन इसका अर्थ उपचार असफल होना नहीं है।${att ? ` आप **${att} सेशन** पूरे कर चुके हैं; यह नियमितता वास्तविक प्रगति है।` : ''}\n\n**आज एक छोटा कदम:** केवल सबसे आसान निर्धारित व्यायाम एक बार धीरे-धीरे करें और दर्द नोट करें। रोज़ के छोटे कदम रिकवरी बनाते हैं।\n\nदर्द तेज़ हो, कमज़ोरी/सुन्नता बढ़ रही हो या मन बहुत परेशान हो तो कृपया संपर्क करें — चुपचाप सहन न करें।${contactLine}`),
+                ['exercises', 'contact']);
+        }
+
+        // --- Daily coach / greeting ---
+        if (has('coach')) {
+            const hour = new Date().getHours();
+            const greet = hour < 12 ? L('Good morning', 'सुप्रभात') : (hour < 17 ? L('Good afternoon', 'नमस्कार') : L('Good evening', 'शुभ संध्या'));
+            const rows = smartExerciseRows(ctx);
+            const list = rows.slice(0, 6).map((r, i) => `${i + 1}. ${r.name}${r.freq ? ' — ' + r.freq : ''}`).join('\n');
+            const gap = smart3DaysSince(ctx.latestVisitDate);
+            const remNum = parseInt(String(ctx.remainingSessions || ''), 10);
+            const notes = [];
+            if (gap !== null && gap > 3) notes.push(L(`It has been **${gap} days** since your last session — restart gently today at half quantity, do not try to compensate in one day.`,
+                                                       `अंतिम सेशन को **${gap} दिन** हो गए हैं — आज आधी मात्रा से हल्की शुरुआत करें, एक दिन में भरपाई का प्रयास न करें।`));
+            if (!isNaN(remNum) && remNum <= 2) notes.push(L(`Your package is ending (**${remNum} sessions left**) — please plan renewal at your review so treatment does not stop suddenly.`,
+                                                            `आपका पैकेज समाप्त होने वाला है (**${remNum} सेशन शेष**) — समीक्षा पर नवीनीकरण की योजना बनाएं ताकि उपचार अचानक न रुके।`));
+            if (gap !== null && gap >= 14) notes.push(L(`Your **2-week review** is due — please contact the clinic to book it.`,
+                                                        `आपकी **2 सप्ताह की समीक्षा** देय है — कृपया क्लिनिक से संपर्क करके समय लें।`));
+            if (prismSmart3Memory.exerciseDoneToday) notes.push(L(`You have already completed today's exercises — well done. Rest, hydrate, and note tomorrow morning's pain.`,
+                                                                    `आप आज के व्यायाम पूरे कर चुके हैं — बहुत बढ़िया। आराम करें, पानी पिएं और कल सुबह का दर्द नोट करें।`));
+            const isGreetingOnly = t.split(' ').length <= 4 && !/(plan|coach|routine|aaj)/.test(t);
+            return { title: L('🌿 Your Daily Coach', '🌿 आपका दैनिक मार्गदर्शक'),
+                text: L(`${greet}${ctx.name ? ', **' + ctx.name + '**' : ''}. ${diag ? 'Your condition: **' + diag + '**.' : ''}\n\n**Today's plan:**\n1. Check pain (0-10) before starting.\n2. Exercises slowly, pain within 2/10:\n${list || 'Open the Exercises tab to see your prescribed list.'}\n3. ${grp ? grp.precEn : 'Avoid heavy lifting and sudden jerky movements.'}${notes.length ? '\n\n' + notes.join('\n') : ''}\n\nAfter exercises, tell me "exercise done" and your pain score.`,
+                        `${greet}${ctx.name ? ', **' + ctx.name + '**' : ''}। ${diag ? 'आपकी स्थिति: **' + diag + '**।' : ''}\n\n**आज की योजना:**\n1. शुरू करने से पहले दर्द (0-10) देखें।\n2. व्यायाम धीरे-धीरे, दर्द 2/10 के अंदर:\n${list || 'निर्धारित सूची के लिए Exercises टैब खोलें।'}\n3. ${grp ? grp.precHi : 'भारी वजन और अचानक झटके वाले काम से बचें।'}${notes.length ? '\n\n' + notes.join('\n') : ''}\n\nव्यायाम के बाद मुझे "व्यायाम हो गया" और अपना दर्द स्कोर बताइए।`),
+                actions: [
+                    { label: L('🩺 Check My Pain', '🩺 मेरा दर्द जांचें'), onclick: "PrismAI.ask('Pain check')" },
+                    { label: L('✅ Exercise Done', '✅ व्यायाम हो गया'), onclick: "PrismAI.ask('I have done my exercises')" },
+                    { label: L('📞 Contact Clinic', '📞 क्लिनिक संपर्क'), onclick: "PrismAI.ask('Book / Contact clinic')" }
+                ] };
+        }
+
+        return null;
+    }
+
+    // Smart fallback: never a dead end. Best-guess related topics + contact.
+    function smart3Fallback(query, ctx, isHi) {
+        const t = smart3Norm(query);
+        const diag = (ctx && ctx.diagnosis) ? String(ctx.diagnosis) : '';
+        const L = (en, hi) => isHi ? hi : en;
+        const guesses = [];
+        if (/(pain|swelling|stiffness|numbness|weakness)/.test(t)) guesses.push({ label: L('🩺 Pain Guidance', '🩺 दर्द मार्गदर्शन'), onclick: "PrismAI.ask('My pain has increased')" });
+        if (/(exercise|movement|walk|strength)/.test(t)) guesses.push({ label: L('🏋️ My Exercises', '🏋️ मेरे व्यायाम'), onclick: "PrismAI.ask('Explain my prescribed exercises')" });
+        if (/(report|mri|xray|test|scan)/.test(t)) guesses.push({ label: L('📄 Report Help', '📄 रिपोर्ट सहायता'), onclick: "PrismAI.ask('Explain my report')" });
+        if (/(money|session|package|appointment)/.test(t)) guesses.push({ label: L('📅 Sessions / Package', '📅 सेशन / पैकेज'), onclick: "PrismAI.ask('How many sessions are left?')" });
+        guesses.push({ label: L('ℹ️ About My Condition', 'ℹ️ मेरी स्थिति'), onclick: "PrismAI.ask('About my condition')" });
+        guesses.push({ label: L('⚠️ Precautions', '⚠️ सावधानियां'), onclick: "PrismAI.ask('Precautions for me')" });
+        guesses.push({ label: L('📞 Contact Clinic', '📞 क्लिनिक संपर्क'), onclick: "PrismAI.ask('Book / Contact clinic')" });
+        const ans = {
+            title: L('🤝 Let Me Help', '🤝 मैं सहायता करता हूं'),
+            text: L(`I want to guide you correctly${diag ? ' for **' + diag + '**' : ''}. I could not fully understand that question, so please tap the closest topic below, or rephrase in simple words — for example: "pain after exercise", "my precautions", "today's plan", or "pain check".\n\nFor personal advice, contact Prism Physiotherapy: **${CLINIC_CONTACT.phoneDisplay}** (call / WhatsApp).`,
+                    `मैं आपको सही मार्गदर्शन देना चाहता हूं${diag ? ' **' + diag + '** के लिए' : ''}। वह प्रश्न पूरी तरह समझ नहीं आया, इसलिए नीचे सबसे निकट विषय दबाएँ या सरल शब्दों में फिर पूछिए — उदाहरण: "व्यायाम के बाद दर्द", "मेरी सावधानियां", "आज की योजना" या "दर्द जांच"।\n\nव्यक्तिगत सलाह के लिए Prism Physiotherapy से संपर्क करें: **${CLINIC_CONTACT.phoneDisplay}** (कॉल / व्हाट्सएप)।`),
+            actions: guesses.slice(0, 3)
+        };
+        prismSmart3Memory.lastAnswer = ans;
+        return ans;
+    }
+
+
+
+    /* ========================================================================
+     * UIFIX31 LOCAL MEMORY — smarter AI, device-only memory.
+     * Pain trend / exercise feedback / exercise-done / symptoms are remembered
+     * in localStorage on the patient's own device to personalise advice.
+     * Nothing is sent to any backend or sheet.
+     * ======================================================================== */
+    const PRISM_LOCAL_KEY = 'prism_ai_local_memory_v1';
+    function prismLocalLoad(ctx) {
+        try {
+            const raw = localStorage.getItem(PRISM_LOCAL_KEY);
+            const all = raw ? JSON.parse(raw) : {};
+            const id = (ctx && ctx.id) ? String(ctx.id) : 'guest';
+            if (!all[id]) all[id] = { pain: [], feedback: [], exDone: [], symptoms: [], sleep: [], topics: [] };
+            return { all, id, mem: all[id] };
+        } catch (e) { return { all: {}, id: 'guest', mem: { pain: [], feedback: [], exDone: [], symptoms: [], sleep: [], topics: [] } }; }
+    }
+    function prismLocalSave(state) {
+        try {
+            ['pain','feedback','exDone','symptoms','sleep','topics'].forEach(k => { state.mem[k] = (state.mem[k] || []).slice(-60); });
+            state.all[state.id] = state.mem;
+            localStorage.setItem(PRISM_LOCAL_KEY, JSON.stringify(state.all));
+        } catch (e) {}
+    }
+    function prismLocalClassify(query) {
+        const raw = String(query || '');
+        const t = ' ' + smart3Norm(raw) + ' ';
+        const events = [];
+        const pm = t.match(/(?:pain|dard)\s*(?:is|hai|=|:)?\s*(\d{1,2})\s*(?:\/\s*10|out of 10|number)?/);
+        if (pm && parseInt(pm[1],10) <= 10 && /(pain|dard)/.test(t) && /\d/.test(t)) events.push({ type:'pain_score', value: parseInt(pm[1],10) });
+        if (/(exercise kar liya|exercise kar li|exercise ho gaya|exercise done|workout done|vyayam kar liya|exercise complete|kar liya exercise|i have done my exercises|aaj ki exercise ho gayi|kasrat kar li|व्यायाम हो गया|व्यायाम कर लिया|कसरत कर ली)/.test(t)) events.push({ type:'exercise_done', value:'done' });
+        if (/(exercise).*(easy|aasan|asaan|halka laga|bahut easy|bahut aasan|aram se ho gaya)|easy laga|aasan laga|बहुत आसान/.test(t)) events.push({ type:'exercise_feedback', value:'easy' });
+        if (/(exercise).*(hard|mushkil|bahut tough|tough laga|nahi ho raha|nahi ho paya|thak gaya|thak gayi|bahut zor laga)|mushkil laga|hard laga|बहुत कठिन/.test(t)) events.push({ type:'exercise_feedback', value:'hard' });
+        if (/(exercise).*(painful|dard hua|dard ho gaya|dard badh)|exercise se dard|dard wala exercise/.test(t)) events.push({ type:'exercise_feedback', value:'painful' });
+        [['swelling',/(swelling|sujan|सूजन)/],['stiffness',/(stiffness|akad|जकड़न)/],['numbness',/(numbness|sunn|सुन्न)/],['weakness',/(weakness|kamzori|कमज़ोरी)/],['fever',/(fever|bukhar|बुखार)/],['fall',/(fall|gir gaya|gir gayi|गिर)/]].forEach(([cat,re]) => {
+            if (re.test(t)) events.push({ type:'symptom', value:cat });
+        });
+        if (/(neend|sleep|sona|soya|soyi)/.test(t)) {
+            if (/(achhi|acchi|good|theek|thik|badhiya|अच्छी|ठीक)/.test(t)) events.push({ type:'sleep_quality', value:'good' });
+            else if (/(kharab|nahi aayi|nahi ayi|poor|bad|disturbed|tooti|खराब|नहीं आई)/.test(t)) events.push({ type:'sleep_quality', value:'poor' });
+        }
+        if (/(appointment|book|renewal|renew|package khatm|kab aau|अपॉइंटमेंट)/.test(t)) events.push({ type:'appointment_interest', value:'appointment' });
+        if (/(google review|review dena|review dunga|review dungi|समीक्षा)/.test(t)) events.push({ type:'review_interest', value:'review' });
+        return events;
+    }
+    function prismLocalCollect(query, ctx) {
+        if (!ctx || !ctx.isLoggedIn || !ctx.id) return { events: [], mem: null };
+        const state = prismLocalLoad(ctx);
+        const events = prismLocalClassify(query);
+        const now = Date.now();
+        events.forEach(ev => {
+            const bucket = ev.type === 'pain_score' ? 'pain' : ev.type === 'exercise_feedback' ? 'feedback' :
+                           ev.type === 'exercise_done' ? 'exDone' : ev.type === 'symptom' ? 'symptoms' :
+                           ev.type === 'sleep_quality' ? 'sleep' : 'topics';
+            const arr = state.mem[bucket] || (state.mem[bucket] = []);
+            const last = arr[arr.length - 1];
+            if (last && String(last.v) === String(ev.value) && (now - last.t) < 60000) return;
+            const _todM = String(query || '').toLowerCase();
+            const _tod = /(subah|morning|सुबह)/.test(_todM) ? 'morning' : /(dopahar|afternoon|दोपहर)/.test(_todM) ? 'afternoon' :
+                         /(shaam|sham|evening|शाम)/.test(_todM) ? 'evening' : /(raat|night|रात)/.test(_todM) ? 'night' :
+                         (new Date(now).getHours() < 12 ? 'morning' : new Date(now).getHours() < 17 ? 'afternoon' : new Date(now).getHours() < 21 ? 'evening' : 'night');
+            arr.push({ t: now, v: ev.value, type: ev.type, tod: _tod });
+        });
+        const topic = prismTopicOf(query);
+        const tarr = state.mem.topics || (state.mem.topics = []);
+        const tlast = tarr[tarr.length - 1];
+        if (!(tlast && tlast.v === topic && (now - tlast.t) < 60000)) tarr.push({ t: now, v: topic, type: 'topic' });
+        state.mem.lastAIVisit = now;
+        prismLocalSave(state);
+        return { events, mem: state.mem };
+    }
+    function prismPainTrendNote(mem, isHi) {
+        if (!mem || !mem.pain || mem.pain.length < 2) return '';
+        const a = mem.pain[mem.pain.length - 2].v, b = mem.pain[mem.pain.length - 1].v;
+        if (b < a) return isHi ? `\n\n📉 **प्रगति:** पिछली बार दर्द ${a}/10 था, अब ${b}/10 है — सुधार हो रहा है, ऐसे ही जारी रखें।`
+                               : `\n\n📉 **Progress:** Your pain was ${a}/10 last time and is ${b}/10 now — you are improving, keep going.`;
+        if (b > a) return isHi ? `\n\n📈 **ध्यान दें:** पिछली बार दर्द ${a}/10 था, अब ${b}/10 है — आज भार कम रखें और दर्द बढ़ता रहे तो क्लिनिक को बताएं।`
+                               : `\n\n📈 **Please note:** Your pain was ${a}/10 last time and is ${b}/10 now — keep today's load light and inform the clinic if it keeps rising.`;
+        return isHi ? `\n\n➡️ दर्द पिछली बार जितना ही है (${b}/10)। नियमित व्यायाम से धीरे-धीरे सुधार होगा।`
+                    : `\n\n➡️ Pain is the same as last time (${b}/10). Regular exercise brings gradual improvement.`;
+    }
+    function prismLocalAnswer(query, ctx, isHi) {
+        const t = ' ' + smart3Norm(query) + ' ';
+        const L = (en, hi) => isHi ? hi : en;
+        const contactLine = L(`\n\n**Clinic Contact:** ${CLINIC_CONTACT.phoneDisplay} (call / WhatsApp).`,
+                              `\n\n**क्लिनिक संपर्क:** ${CLINIC_CONTACT.phoneDisplay} (कॉल / व्हाट्सएप)।`);
+        const state = (ctx && ctx.id) ? prismLocalLoad(ctx) : null;
+        const mem = state ? state.mem : { feedback: [], pain: [], exDone: [] };
+        const fb = prismLocalClassify(query).find(e => e.type === 'exercise_feedback');
+        if (fb) {
+            const painfulCount = (mem.feedback || []).filter(f => f.v === 'painful').length + (fb.value === 'painful' ? 1 : 0);
+            if (fb.value === 'easy') return { title: L('😊 Exercise Felt Easy', '😊 व्यायाम आसान लगा'),
+                text: L(`Good — if pain stays within 2 out of 10 and there is no extra pain next morning, you may increase quantity very slowly (for example 2-3 extra repetitions). Do not jump suddenly; steady progress is safest.`,
+                        `अच्छा है — दर्द 2/10 के अंदर रहे और अगली सुबह अतिरिक्त दर्द न हो, तो मात्रा बहुत धीरे-धीरे बढ़ा सकते हैं (जैसे 2-3 बार अतिरिक्त)। अचानक न बढ़ाएं; स्थिर प्रगति सबसे सुरक्षित है।`),
+                actions: smartActions(isHi, ['exercises','precaution']) };
+            if (fb.value === 'hard') return { title: L('💪 Exercise Felt Hard', '💪 व्यायाम कठिन लगा'),
+                text: L(`That is common in the beginning. Do half the quantity, slower, with rest between sets. Correct movement matters more than completing full repetitions. If it stays very hard for 3-4 days, tell the clinic at your next session so we can adjust it.`,
+                        `शुरुआत में यह सामान्य है। आधी मात्रा में, धीरे-धीरे, सेट के बीच आराम लेकर करें। पूरी संख्या से अधिक सही गति महत्वपूर्ण है। 3-4 दिन बहुत कठिन रहे तो अगले सेशन में क्लिनिक को बताएं ताकि व्यायाम समायोजित किया जा सके।`),
+                actions: smartActions(isHi, ['exercises','contact']) };
+            return { title: L('⚠️ Exercise Was Painful', '⚠️ व्यायाम में दर्द हुआ'),
+                text: (painfulCount >= 2
+                    ? L(`You have reported painful exercise **${painfulCount} times**. Please do only half quantity today, stop the painful exercise, and **inform the clinic** so your plan can be changed. Do not push through sharp pain.`,
+                        `आपने **${painfulCount} बार** व्यायाम में दर्द बताया है। कृपया आज केवल आधी मात्रा करें, दर्द वाला व्यायाम रोक दें और **क्लिनिक को सूचित करें** ताकि योजना बदली जा सके। तेज़ दर्द में ज़ोर न लगाएं।`)
+                    : L(`Please reduce quantity by half today and move slower. Mild discomfort up to 2 out of 10 is acceptable, but sharp or increasing pain means stop that exercise. Note tomorrow morning's pain and tell me; if it repeats, inform the clinic.`,
+                        `कृपया आज मात्रा आधी कर दें और धीरे-धीरे करें। 2/10 तक हल्की असुविधा ठीक है, लेकिन तेज़ या बढ़ता दर्द हो तो वह व्यायाम रोक दें। कल सुबह का दर्द नोट करके मुझे बताइए; दोबारा हो तो क्लिनिक को सूचित करें।`)) + contactLine,
+                actions: smartActions(isHi, ['sek','contact']) };
+        }
+        const sleepEv = prismLocalClassify(query).find(e => e.type === 'sleep_quality');
+        if (sleepEv) {
+            return { title: L('🌙 Sleep Noted', '🌙 नींद नोट की गई'),
+                text: sleepEv.value === 'good'
+                    ? L(`Good sleep helps recovery a lot. Keep the same sleeping position and routine, and do your exercises in the daytime so the body rests well at night.`,
+                        `अच्छी नींद रिकवरी में बहुत मदद करती है। वही सोने की स्थिति और दिनचर्या रखें, व्यायाम दिन में करें ताकि रात को शरीर को अच्छा आराम मिले।`)
+                    : L(`Poor sleep can increase pain and stiffness next day. Keep a pillow supporting the painful part, avoid heavy exercise just before bed, keep the room cool and dark, and do gentle movement in the morning. If sleep stays disturbed for many days due to pain, inform the clinic.`,
+                        `खराब नींद से अगले दिन दर्द और जकड़न बढ़ सकती है। दर्द वाले भाग को तकिए का सहारा दें, सोने से ठीक पहले भारी व्यायाम न करें, कमरा ठंडा और अंधेरा रखें और सुबह हल्की गति करें। दर्द के कारण कई दिन नींद खराब रहे तो क्लिनिक को सूचित करें।`) + contactLine,
+                actions: smartActions(isHi, ['precaution','contact']) };
+        }
+        if (/(meri report|my summary|weekly summary|hafta|summary batao|record batao|meri jankari|मेरी जानकारी|सारांश)/.test(t)) {
+            const pains = (mem.pain || []).slice(-7);
+            const doneDays = new Set((mem.exDone || []).map(e => new Date(e.t).toDateString())).size;
+            const lastPain = pains.length ? pains[pains.length-1].v : null;
+            const firstPain = pains.length ? pains[0].v : null;
+            return { title: L('📊 Your Summary', '📊 आपका सारांश'),
+                text: L(`**Your recorded summary on this device:**\n• Pain checks: **${(mem.pain||[]).length}**${lastPain !== null ? ` (first noted ${firstPain}/10, latest ${lastPain}/10)` : ''}\n• Exercise done days: **${doneDays}**\n• Exercise feedback given: **${(mem.feedback||[]).length}**\n• Sessions attended: **${ctx.attendedCount || 0}**, remaining: **${ctx.remainingSessions || '-'}**\n\nKeep telling me your pain score and "exercise done" daily — your summary will become more accurate.`,
+                        `**इस डिवाइस पर आपका दर्ज सारांश:**\n• दर्द जांच: **${(mem.pain||[]).length}**${lastPain !== null ? ` (पहला दर्ज ${firstPain}/10, नवीनतम ${lastPain}/10)` : ''}\n• व्यायाम किए गए दिन: **${doneDays}**\n• व्यायाम प्रतिक्रिया: **${(mem.feedback||[]).length}**\n• सेशन पूरे: **${ctx.attendedCount || 0}**, शेष: **${ctx.remainingSessions || '-'}**\n\nरोज़ अपना दर्द स्कोर और "व्यायाम हो गया" बताते रहिए — सारांश और सटीक होगा।`),
+                actions: smartActions(isHi, ['exercises','contact']) };
+        }
+        return null;
+    }
+
+
+    function prismTopicOf(query) {
+        const t = ' ' + smart3Norm(query) + ' ';
+        if (/(pain|dard|पीड़ा|तकलीफ)/.test(t)) return 'pain';
+        if (/(exercise|vyayam|kasrat|व्यायाम)/.test(t)) return 'exercise';
+        if (/(precaution|savdhani|सावधानी)/.test(t)) return 'precaution';
+        if (/(condition|bimari|diagnosis|बीमारी|स्थिति)/.test(t)) return 'condition';
+        if (/(session|package|money|balance|wallet|due|fees)/.test(t)) return 'sessions_money';
+        if (/(appointment|book|renew|अपॉइंटमेंट)/.test(t)) return 'appointment';
+        if (/(report|mri|xray|test)/.test(t)) return 'report';
+        if (/(sleep|neend|sona|नींद)/.test(t)) return 'sleep';
+        if (/(diet|khana|food|protein)/.test(t)) return 'diet';
+        if (/(sek|ice|heat|garam|thanda|सेंक)/.test(t)) return 'ice_heat';
+        return 'general';
+    }
+    function prismFmtDate(ts, isHi) {
+        try { return new Date(ts).toLocaleDateString(isHi ? 'hi-IN' : 'en-IN', { day:'numeric', month:'short' }); } catch (e) { return ''; }
+    }
+    // Proactive check-in on open, based on device memory. Once per session.
+    let prismProactiveShown = false;
+    function prismProactiveCheckin(ctx, isHi) {
+        if (!ctx || !ctx.isLoggedIn || !ctx.id || prismProactiveShown) return null;
+        prismProactiveShown = true;
+        const L = (en, hi) => isHi ? hi : en;
+        try { if (prismPlanInactive(ctx, 7).inactive) return prismInactiveAnswer(isHi); } catch (e) {}
+        const state = prismLocalLoad(ctx);
+        const mem = state.mem;
+        const lastVisit = mem.lastAIVisit || null;
+        mem.lastAIVisit = Date.now();
+        prismLocalSave(state);
+        const pains = mem.pain || [], done = mem.exDone || [], fb = mem.feedback || [];
+        const lines = [];
+        if (pains.length) {
+            const last = pains[pains.length - 1];
+            lines.push(L(`Last time (${prismFmtDate(last.t,false)}) your pain was **${last.v}/10**. How is it today?`,
+                         `पिछली बार (${prismFmtDate(last.t,true)}) आपका दर्द **${last.v}/10** था। आज कैसा है?`));
+            if (pains.length >= 2) {
+                const prev = pains[pains.length - 2].v;
+                if (last.v < prev) lines.push(L(`Good news: it has improved from ${prev}/10 to ${last.v}/10. Keep the same routine.`,
+                                                `अच्छी बात: दर्द ${prev}/10 से घटकर ${last.v}/10 हुआ है। वही दिनचर्या जारी रखें।`));
+                else if (last.v > prev) lines.push(L(`It had increased from ${prev}/10 to ${last.v}/10 — please keep today's load light and tell me today's score.`,
+                                                     `दर्द ${prev}/10 से बढ़कर ${last.v}/10 हुआ था — कृपया आज भार हल्का रखें और आज का स्कोर बताइए।`));
+            }
+        }
+        const lastDone = done.length ? done[done.length - 1].t : null;
+        const doneToday = lastDone && new Date(lastDone).toDateString() === new Date().toDateString();
+        if (!doneToday) lines.push(L(`Have you done today's exercises? Tap below after completing them.`,
+                                      `क्या आपने आज के व्यायाम कर लिए? पूरे करने के बाद नीचे दबाएँ।`));
+        else lines.push(L(`You have already completed today's exercises — well done.`, `आप आज के व्यायाम पूरे कर चुके हैं — बहुत बढ़िया।`));
+        if (fb.length && fb[fb.length - 1].v === 'painful') lines.push(L(`Last time exercise felt painful, so today do half quantity and stop any painful movement.`,
+                                                                          `पिछली बार व्यायाम में दर्द हुआ था, इसलिए आज आधी मात्रा करें और दर्द वाली गति रोक दें।`));
+        const _streak = prismStreakDays(mem);
+        if (_streak >= 2) lines.push(L(`You are on a **${_streak}-day exercise streak** — keep it going today.`,
+                                        `आपकी **${_streak} दिन की व्यायाम श्रृंखला** चल रही है — आज भी जारी रखें।`));
+        if (mem.goal && mem.goal.text) lines.push(L(`Remember your goal: **${mem.goal.text}**. Today's exercises take you one step closer.`,
+                                                    `अपना लक्ष्य याद रखें: **${mem.goal.text}**। आज के व्यायाम आपको एक कदम और करीब ले जाएंगे।`));
+        if (!doneToday && new Date().getHours() >= 17) lines.push(L(`It is evening and today's exercises are still pending — please complete them now, gently.`,
+                                                                    `शाम हो गई है और आज के व्यायाम अभी बाकी हैं — कृपया अभी धीरे-धीरे पूरे कर लें।`));
+        if (!pains.length && !done.length) lines.push(L(`Tell me your pain score (0-10) daily and tap "Exercise Done" after exercises — I will remember your progress on this device and guide you better.`,
+                                                        `रोज़ अपना दर्द स्कोर (0-10) बताइए और व्यायाम के बाद "व्यायाम हो गया" दबाएँ — मैं इस डिवाइस पर आपकी प्रगति याद रखकर बेहतर मार्गदर्शन करूंगा।`));
+        return { title: L('🌿 Today\'s Check-in', '🌿 आज की जांच'), text: lines.join('\n\n'),
+            actions: [
+                { label: L('🩺 Check My Pain', '🩺 मेरा दर्द जांचें'), onclick: "PrismAI.ask('Pain check')" },
+                { label: L('✅ Exercise Done', '✅ व्यायाम हो गया'), onclick: "PrismAI.ask('I have done my exercises')" },
+                { label: L('📊 My Summary', '📊 मेरा सारांश'), onclick: "PrismAI.ask('Show my summary')" }
+            ] };
+    }
+    function prismPredictedActions(query, responseObj, isHi) {
+        const topic = prismTopicOf(query);
+        const L = (en, hi) => isHi ? hi : en;
+        const byTopic = {
+            pain: [ { label: L('❄️ Ice or Heat','❄️ गरम या ठंडा सेंक'), onclick: "PrismAI.ask('When to use ice vs warm water bag?')" },
+                    { label: L('⚠️ Precautions','⚠️ सावधानियां'), onclick: "PrismAI.ask('Precautions for me')" } ],
+            exercise: [ { label: L('😊 Exercise Felt Easy','😊 व्यायाम आसान लगा'), onclick: "PrismAI.ask('Exercise felt easy')" },
+                        { label: L('⚠️ Exercise Was Painful','⚠️ व्यायाम में दर्द हुआ'), onclick: "PrismAI.ask('Exercise was painful')" } ],
+            condition: [ { label: L('⚠️ Precautions','⚠️ सावधानियां'), onclick: "PrismAI.ask('Precautions for me')" },
+                         { label: L('🏋️ My Exercises','🏋️ मेरे व्यायाम'), onclick: "PrismAI.ask('Explain my prescribed exercises')" } ],
+            sessions_money: [ { label: L('📞 Contact Clinic','📞 क्लिनिक संपर्क'), onclick: "PrismAI.ask('Book / Contact clinic')" } ],
+            appointment: [ { label: L('📞 Contact Clinic','📞 क्लिनिक संपर्क'), onclick: "PrismAI.ask('Book / Contact clinic')" } ],
+            sleep: [ { label: L('🛌 Sleeping Posture','🛌 सोने की स्थिति'), onclick: "PrismAI.ask('What is the best sleeping posture for my pain?')" } ],
+            report: [ { label: L('ℹ️ About My Condition','ℹ️ मेरी स्थिति'), onclick: "PrismAI.ask('About my condition')" } ],
+            general: [ { label: L('🩺 Check My Pain','🩺 मेरा दर्द जांचें'), onclick: "PrismAI.ask('Pain check')" },
+                       { label: L('📊 My Summary','📊 मेरा सारांश'), onclick: "PrismAI.ask('Show my summary')" } ]
+        };
+        const existing = (responseObj && responseObj.actions) || [];
+        const labels = new Set(existing.map(a => a.label));
+        const merged = existing.slice();
+        (byTopic[topic] || byTopic.general).forEach(a => { if (!labels.has(a.label) && merged.length < 4) merged.push(a); });
+        return merged;
+    }
+
+    /* ========================================================================
+     * UIFIX32 — AI inactive rule + smarter round.
+     * AI answers stop after >7 continuous days without attending a session
+     * (anchor = latest of last session / prescription date; prescribed
+     * today never triggers) or when case is Closed. Only book-appointment
+     * message + Call/WhatsApp. Emergency red-flag safety reply still shows.
+     * Portal access itself is never blocked. Missing dates fail open.
+     * ======================================================================== */
+    function prismPlanInactive(ctx, thresholdDays) {
+        try {
+            if (!ctx || !ctx.isLoggedIn) return { inactive: false, closed: false, days: null };
+            const balSt = String(ctx.balanceCaseStatus || '').trim().toLowerCase();
+            let closed = false;
+            if (balSt) closed = ['closed','close','case closed','inactive','discharged','completed'].indexOf(balSt) !== -1;
+            else if (ctx.balanceClosed === true) closed = true;
+            else if (ctx.balanceClosed === false) closed = false;
+            else closed = /closed/i.test(String(ctx.caseStatus || ''));
+            if (closed) return { inactive: true, closed: true, days: null };
+            let anchor = null;
+            const consider = v => { if (!v) return; const d = new Date(v); if (!isNaN(d.getTime()) && (!anchor || d > anchor)) anchor = d; };
+            consider(ctx.latestVisitDate);
+            (ctx.exercises || []).forEach(ex => { if (ex) consider(ex[7]); });
+            (ctx.instructions || []).forEach(inst => { if (inst) consider(inst[7]); });
+            if (!anchor) return { inactive: false, closed: false, days: null };
+            const now = new Date(); now.setHours(0,0,0,0);
+            const a = new Date(anchor); a.setHours(0,0,0,0);
+            const days = Math.round((now - a) / 86400000);
+            return { inactive: days > thresholdDays, closed: false, days: days };
+        } catch (e) { return { inactive: false, closed: false, days: null }; }
+    }
+    function prismIsRedFlagQuery(q) {
+        const s = String(q || '');
+        if (/(chest pain|seene me dard|seene mein dard|chhati me dard|saans phool|saans ful|sans phool|breathless|breathing difficulty|bladder|bowel|peshab ruk|pesab ruk|सीने में दर्द|सांस फूल)/i.test(s)) return true;
+        try { return (CLINICAL_KB.redFlags || []).some(rf => rf.pattern.test(s)); }
+        catch (e) { return false; }
+    }
+    function prismInactiveAnswer(isHi) {
+        const L = (en, hi) => isHi ? hi : en;
+        return { title: L('📅 Please Book an Appointment', '📅 कृपया अपॉइंटमेंट बुक करें'),
+            text: L('Your treatment plan is currently inactive. Please book an appointment to attend a session at the clinic so your treatment, exercises and AI guidance can continue.\n\n**Clinic Contact:** +91 97080 59081',
+                    'आपका उपचार प्लान वर्तमान में सक्रिय नहीं है। कृपया अपॉइंटमेंट बुक करके क्लिनिक में सेशन के लिए आएं ताकि आपका उपचार, व्यायाम और AI मार्गदर्शन जारी रह सके।\n\n**क्लिनिक संपर्क:** +91 97080 59081'),
+            actions: [
+                { label: L('📞 Call to Book Appointment', '📞 अपॉइंटमेंट के लिए कॉल करें'), href: 'tel:+919708059081' },
+                { label: L('💬 Book Appointment on WhatsApp', '💬 व्हाट्सएप पर अपॉइंटमेंट बुक करें'), href: 'https://wa.me/919708059081?text=' + encodeURIComponent('Hello Prism Physiotherapy, I would like to book an appointment for my physiotherapy session.') }
+            ] };
+    }
+    function prismStreakDays(mem) {
+        const days = new Set(((mem && mem.exDone) || []).map(e => new Date(e.t).toDateString()));
+        let streak = 0; const d = new Date();
+        if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
+        while (days.has(d.toDateString())) { streak++; d.setDate(d.getDate() - 1); }
+        return streak;
+    }
+    function prismSmart4Answer(query, ctx, isHi) {
+        const raw = String(query || '');
+        const t = ' ' + smart3Norm(raw) + ' ';
+        const L = (en, hi) => isHi ? hi : en;
+        const next = step => L(`\n\n**Next step:** ${step}`, `\n\n**अगला कदम:** ${step}`);
+        if (prismIsRedFlagQuery(raw)) return null;
+        const state = (ctx && ctx.id) ? prismLocalLoad(ctx) : null;
+        const mem = state ? state.mem : { pain: [], feedback: [], exDone: [], symptoms: [] };
+        const goalSet = raw.match(/(?:mera goal|my goal|goal hai|lakshya hai|goal is)\s*(?:hai|is|:)?\s*(.+)/i);
+        if (goalSet && goalSet[1] && !/(kaisa|progress|pura hua|complete)/i.test(raw)) {
+            const goal = goalSet[1].trim().replace(/[।.]$/, '');
+            if (state) { mem.goal = { text: goal, t: Date.now() }; prismLocalSave(state); }
+            return { title: L('🎯 Goal Saved', '🎯 लक्ष्य दर्ज किया गया'),
+                text: L(`**Your goal:** ${goal}\n\nI have remembered it on this device. Small daily progress counts: do your prescribed exercises, keep pain within 2 out of 10, and tell me your pain score daily so we can track progress towards this goal together.`,
+                        `**आपका लक्ष्य:** ${goal}\n\nमैंने इसे इस डिवाइस पर याद रख लिया है। रोज़ की छोटी प्रगति महत्वपूर्ण है: निर्धारित व्यायाम करें, दर्द 2/10 के अंदर रखें और रोज़ अपना दर्द स्कोर बताइए ताकि हम मिलकर इस लक्ष्य की प्रगति देख सकें।`)
+                    + next(L("Do today's exercises and tell me your pain score.", 'आज के व्यायाम करें और अपना दर्द स्कोर बताइए।')),
+                actions: smartActions(isHi, ['exercises','precaution']) };
+        }
+        if (/(mera goal|my goal|goal kaisa|goal progress|lakshya)/.test(t)) {
+            if (mem.goal && mem.goal.text) {
+                const pains = mem.pain || [];
+                const trend = pains.length >= 2 ? L(` Your pain has gone from ${pains[0].v}/10 to ${pains[pains.length-1].v}/10 since you started noting it.`,
+                                                    ` दर्द नोट करना शुरू करने के बाद से आपका दर्द ${pains[0].v}/10 से ${pains[pains.length-1].v}/10 हुआ है।`) : '';
+                return { title: L('🎯 Your Goal', '🎯 आपका लक्ष्य'),
+                    text: L(`**Your goal:** ${mem.goal.text}${trend}\n\nKeep going steadily — regular exercise and attending sessions on time are the fastest way to reach it. Tell me when you achieve any part of it.`,
+                            `**आपका लक्ष्य:** ${mem.goal.text}${trend}\n\nस्थिर रूप से आगे बढ़ते रहिए — नियमित व्यायाम और समय पर सेशन आना ही इसे पाने का सबसे तेज़ तरीका है। इसका कोई भी भाग पूरा हो तो मुझे बताइए।`)
+                        + next(L("Complete today's exercises.", 'आज के व्यायाम पूरे करें।')),
+                    actions: smartActions(isHi, ['exercises','contact']) };
+            }
+            return { title: L('🎯 Set Your Goal', '🎯 अपना लक्ष्य तय करें'),
+                text: L('Tell me your goal in your own words, for example: "My goal is to climb stairs without pain." I will remember it and encourage you towards it.',
+                        'अपना लक्ष्य अपने शब्दों में बताइए, जैसे: "मेरा लक्ष्य बिना दर्द सीढ़ी चढ़ना है।" मैं इसे याद रखकर आपको प्रोत्साहित करूंगा।')
+                    + next(L('Type your goal now.', 'अभी अपना लक्ष्य लिखिए।')),
+                actions: smartActions(isHi, ['exercises']) };
+        }
+        if (/(hafta kaisa|mera hafta|weekly|week kaisa|7 din ka|pichhle hafte|last week|सप्ताह)/.test(t)) {
+            const since = Date.now() - 7 * 86400000;
+            const pains = (mem.pain || []).filter(e => e.t >= since);
+            const doneDays = new Set((mem.exDone || []).filter(e => e.t >= since).map(e => new Date(e.t).toDateString())).size;
+            const syms = (mem.symptoms || []).filter(e => e.t >= since).length;
+            const avg = pains.length ? (pains.reduce((a,e) => a + e.v, 0) / pains.length).toFixed(1) : null;
+            const streak = prismStreakDays(mem);
+            return { title: L('📅 Your Week', '📅 आपका सप्ताह'),
+                text: L(`**Last 7 days on this device:**\n• Pain checks: **${pains.length}**${avg !== null ? `, average pain **${avg}/10** (first ${pains[0].v}/10, latest ${pains[pains.length-1].v}/10)` : ''}\n• Exercise done: **${doneDays} day(s)**${streak > 1 ? `, current streak **${streak} days**` : ''}\n• Symptoms noted: **${syms}**\n• Sessions attended (total): **${ctx.attendedCount || 0}**, remaining: **${ctx.remainingSessions || '-'}**`,
+                        `**पिछले 7 दिन इस डिवाइस पर:**\n• दर्द जांच: **${pains.length}**${avg !== null ? `, औसत दर्द **${avg}/10** (पहला ${pains[0].v}/10, नवीनतम ${pains[pains.length-1].v}/10)` : ''}\n• व्यायाम किए: **${doneDays} दिन**${streak > 1 ? `, वर्तमान श्रृंखला **${streak} दिन**` : ''}\n• दर्ज लक्षण: **${syms}**\n• सेशन पूरे (कुल): **${ctx.attendedCount || 0}**, शेष: **${ctx.remainingSessions || '-'}**`)
+                    + next(doneDays >= 5 ? L('Excellent consistency — keep the same routine this week.', 'बहुत अच्छी नियमितता — इस सप्ताह वही दिनचर्या रखें।')
+                                          : L('Aim for exercise on at least 5 days this week.', 'इस सप्ताह कम से कम 5 दिन व्यायाम का लक्ष्य रखें।')),
+                actions: smartActions(isHi, ['exercises','contact']) };
+        }
+        if (/(streak|lagatar kitne din|series kitni|लगातार)/.test(t)) {
+            const streak = prismStreakDays(mem);
+            return { title: L('🔥 Exercise Streak', '🔥 व्यायाम श्रृंखला'),
+                text: L(streak > 0 ? `You have done exercises for **${streak} day(s) in a row**. Consistency like this is what brings recovery — do not break the chain today.`
+                                   : 'No active exercise streak yet. Do today\'s exercises and tell me "exercise done" to start your streak.',
+                        streak > 0 ? `आपने **लगातार ${streak} दिन** व्यायाम किए हैं। यही नियमितता रिकवरी लाती है — आज यह श्रृंखला न तोड़ें।`
+                                   : 'अभी कोई व्यायाम श्रृंखला शुरू नहीं हुई है। आज के व्यायाम करके मुझे "व्यायाम हो गया" बताइए और श्रृंखला शुरू कीजिए।')
+                    + next(L("Complete today's exercises.", 'आज के व्यायाम पूरे करें।')),
+                actions: smartActions(isHi, ['exercises']) };
+        }
+        if (/(sab mila|overall salah|combined|mere liye kya sahi|kya karna chahiye mujhe|personal salah|personalised advice|personalized advice)/.test(t)) {
+            const pains = mem.pain || [], fb = mem.feedback || [];
+            const lastPain = pains.length ? pains[pains.length-1].v : null;
+            const painful = fb.filter(f => f.v === 'painful').length;
+            const gap = smart3DaysSince(ctx.latestVisitDate);
+            const bits = [];
+            bits.push(L(`**Your condition:** ${ctx.diagnosis || 'under treatment'}.`, `**आपकी स्थिति:** ${ctx.diagnosis || 'उपचाराधीन'}।`));
+            if (lastPain !== null) bits.push(L(`**Pain:** latest noted ${lastPain}/10${pains.length >= 2 ? ` (earlier ${pains[0].v}/10)` : ''} — ${lastPain <= 3 ? 'well controlled, keep progressing slowly' : lastPain <= 5 ? 'moderate, keep load half and steady' : 'high, reduce load and inform the clinic'}.`,
+                                              `**दर्द:** नवीनतम दर्ज ${lastPain}/10${pains.length >= 2 ? ` (पहले ${pains[0].v}/10)` : ''} — ${lastPain <= 3 ? 'अच्छी तरह नियंत्रित है, धीरे-धीरे आगे बढ़ें' : lastPain <= 5 ? 'मध्यम है, भार आधा और स्थिर रखें' : 'अधिक है, भार कम करें और क्लिनिक को सूचित करें'}।`));
+            if (painful) bits.push(L(`**Exercise feedback:** painful ${painful} time(s) — keep quantity half for painful movements.`,
+                                     `**व्यायाम प्रतिक्रिया:** ${painful} बार दर्द हुआ — दर्द वाली गतियों की मात्रा आधी रखें।`));
+            if (gap !== null) bits.push(L(`**Last session:** ${gap} day(s) ago${gap >= 5 ? ' — please book your next session soon to stay on track' : ''}.`,
+                                          `**अंतिम सेशन:** ${gap} दिन पहले${gap >= 5 ? ' — प्रगति बनाए रखने के लिए जल्द अगला सेशन बुक करें' : ''}।`));
+            if (mem.goal && mem.goal.text) bits.push(L(`**Your goal:** ${mem.goal.text}.`, `**आपका लक्ष्य:** ${mem.goal.text}।`));
+            return { title: L('🧭 Personal Advice For You', '🧭 आपके लिए व्यक्तिगत सलाह'),
+                text: bits.join('\n\n') + next(L("Do today's exercises at the advised load and report your pain score.", 'सलाह के अनुसार आज के व्यायाम करें और दर्द स्कोर बताइए।')),
+                actions: smartActions(isHi, ['exercises','precaution','contact']) };
+        }
+        if (/(mausam|thand me dard|barish me dard|weather|ठंड में दर्द|मौसम)/.test(t)) {
+            return { title: L('🌦️ Weather and Pain', '🌦️ मौसम और दर्द'),
+                text: L('Cold and damp weather can make joints feel stiffer and pain more noticeable. Keep the painful part warm, do gentle movement every hour, use a warm pack for stiffness (not on fresh swelling), and do not skip exercises on such days — reduce quantity if needed, but keep moving.',
+                        'ठंड और नमी वाले मौसम में जोड़ अधिक जकड़े और दर्द अधिक महसूस हो सकता है। दर्द वाले भाग को गर्म रखें, हर घंटे हल्की गति करें, जकड़न पर गरम सेंक करें (ताज़ी सूजन पर नहीं) और ऐसे दिनों में व्यायाम न छोड़ें — ज़रूरत हो तो मात्रा कम करें, लेकिन गति जारी रखें।')
+                    + next(L('Do 5 minutes of gentle movement now.', 'अभी 5 मिनट हल्की गति करें।')),
+                actions: smartActions(isHi, ['sek','exercises']) };
+        }
+        if (/(yatra|safar|travel|train me|flight|long journey|यात्रा|सफर)/.test(t)) {
+            return { title: L('🧳 Travel Advice', '🧳 यात्रा सलाह'),
+                text: L('**Before travel:** inform the clinic if it is a long journey. **During travel:** get up and walk or move ankles/shoulders every 45-60 minutes, keep a small pillow supporting the painful part, avoid lifting heavy luggage, and stay hydrated. **After reaching:** gentle exercises and rest; if pain stays increased beyond 2 days, contact the clinic.',
+                        '**यात्रा से पहले:** लंबी यात्रा हो तो क्लिनिक को बताएं। **यात्रा के दौरान:** हर 45-60 मिनट में उठकर चलें या टखने/कंधे हिलाएं, दर्द वाले भाग को छोटे तकिए का सहारा दें, भारी सामान न उठाएं और पानी पीते रहें। **पहुंचने के बाद:** हल्के व्यायाम और आराम; दर्द 2 दिन से अधिक बढ़ा रहे तो क्लिनिक से संपर्क करें।')
+                    + next(L('Plan your movement breaks before starting the journey.', 'यात्रा शुरू करने से पहले गति-विराम की योजना बनाएं।')),
+                actions: smartActions(isHi, ['precaution','contact']) };
+        }
+        if (/(kaam par wapas|office join|duty join|return to work|kaam shuru|नौकरी|कार्यालय)/.test(t)) {
+            return { title: L('💼 Returning to Work', '💼 काम पर वापसी'),
+                text: L('Return gradually: start with lighter duties, change position every 30-45 minutes, avoid heavy lifting and prolonged bending/sitting in the first days, and continue home exercises. If pain increases beyond 2 out of 10 and does not settle by next morning, reduce workload and inform the clinic. Please confirm your return-to-work readiness at your next session.',
+                        'धीरे-धीरे वापसी करें: हल्के काम से शुरू करें, हर 30-45 मिनट में स्थिति बदलें, शुरुआती दिनों में भारी उठाना और लंबे समय झुकना/बैठना टालें और घरेलू व्यायाम जारी रखें। दर्द 2/10 से अधिक बढ़े और अगली सुबह तक ठीक न हो तो काम का भार कम करें और क्लिनिक को सूचित करें। काम पर वापसी की तैयारी अगले सेशन में अवश्य पुष्टि करें।')
+                    + next(L('Discuss your work duties at the next session.', 'अगले सेशन में अपने काम के बारे में चर्चा करें।')),
+                actions: smartActions(isHi, ['precaution','contact']) };
+        }
+        if (/(khel|sports|cricket|football|running shuru|daudna|खेल|दौड़)/.test(t)) {
+            return { title: L('🏃 Return to Sports', '🏃 खेल में वापसी'),
+                text: L('Do not return to full sports suddenly. First you should walk fast without pain, do your strengthening exercises fully, and have no swelling next morning. Then start light practice for a short time and increase slowly. Running, jumping and match play should begin only after your physiotherapist clears you at a session.',
+                        'अचानक पूरा खेल शुरू न करें। पहले बिना दर्द तेज़ चलना, मजबूती व्यायाम पूरी तरह करना और अगली सुबह सूजन न होना चाहिए। फिर थोड़े समय हल्का अभ्यास शुरू करके धीरे-धीरे बढ़ाएं। दौड़, कूद और मैच केवल फिजियोथेरेपिस्ट की अनुमति के बाद ही शुरू करें।')
+                    + next(L('Ask for sports-clearance testing at your next session.', 'अगले सेशन में खेल-अनुमति जांच के बारे में पूछें।')),
+                actions: smartActions(isHi, ['exercises','contact']) };
+        }
+        if (/(wazan kam|weight loss|motapa|weight kam|वज़न|मोटापा)/.test(t) || /(wazan kam|weight loss|motapa)/i.test(raw)) {
+            return { title: L('⚖️ Weight Management', '⚖️ वज़न प्रबंधन'),
+                text: L('Healthy weight reduces load on joints and helps recovery. General guidance: walk daily as advised, eat protein in every meal, reduce sugar, fried food and late-night heavy meals, sleep well, and lose weight slowly (about 0.5 kg per week is a safe general pace). For a personal diet plan, please consult your doctor or a dietitian.',
+                        'स्वस्थ वज़न जोड़ों का भार कम करता है और रिकवरी में मदद करता है। सामान्य सलाह: सलाह अनुसार रोज़ चलें, हर भोजन में प्रोटीन लें, चीनी, तला भोजन और देर रात भारी खाना कम करें, अच्छी नींद लें और वज़न धीरे-धीरे घटाएं (लगभग 0.5 किलो प्रति सप्ताह सुरक्षित सामान्य गति है)। व्यक्तिगत आहार योजना के लिए कृपया डॉक्टर या आहार विशेषज्ञ से परामर्श करें।')
+                    + next(L('Start with a daily walk and one lighter meal today.', 'आज से रोज़ की सैर और एक हल्का भोजन शुरू करें।')),
+                actions: smartActions(isHi, ['exercises','precaution']) };
+        }
+        return null;
+    }
+
+
+    /* ========================================================================
+     * UIFIX33 SMART LAYER ROUND 5 — symptom diary pattern, exercise plan
+     * intelligence, recovery score, smart reminders, natural conversation,
+     * broader intents. Device-local only, no backend. Active patients only
+     * (7-day AI block / 15-day exercise hide rules unchanged, checked
+     * before this layer in generatePersonalizedAnswer).
+     * ======================================================================== */
+    function prismRecoveryScore(ctx, mem) {
+        let score = 50; const reasons = [];
+        const pains = (mem && mem.pain) || [];
+        if (pains.length) {
+            const last = pains[pains.length - 1].v;
+            score += (5 - last) * 4;
+            reasons.push({ en: `latest pain ${last}/10`, hi: `नवीनतम दर्द ${last}/10` });
+            if (pains.length >= 2) {
+                const diff = pains[0].v - last;
+                score += Math.max(-10, Math.min(10, diff * 3));
+                reasons.push({ en: diff > 0 ? `pain improved by ${diff} point(s)` : diff < 0 ? `pain increased by ${-diff} point(s)` : 'pain steady',
+                               hi: diff > 0 ? `दर्द ${diff} अंक घटा` : diff < 0 ? `दर्द ${-diff} अंक बढ़ा` : 'दर्द स्थिर है' });
+            }
+        }
+        const streak = prismStreakDays(mem || {});
+        score += Math.min(15, streak * 3);
+        if (streak) reasons.push({ en: `${streak}-day exercise streak`, hi: `${streak} दिन की व्यायाम श्रृंखला` });
+        const done7 = new Set(((mem && mem.exDone) || []).filter(e => e.t >= Date.now() - 7*86400000).map(e => new Date(e.t).toDateString())).size;
+        score += done7 >= 5 ? 8 : done7 >= 3 ? 4 : 0;
+        const gap = smart3DaysSince(ctx && ctx.latestVisitDate);
+        if (gap !== null) { score += gap <= 3 ? 7 : gap <= 5 ? 3 : -5;
+            reasons.push({ en: `last session ${gap} day(s) ago`, hi: `अंतिम सेशन ${gap} दिन पहले` }); }
+        const painful = ((mem && mem.feedback) || []).filter(f => f.v === 'painful').length;
+        score -= Math.min(10, painful * 4);
+        return { score: Math.max(5, Math.min(98, Math.round(score))), reasons };
+    }
+    function prismSmart5Answer(query, ctx, isHi) {
+        const raw = String(query || '');
+        const t = ' ' + smart3Norm(raw) + ' ';
+        const L = (en, hi) => isHi ? hi : en;
+        const next = step => L(`\n\n**Next step:** ${step}`, `\n\n**अगला कदम:** ${step}`);
+        const follow = q => L(`\n\n${q}`, `\n\n${q}`);
+        if (prismIsRedFlagQuery(raw)) return null;
+        const state = (ctx && ctx.id) ? prismLocalLoad(ctx) : null;
+        const mem = state ? state.mem : { pain: [], feedback: [], exDone: [], symptoms: [], sleep: [] };
+        const rows = smartExerciseRows(ctx);
+        const bookActions = [
+            { label: L('📞 Call to Book Appointment', '📞 अपॉइंटमेंट के लिए कॉल करें'), href: 'tel:+919708059081' },
+            { label: L('💬 Book Appointment on WhatsApp', '💬 व्हाट्सएप पर अपॉइंटमेंट बुक करें'), href: 'https://wa.me/919708059081?text=' + encodeURIComponent('Hello Prism Physiotherapy, I would like to book an appointment for my physiotherapy session.') }
+        ];
+
+        // --- Symptom diary pattern ---
+        if (/(symptom diary|lakshan pattern|pattern batao|kab zyada hota|subah zyada|shaam ko kam|diary batao|लक्षण पैटर्न|पैटर्न)/.test(t)) {
+            const syms = (mem.symptoms || []).slice(-30);
+            const todName = { morning: L('morning','सुबह'), afternoon: L('afternoon','दोपहर'), evening: L('evening','शाम'), night: L('night','रात') };
+            const symName = { swelling: L('swelling','सूजन'), stiffness: L('stiffness','जकड़न'), numbness: L('numbness','सुन्नता'), weakness: L('weakness','कमज़ोरी'), fever: L('fever','बुखार'), fall: L('fall','गिरना') };
+            if (!syms.length) return { title: L('📔 Symptom Diary', '📔 लक्षण डायरी'),
+                text: L('Your symptom diary is empty on this device. Tell me daily, for example "stiffness in the morning" or "swelling in the evening", and I will show your pattern — which symptom comes at what time of day.',
+                        'इस डिवाइस पर आपकी लक्षण डायरी खाली है। रोज़ बताइए, जैसे "सुबह जकड़न होती है" या "शाम को सूजन होती है", और मैं आपका पैटर्न दिखाऊंगा — कौन सा लक्षण दिन के किस समय आता है।')
+                    + next(L('Tell me today\'s symptom with time, for example "morning stiffness".', 'आज का लक्षण समय के साथ बताइए, जैसे "सुबह जकड़न"।')),
+                actions: smartActions(isHi, ['precaution','exercises']) };
+            const byTod = {}, bySym = {};
+            syms.forEach(e => { const tod = e.tod || 'morning'; byTod[tod] = (byTod[tod] || 0) + 1; bySym[e.v] = (bySym[e.v] || 0) + 1; });
+            const topTod = Object.entries(byTod).sort((a,b) => b[1]-a[1])[0];
+            const topSym = Object.entries(bySym).sort((a,b) => b[1]-a[1])[0];
+            const todLines = Object.entries(byTod).sort((a,b) => b[1]-a[1]).map(([k,v]) => `• ${todName[k] || k}: **${v}**`).join('\n');
+            const advice = topTod[0] === 'morning'
+                ? L('Morning symptoms are common due to overnight stiffness — gentle movement and warm pack in the morning usually help; do exercises after the body warms up.',
+                    'रात भर की जकड़न के कारण सुबह के लक्षण सामान्य हैं — सुबह हल्की गति और गरम सेंक से आमतौर पर आराम मिलता है; शरीर गरम होने के बाद व्यायाम करें।')
+                : topTod[0] === 'evening' || topTod[0] === 'night'
+                ? L('Evening symptoms usually mean the day\'s load was more — take short breaks, elevate/support the part in the evening, and keep exercise load steady, not heavy.',
+                    'शाम के लक्षण आमतौर पर दिन का भार अधिक होने का संकेत हैं — छोटे विराम लें, शाम को भाग को सहारा/ऊंचा रखें और व्यायाम भार स्थिर रखें, भारी नहीं।')
+                : L('Keep noting symptoms with time daily; a clear pattern helps your physiotherapist adjust treatment.',
+                    'रोज़ समय के साथ लक्षण नोट करते रहिए; स्पष्ट पैटर्न से फिजियोथेरेपिस्ट उपचार समायोजित कर सकते हैं।');
+            return { title: L('📔 Your Symptom Pattern', '📔 आपका लक्षण पैटर्न'),
+                text: L(`**Recorded on this device (${syms.length} entries):**\n${todLines}\n\nMost common symptom: **${symName[topSym[0]] || topSym[0]}** (${topSym[1]} time(s)), mostly in the **${todName[topTod[0]]}**.\n\n${advice}`,
+                        `**इस डिवाइस पर दर्ज (${syms.length} प्रविष्टियां):**\n${todLines}\n\nसबसे सामान्य लक्षण: **${symName[topSym[0]] || topSym[0]}** (${topSym[1]} बार), अधिकतर **${todName[topTod[0]]}** में।\n\n${advice}`)
+                    + next(L('Show this pattern at your next session.', 'अगले सेशन में यह पैटर्न दिखाइए।')),
+                actions: smartActions(isHi, ['precaution','contact']) };
+        }
+
+        // --- Recovery score ---
+        if (/(recovery score|mera score|score batao|kitna theek hua|progress score|रिकवरी स्कोर|स्कोर)/.test(t)) {
+            const r = prismRecoveryScore(ctx, mem);
+            const band = r.score >= 75 ? L('going very well 🌟','बहुत अच्छी चल रही है 🌟') : r.score >= 55 ? L('progressing steadily 👍','स्थिर रूप से आगे बढ़ रही है 👍') : r.score >= 40 ? L('needs more consistency 💪','अधिक नियमितता चाहिए 💪') : L('needs attention — please stay regular and inform the clinic if pain is high ⚠️','ध्यान चाहिए — नियमित रहिए और दर्द अधिक हो तो क्लिनिक को सूचित करें ⚠️');
+            return { title: L('📈 Your Recovery Score', '📈 आपका रिकवरी स्कोर'),
+                text: L(`**Recovery Score: ${r.score}/100** — your recovery is ${band}.\n\nThis score is based on: ${r.reasons.map(x => x.en).join(', ') || 'your sessions and daily check-ins'}.\n\nThis is only a simple guide from your daily check-ins on this device, not a medical report. Your physiotherapist checks real progress at sessions and **review after 2 weeks**.`,
+                        `**रिकवरी स्कोर: ${r.score}/100** — आपकी रिकवरी ${band}।\n\nयह स्कोर इन पर आधारित है: ${r.reasons.map(x => x.hi).join(', ') || 'आपके सेशन और रोज़ की जांच'}।\n\nयह केवल इस डिवाइस पर आपकी रोज़ की जांच से बना सरल मार्गदर्शन है, चिकित्सा रिपोर्ट नहीं। असली प्रगति फिजियोथेरेपिस्ट सेशन और **2 सप्ताह बाद समीक्षा** में जांचते हैं।`)
+                    + next(L('Tell me today\'s pain score to update your score.', 'स्कोर अपडेट करने के लिए आज का दर्द स्कोर बताइए।')),
+                actions: smartActions(isHi, ['exercises','sessions']) };
+        }
+
+        // --- Exercise plan intelligence: order / time / rest / split ---
+        if (/(exercise kab karu|kis time exercise|exercise ka time|order kya|kaunsi exercise pehle|pehle kaunsi|rest day|aaram ka din|split|do hisso|subah ya shaam exercise|व्यायाम कब|किस समय)/.test(t)) {
+            const names = rows.map(r => r.name);
+            const split = names.length >= 7
+                ? L(`You have **${names.length} exercises**, so split them: do half in the morning and half in the evening. This keeps quality high and pain low.\n• **Morning:** ${names.slice(0, Math.ceil(names.length/2)).join(', ')}\n• **Evening:** ${names.slice(Math.ceil(names.length/2)).join(', ')}`,
+                    `आपके **${names.length} व्यायाम** हैं, इसलिए बांटकर करें: आधे सुबह और आधे शाम। इससे गुणवत्ता अच्छी और दर्द कम रहेगा।\n• **सुबह:** ${names.slice(0, Math.ceil(names.length/2)).join(', ')}\n• **शाम:** ${names.slice(Math.ceil(names.length/2)).join(', ')}`)
+                : names.length
+                ? L(`You have **${names.length} exercises** — do them together in one sitting, in this order: gentle/mobility first, then strengthening, stretching last: ${names.join(' → ')}.`,
+                    `आपके **${names.length} व्यायाम** हैं — एक साथ इस क्रम में करें: पहले हल्की गति, फिर मजबूती, अंत में खिंचाव: ${names.join(' → ')}।`)
+                : L('No exercises are prescribed for you yet. Please contact the clinic (+91 97080 59081) so your physiotherapist can prescribe your plan.', 'अभी आपके लिए कोई व्यायाम निर्धारित नहीं है। कृपया क्लिनिक से संपर्क करें (+91 97080 59081) ताकि आपके फिजियोथेरेपिस्ट आपका कार्यक्रम निर्धारित कर सकें।');
+            return { title: L('🗓️ Your Exercise Plan', '🗓️ आपकी व्यायाम योजना'),
+                text: split + L(`\n\n**Best time:** morning after the body warms up, or evening — whichever you can do daily without fail. Avoid heavy exercise just after meals and just before sleep.\n**Rest:** gentle exercises daily; strengthening on alternate days if muscles feel very tired. Complete rest only if pain is above 5/10 or the clinic advises.`,
+                                `\n\n**सर्वोत्तम समय:** सुबह शरीर गरम होने के बाद, या शाम — जो समय रोज़ बिना चूके हो सके। भोजन के तुरंत बाद और सोने से ठीक पहले भारी व्यायाम टालें।\n**आराम:** हल्के व्यायाम रोज़; मांसपेशियां बहुत थकी लगें तो मजबूती व्यायाम एक दिन छोड़कर। पूरा आराम केवल दर्द 5/10 से अधिक हो या क्लिनिक सलाह दे तब।`)
+                    + next(L('Fix one daily time today and tell me "exercise done" after completing.', 'आज एक रोज़ का समय तय करें और पूरा करके "व्यायाम हो गया" बताइए।')),
+                actions: smartActions(isHi, ['exercises','precaution']) };
+        }
+
+        // --- Smart reminders: next session / review / package ending ---
+        if (/(reminder|yaad dilao|next session kab|agla session|review kab|package khatm hone|session kab aau|याद दिला|अगला सेशन|समीक्षा कब)/.test(t)) {
+            const gap = smart3DaysSince(ctx.latestVisitDate);
+            const rem = parseInt(String(ctx.remainingSessions || ''), 10);
+            const bits = [];
+            if (gap !== null) bits.push(L(`**Last session:** ${gap} day(s) ago.`, `**अंतिम सेशन:** ${gap} दिन पहले।`));
+            if (!isNaN(rem)) bits.push(L(`**Sessions remaining:** ${rem}.`, `**शेष सेशन:** ${rem}।`));
+            let advice, needBook = false;
+            if (gap !== null && gap >= 5) { needBook = true; advice = L('It has been several days — please book your next session now so recovery does not slow down.', 'कई दिन हो गए हैं — रिकवरी धीमी न हो इसलिए कृपया अभी अगला सेशन बुक करें।'); }
+            else if (!isNaN(rem) && rem <= 2) { needBook = true; advice = L('Your package is ending soon. Please discuss renewal at the clinic so treatment continues without a break.', 'आपका पैकेज जल्द समाप्त होने वाला है। उपचार बिना रुकावट जारी रहे इसलिए क्लिनिक में नवीनीकरण पर चर्चा करें।'); }
+            else if (gap !== null && gap >= 12) { needBook = true; advice = L('Your 2-week review is due — please book an appointment for review.', 'आपकी 2 सप्ताह की समीक्षा का समय हो गया है — कृपया समीक्षा के लिए अपॉइंटमेंट बुक करें।'); }
+            else advice = L('You are on track. Continue daily exercises, and come for your next session as planned. Review is done after 2 weeks of treatment.', 'आप सही दिशा में हैं। रोज़ व्यायाम जारी रखें और योजना अनुसार अगले सेशन के लिए आएं। समीक्षा उपचार के 2 सप्ताह बाद होती है।');
+            return { title: L('🔔 Your Reminder', '🔔 आपका अनुस्मारक'),
+                text: (bits.length ? bits.join('\n') + '\n\n' : '') + advice
+                    + next(needBook ? L('Book your appointment using the buttons below.', 'नीचे दिए बटन से अपॉइंटमेंट बुक करें।') : L('Do today\'s exercises and report your pain score.', 'आज के व्यायाम करें और दर्द स्कोर बताइए।')),
+                actions: needBook ? bookActions : smartActions(isHi, ['exercises','contact']) };
+        }
+
+        // --- Food / water around exercise ---
+        if (/(khana kha|khane ke baad exercise|exercise se pehle khana|khali pet exercise|pani kitna|paani kitna|water intake|खाना खा|पानी कितना)/.test(t)) {
+            return { title: L('🍽️ Food and Water Around Exercise', '🍽️ व्यायाम के आसपास खाना और पानी'),
+                text: L('**Before exercise:** a light snack 30-60 minutes before is fine; avoid a heavy meal just before. Exercising on a completely empty stomach is not necessary.\n**After exercise:** eat protein (dal, milk, curd, paneer, egg, chicken, soy) within 1-2 hours to help muscles recover.\n**Water:** drink water before and after exercise; generally 2-2.5 litres a day suits most adults, more in heat or sweating — unless your doctor has restricted fluids.',
+                        '**व्यायाम से पहले:** 30-60 मिनट पहले हल्का नाश्ता ठीक है; ठीक पहले भारी भोजन टालें। बिल्कुल खाली पेट व्यायाम आवश्यक नहीं है।\n**व्यायाम के बाद:** मांसपेशियों की रिकवरी के लिए 1-2 घंटे के अंदर प्रोटीन लें (दाल, दूध, दही, पनीर, अंडा, चिकन, सोया)।\n**पानी:** व्यायाम से पहले और बाद में पानी पिएं; सामान्यतः दिन में 2-2.5 लीटर अधिकांश वयस्कों के लिए उपयुक्त है, गर्मी या पसीने में अधिक — जब तक डॉक्टर ने तरल सीमित न किया हो।')
+                    + next(L('Plan protein in your next meal today.', 'आज के अगले भोजन में प्रोटीन की योजना बनाएं।')),
+                actions: smartActions(isHi, ['exercises','precaution']) };
+        }
+
+        // --- Sleep medicine caution ---
+        if (/(neend ki dawai|neend ki goli|sleeping pill|sleep medicine|नींद की दवाई|नींद की गोली)/.test(t) || /(neend ki dawai|neend ki goli|sleeping pill)/i.test(raw)) {
+            return { title: L('🌙 Sleep Medicine — Caution', '🌙 नींद की दवाई — सावधानी'),
+                text: L('Please do not start sleep medicine on your own. It can cause dependence, morning heaviness, balance problems and falls, especially in older adults. First try: fixed sleep time, no mobile 30 minutes before bed, cool dark room, pillow support for the painful part, and daytime exercise. If sleep remains poor due to pain, discuss it with your doctor — only a doctor can decide if medicine is needed.',
+                        'कृपया अपने आप नींद की दवाई शुरू न करें। इससे निर्भरता, सुबह भारीपन, संतुलन समस्या और गिरने का खतरा हो सकता है, विशेषकर बुज़ुर्गों में। पहले प्रयास करें: निश्चित सोने का समय, सोने से 30 मिनट पहले मोबाइल बंद, ठंडा अंधेरा कमरा, दर्द वाले भाग को तकिए का सहारा और दिन में व्यायाम। दर्द के कारण नींद खराब रहे तो डॉक्टर से चर्चा करें — दवाई आवश्यक है या नहीं, यह केवल डॉक्टर तय कर सकते हैं।')
+                    + next(L('Try the sleep routine for 3 nights and tell me how you slept.', '3 रात यह नींद दिनचर्या अपनाएं और बताइए नींद कैसी रही।')),
+                actions: smartActions(isHi, ['precaution','contact']) };
+        }
+
+        // --- Home machine TENS/IFT caution ---
+        if (/(tens|ift|machine ghar|ghar par machine|current wali machine|मशीन घर|टेंस)/.test(t)) {
+            return { title: L('⚡ Home Machine (TENS/IFT) — Caution', '⚡ घरेलू मशीन (TENS/IFT) — सावधानी'),
+                text: L('Home TENS/IFT machines can reduce pain for some time, but they do not replace exercise and physiotherapy. Use only if the clinic has advised it for you, at the setting and time told, never on broken skin, never while sleeping, and keep away from the chest/neck front. **Do not use** if you have a pacemaker, metal implant at that area, pregnancy, or reduced sensation — ask the clinic first. If skin redness, burning or increased pain occurs, stop and inform the clinic.',
+                        'घरेलू TENS/IFT मशीन कुछ समय दर्द कम कर सकती है, लेकिन यह व्यायाम और फिजियोथेरेपी का विकल्प नहीं है। केवल क्लिनिक ने आपके लिए सलाह दी हो तभी, बताई गई सेटिंग और समय पर उपयोग करें, टूटी त्वचा पर कभी नहीं, सोते समय कभी नहीं, और छाती/गर्दन के सामने से दूर रखें। **उपयोग न करें** यदि पेसमेकर है, उस भाग में धातु प्रत्यारोपण है, गर्भावस्था है या संवेदना कम है — पहले क्लिनिक से पूछें। त्वचा लालिमा, जलन या दर्द बढ़े तो रोककर क्लिनिक को सूचित करें।')
+                    + next(L('Confirm home machine use at your next session.', 'अगले सेशन में घरेलू मशीन उपयोग की पुष्टि करें।')),
+                actions: smartActions(isHi, ['precaution','contact']) };
+        }
+
+        // --- Warm water fomentation timing ---
+        if (/(garam pani sek|garam paani|hot water bag|sek kitni der|sek kab|गरम पानी सेंक|सेंक कितनी देर)/.test(t)) {
+            return { title: L('♨️ Warm Water Fomentation', '♨️ गरम पानी सेंक'),
+                text: L('**When:** stiffness and chronic muscle pain — usually before exercise, so movement becomes easier. **How long:** 15-20 minutes at a time, warm not burning, with a cloth layer between bag and skin. **Avoid heat** on fresh injury/swelling (first 48 hours), open wounds, and areas with reduced sensation. Check skin every few minutes; stop if redness or burning increases.',
+                        '**कब:** जकड़न और पुराने मांसपेशी दर्द में — आमतौर पर व्यायाम से पहले, ताकि गति आसान हो। **कितनी देर:** एक बार में 15-20 मिनट, गरम लेकिन जलाने वाला नहीं, थैली और त्वचा के बीच कपड़े की परत रखें। ताज़ी चोट/सूजन (पहले 48 घंटे), खुले घाव और कम संवेदना वाले भाग पर **गरम सेंक टालें**। हर कुछ मिनट में त्वचा जांचें; लालिमा या जलन बढ़े तो रोक दें।')
+                    + next(L('Do warm fomentation, then gentle exercises.', 'गरम सेंक करें, फिर हल्के व्यायाम करें।')),
+                actions: smartActions(isHi, ['sek','exercises']) };
+        }
+
+        // --- Children / elderly exercise caution ---
+        if (/(bachche|bachcho|bacche|buzurg|budhe|elderly|old age exercise|बच्चे|बुज़ुर्ग)/.test(t)) {
+            return { title: L('👨‍👩‍👧 Children and Elderly — Exercise Caution', '👨‍👩‍👧 बच्चे और बुज़ुर्ग — व्यायाम सावधानी'),
+                text: L('**Children:** exercises should be playful, short and supervised; never force painful movement, and growth-plate areas need gentle handling. Report limp, fever or swelling to the clinic promptly.\n**Elderly:** exercise near a wall/chair support, rise slowly to avoid dizziness, keep good lighting and footwear, and stop if chest pain, breathlessness or severe dizziness occurs. Balance and strength exercises reduce fall risk when done regularly as advised.',
+                        '**बच्चे:** व्यायाम खेल-खेल में, छोटे और निगरानी में हों; दर्द वाली गति कभी ज़बरदस्ती न कराएं और वृद्धि-क्षेत्रों को धीरे संभालें। लंगड़ाना, बुखार या सूजन तुरंत क्लिनिक को बताएं।\n**बुज़ुर्ग:** दीवार/कुर्सी के सहारे के पास व्यायाम करें, चक्कर से बचने के लिए धीरे उठें, अच्छी रोशनी और जूते रखें, और सीने में दर्द, सांस फूलना या तेज़ चक्कर हो तो रोक दें। संतुलन और मजबूती व्यायाम सलाह अनुसार नियमित करने से गिरने का खतरा कम होता है।')
+                    + next(L('Confirm the exercise level at the next session.', 'अगले सेशन में व्यायाम स्तर की पुष्टि करें।')),
+                actions: smartActions(isHi, ['precaution','contact']) };
+        }
+
+        // --- Physiotherapy duration (specific) ---
+        if (/(physiotherapy kitne din|physio kitne din|kitne din physiotherapy|kitne session lagenge|फिजियोथेरेपी कितने दिन)/.test(t) || /(physiotherapy|physio)[^?]*kitne din|kitne session lagenge/i.test(raw)) {
+            const rem = parseInt(String(ctx.remainingSessions || ''), 10);
+            return { title: L('🗓️ How Many Days of Physiotherapy', '🗓️ फिजियोथेरेपी कितने दिन'),
+                text: L(`It depends on your condition${ctx.diagnosis ? ' (**' + ctx.diagnosis + '**)' : ''}, pain level, and how regularly you exercise at home. Many conditions improve clearly in **2-6 weeks** with regular sessions; long-standing or post-surgery cases take longer.${!isNaN(rem) ? ` You have **${rem} session(s) remaining** in your current plan.` : ''} Progress is formally checked at **review after 2 weeks**, and the plan is adjusted then. Daily home exercise shortens total treatment time more than anything else.`,
+                        `यह आपकी स्थिति${ctx.diagnosis ? ' (**' + ctx.diagnosis + '**)' : ''}, दर्द स्तर और घर पर व्यायाम नियमितता पर निर्भर करता है। कई स्थितियों में नियमित सेशन से **2-6 सप्ताह** में स्पष्ट सुधार होता है; पुराने या ऑपरेशन बाद के मामलों में अधिक समय लगता है।${!isNaN(rem) ? ` आपकी वर्तमान योजना में **${rem} सेशन शेष** हैं।` : ''} प्रगति **2 सप्ताह बाद समीक्षा** में औपचारिक रूप से जांची जाती है और योजना तब समायोजित होती है। रोज़ का घरेलू व्यायाम कुल उपचार समय सबसे अधिक घटाता है।`)
+                    + next(L('Attend sessions regularly and do home exercises daily.', 'नियमित सेशन आएं और रोज़ घरेलू व्यायाम करें।')),
+                actions: smartActions(isHi, ['sessions','exercises']) };
+        }
+
+        // --- Natural conversation: acknowledgement / thanks / understood ---
+        if (/^(samajh gaya|samajh gayi|samajh aa gaya|theek hai|thik hai|ok|okay|thanks|thank you|dhanyavad|shukriya|समझ गया|समझ गई|धन्यवाद|ठीक है)[.! ]*$/.test(t.trim()) || /(samajh gaya|samajh aa gaya|thank you|dhanyavad|समझ गया|धन्यवाद)/.test(t)) {
+            const pains = mem.pain || [];
+            const lastPain = pains.length ? pains[pains.length - 1].v : null;
+            const variantsEn = [
+                'You are welcome. I am glad it is clear.',
+                'Very good. Understanding your treatment is half the recovery.',
+                'Happy to help. Small daily steps will bring steady improvement.'
+            ];
+            const variantsHi = [
+                'आपका स्वागत है। अच्छा लगा कि बात स्पष्ट हो गई।',
+                'बहुत बढ़िया। उपचार समझना रिकवरी का आधा भाग है।',
+                'मदद करके खुशी हुई। रोज़ के छोटे कदम स्थिर सुधार लाएंगे।'
+            ];
+            const pick = (mem.topics || []).length % 3;
+            return { title: L('😊 You Are Welcome', '😊 आपका स्वागत है'),
+                text: (isHi ? variantsHi[pick] : variantsEn[pick])
+                    + (lastPain !== null ? L(` Your last noted pain was ${lastPain}/10.`, ` आपका अंतिम दर्ज दर्द ${lastPain}/10 था।`) : '')
+                    + follow(L('How is your pain right now, from 0 to 10?', 'अभी आपका दर्द कितना है, 0 से 10 में?')),
+                actions: [
+                    { label: L('🩺 Check My Pain', '🩺 मेरा दर्द जांचें'), onclick: "PrismAI.ask('Pain check')" },
+                    { label: L('📈 My Recovery Score', '📈 मेरा रिकवरी स्कोर'), onclick: "PrismAI.ask('What is my recovery score?')" }
+                ] };
+        }
+        return null;
+    }
+
     function generatePersonalizedAnswer(query, context, preferredLang = null) {
         const q = String(query || '').trim();
         const isHi = preferredLang === 'hi' || (preferredLang === null && isQueryInHindi(q));
         const ctx = context || getActivePatientContext();
+        try { if (ctx && ctx.isLoggedIn && prismPlanInactive(ctx, 7).inactive && !prismIsRedFlagQuery(q)) return prismInactiveAnswer(isHi); } catch (e) {}
+        // UIFIX33: red-flag safety reply has highest priority, even when plan inactive
+        if (prismIsRedFlagQuery(q)) {
+            const _rfKb = (CLINICAL_KB.redFlags || []).find(rf => rf.pattern.test(q));
+            if (_rfKb) return { isAlert: true, urgency: _rfKb.urgency, title: isHi ? _rfKb.titleHi : _rfKb.title, text: isHi ? _rfKb.hi : _rfKb.en,
+                actions: [ { label: isHi ? "🚨 आपातकालीन कॉल (+91 97080 59081)" : "🚨 Emergency Call (+91 97080 59081)", href: "tel:+919708059081" },
+                           { label: isHi ? "💬 व्हाट्सएप डॉक्टर" : "💬 WhatsApp Doctor", href: "https://wa.me/919708059081" } ] };
+            return { isAlert: true, urgency: 'high',
+                title: isHi ? '🚨 कृपया तुरंत संपर्क करें' : '🚨 Please Contact Immediately',
+                text: isHi ? 'आपके लक्षण गंभीर हो सकते हैं। कृपया व्यायाम रोक दें, बैठ जाएं और तुरंत क्लिनिक को कॉल करें या नज़दीकी आपातकालीन सेवा में जाएं। अकेले न रहें और परिवार के किसी सदस्य को सूचित करें।\n\n**क्लिनिक संपर्क:** +91 97080 59081'
+                           : 'Your symptoms may be serious. Please stop exercising, sit down, and call the clinic immediately or go to the nearest emergency service. Do not stay alone and inform a family member.\n\n**Clinic Contact:** +91 97080 59081',
+                actions: [ { label: isHi ? "🚨 आपातकालीन कॉल (+91 97080 59081)" : "🚨 Emergency Call (+91 97080 59081)", href: "tel:+919708059081" },
+                           { label: isHi ? "💬 व्हाट्सएप डॉक्टर" : "💬 WhatsApp Doctor", href: "https://wa.me/919708059081" } ] };
+        }
+        try { const _po = prismPrescribedOnlyAnswer(q, ctx, isHi); if (_po) return _po; } catch (e) {}
+        try { const _smart5 = prismSmart5Answer(q, ctx, isHi); if (_smart5) { prismSmart3Memory.lastAnswer = _smart5; return _smart5; } } catch (e) {}
+        try { const _smart4 = prismSmart4Answer(q, ctx, isHi); if (_smart4) { prismSmart3Memory.lastAnswer = _smart4; return _smart4; } } catch (e) {}
+        try { const _local = prismLocalAnswer(q, ctx, isHi); if (_local) { prismSmart3Memory.lastAnswer = _local; return _local; } } catch (e) {}
+        try { const _smart3 = smart3Answer(q, ctx, isHi); if (_smart3) return _smart3; } catch (e) {}
+        try { const _smart2 = smart2Answer(q, ctx, isHi); if (_smart2) { prismSmart3Memory.lastAnswer = _smart2; return _smart2; } } catch (e) {}
+        const _condIntent = conditionIntentOf(q);
+        if (_condIntent) return simpleConditionAnswer(_condIntent, ctx, isHi);
+        try { const _smart = smartAnswer(q, ctx, isHi); if (_smart) { prismSmart3Memory.lastAnswer = _smart; return _smart; } } catch (e) {}
 
         // 1. Critical Red Flag Triage (Highest Priority)
         for (const rf of CLINICAL_KB.redFlags) {
@@ -1482,17 +2984,14 @@
                             { label: isHi ? "💬 डॉक्टर से पूछें" : "💬 WhatsApp Doctor", href: "https://wa.me/919708059081" }
                         ]
                     };
-                } else if (matchedCond) {
+                } else {
                     return {
-                        title: isHi ? `अनुशंसित व्यायाम (${diagText})` : `Clinical Exercise Protocol (${diagText})`,
+                        title: isHi ? `अभी कोई व्यायाम निर्धारित नहीं है` : `No Exercises Prescribed Yet`,
                         text: (isHi
-                            ? `🏋️ **${ctx.name} जी, आपके निदान (${diagText}) के लिए साक्ष्य-आधारित क्लिनिकल व्यायाम:**\n\n` + matchedCond.hi
-                            : `🏋️ **${ctx.name}, evidence-based clinical rehabilitation protocol for (${diagText}):**\n\n` + matchedCond.en) +
-                            (isHi
-                                ? `\n\n💡 *क्लिनिक में डॉक्टर ${ctx.doctor} द्वारा आपके लिए व्यक्तिगत कसरत का चार्ट भी तैयार किया जा सकता है।*`
-                                : `\n\n💡 *A custom home exercise routine can also be loaded directly by Dr. ${ctx.doctor} in clinic.*`),
+                            ? `🏋️ **${ctx.name} जी, अभी आपके लिए कोई घरेलू व्यायाम निर्धारित नहीं है।**\n\nकृपया क्लिनिक से संपर्क करें ताकि आपकी जांच के बाद आपके फिजियोथेरेपिस्ट आपका व्यायाम कार्यक्रम निर्धारित कर सकें। तब तक कोई नया व्यायाम अपने आप शुरू न करें।\n\n**क्लिनिक संपर्क:** +91 97080 59081 (कॉल / व्हाट्सएप)।`
+                            : `🏋️ **${ctx.name}, no home exercises are prescribed for you yet.**\n\nPlease contact the clinic so your physiotherapist can prescribe your exercise plan after checking you. Until then, please do not start any new exercise on your own.\n\n**Clinic Contact:** +91 97080 59081 (call / WhatsApp).`),
                         actions: [
-                            { label: isHi ? "📋 व्यायाम टैब खोलें" : "📋 Open Exercise Tab", onclick: "PrismAI.triggerTab('exercises')" },
+                            { label: isHi ? "📞 क्लिनिक को कॉल करें" : "📞 Call Clinic", href: "tel:+919708059081" },
                             { label: isHi ? "👨‍⚕️ डॉक्टर से पूछें" : "👨‍⚕️ WhatsApp Doctor", href: "https://wa.me/919708059081" }
                         ]
                     };
@@ -1535,8 +3034,8 @@
 
                 if (matchedCond) {
                     text += isHi
-                        ? `\n\n🛡️ **रोग-विशिष्ट क्लिनिकल सावधानियां (${diagText}):**\n` + matchedCond.hi
-                        : `\n\n🛡️ **Condition-Specific Clinical Precautions (${diagText}):**\n` + matchedCond.en;
+                        ? `\n\n🛡️ **रोग-विशिष्ट क्लिनिकल सावधानियां (${diagText}):**\n` + prismStripExerciseSections(matchedCond.hi)
+                        : `\n\n🛡️ **Condition-Specific Clinical Precautions (${diagText}):**\n` + prismStripExerciseSections(matchedCond.en);
                 }
 
                 return {
@@ -1638,14 +3137,14 @@
                       `• **पुनर्वास प्रगति:** **${ctx.attendedCount} सेशन पूर्ण** | स्थिति: **${ctx.caseStatus}**\n` +
                       `• **वॉलेट एवं शेष सेशन:** शेष **${ctx.remainingSessions}** | बैलेंस: **${ctx.walletBalance}**\n\n` +
                       `🔬 **रोग एवं फिजियोथेरेपी क्लिनिकल सारांश:**\n` +
-                      (matchedCond ? matchedCond.hi : "डॉक्टर द्वारा निर्देशित व्यायाम और सावधानियों का नियमित पालन करें।\n\n")
+                      (matchedCond ? prismStripExerciseSections(matchedCond.hi) : "डॉक्टर द्वारा निर्देशित व्यायाम और सावधानियों का नियमित पालन करें।\n\n")
                     : `👤 **Hello ${ctx.name}!**\n\n` +
                       `• **Registered Diagnosis:** **${diagText}**\n` +
                       `• **Treating Lead Consultant:** **${ctx.doctor}** (MIAP Reg: ${ctx.doctorRegNo})\n` +
                       `• **Rehabilitation Progress:** **${ctx.attendedCount} Sessions Completed** | Status: **${ctx.caseStatus}**\n` +
                       `• **Wallet & Sessions:** **${ctx.remainingSessions} Left** | Balance: **${ctx.walletBalance}**\n\n` +
                       `🔬 **Clinical Pathology & Recovery Overview:**\n` +
-                      (matchedCond ? matchedCond.en : "Please continue with the active rehabilitation protocol directed by your physiotherapist.\n\n");
+                      (matchedCond ? prismStripExerciseSections(matchedCond.en) : "Please continue with the active rehabilitation protocol directed by your physiotherapist.\n\n");
 
                 // Append custom directives from sheet
                 if (ctx.instructions && ctx.instructions.length > 0) {
@@ -1871,7 +3370,7 @@
             if (cond.match.test(q)) {
                 return {
                     title: isHi ? cond.titleHi : cond.title,
-                    text: isHi ? cond.hi : cond.en,
+                    text: prismStripExerciseSections(isHi ? cond.hi : cond.en),
                     actions: [
                         { label: isHi ? "👨‍⚕️ डॉक्टर के बारे में जानें" : "👨‍⚕️ Know Your Doctor", onclick: "PrismAI.openDoctorModal()" },
                         { label: isHi ? "📅 अपॉइंटमेंट बुक करें" : "📅 Book Appointment", href: "appointment.html" },
@@ -1893,6 +3392,9 @@
                 };
             }
         }
+
+        // UIFIX30 smart fallback: best-guess topics, never a dead end.
+        try { const _fb = smart3Fallback(q, ctx, isHi); if (_fb) return _fb; } catch (e) {}
 
         // 7. Fallback for Logged-in Patient vs General Visitor
         if (ctx.isLoggedIn) {
@@ -1990,8 +3492,8 @@
 ${pContextStr}
 STRICT GUIDELINES:
 1. Provide concise, structured, evidence-based physiotherapy guidance (MAX 250 words).
-2. Format response in 3-4 clean sections: (1) Summary, (2) Do's & Don'ts, (3) Safe Exercises (if applicable), (4) Clinical Next Steps.
-3. If queried in Hindi/Hinglish, respond warmly in natural Hindi/Hinglish.
+2. Format response in 3-4 clean sections: (1) Summary, (2) Do's & Don'ts, (3) Your Prescribed Exercises Only (never suggest, name or explain any exercise that is not in the patient's prescribed list above; if none prescribed, say none prescribed yet and ask to contact clinic), (4) Clinical Next Steps.
+3. If queried in Hindi/Hinglish, respond in formal Hindi (Devanagari script only, never Hinglish).
 4. Flag red flag emergencies (cauda equina, chest pain, DVT) immediately.
 5. End with a reminder to consult treating specialist Dr. Ravi Kumar, PT (+91 97080 59081).`;
 
@@ -2558,7 +4060,9 @@ STRICT GUIDELINES:
             });
         }
 
-        if (ctx.isLoggedIn) {
+        if (ctx.isLoggedIn && prismPlanInactive(ctx, 7).inactive) {
+            chips.push({ label: "📅 Book Appointment", prompt: "Book / Contact clinic" });
+        } else if (ctx.isLoggedIn) {
             const instCount = (ctx.instructions || []).length;
             const exCount = (ctx.exercises || []).length;
             const attCount = ctx.attendedCount || 0;
@@ -2566,6 +4070,12 @@ STRICT GUIDELINES:
             const billCount = (ctx.bills || []).length;
 
             chips.push(
+                { label: "🩺 Today's Pain", prompt: "Pain check" },
+                { label: "✅ Exercise Done", prompt: "I have done my exercises" },
+                { label: "📊 My Summary", prompt: "Show my summary" },
+                { label: "ℹ️ About My Condition", prompt: "About my condition" },
+                { label: "⚠️ Precautions for Me", prompt: "Precautions for me" },
+                { label: "📞 Contact Clinic", prompt: "Book / Contact clinic" },
                 { label: `📋 Directives (${instCount})`, prompt: "What are my doctor directives and precautions?" },
                 { label: `🏋️ Prescribed Exercises (${exCount})`, prompt: "Explain my prescribed exercises" },
                 { label: `📅 Attendance (${attCount} Sessions)`, prompt: "Show my session attendance history" },
@@ -2643,16 +4153,42 @@ STRICT GUIDELINES:
         const ctx = getActivePatientContext();
         showTypingIndicator();
 
-        let responseObj = await queryGeminiAI(query, ctx, currentLanguage);
+        try { const _pl = localStorage.getItem('prism_portal_lang'); if (_pl === 'hi' || _pl === 'en') currentLanguage = _pl; } catch (e) {}
+        let responseObj = null;
+        const _aiInactive = !!(ctx && ctx.isLoggedIn && prismPlanInactive(ctx, 7).inactive && !prismIsRedFlagQuery(query));
+        if (_aiInactive) {
+            responseObj = prismInactiveAnswer(currentLanguage === 'hi');
+        } else {
+        try { responseObj = prismPrescribedOnlyAnswer(query, ctx, currentLanguage === 'hi'); } catch (e) { responseObj = null; }
+        if (!responseObj)         try { responseObj = prismSmart4Answer(query, ctx, currentLanguage === 'hi') || prismLocalAnswer(query, ctx, currentLanguage === 'hi') || smart3Answer(query, ctx, currentLanguage === 'hi') || smartAnswer(query, ctx, currentLanguage === 'hi'); } catch (e) { responseObj = null; }
+        if (!responseObj) responseObj = conditionIntentOf(query) ? null : await queryGeminiAI(query, ctx, currentLanguage);
 
         if (!responseObj) {
             await new Promise(r => setTimeout(r, 350));
             responseObj = generatePersonalizedAnswer(query, ctx, currentLanguage);
         }
+        }
 
         removeTypingIndicator();
 
+        // UIFIX31: remember on this device only (no backend), personalise reply.
+        try {
+            const _collected = _aiInactive ? { events: [], mem: null } : prismLocalCollect(query, ctx);
+            if (responseObj && _collected.events.some(e => e.type === 'pain_score')) {
+                responseObj.text = String(responseObj.text || '') + prismPainTrendNote(_collected.mem, currentLanguage === 'hi');
+            }
+            if (responseObj && _collected.events.some(e => e.type === 'exercise_done')) {
+                responseObj.actions = [
+                    { label: currentLanguage === 'hi' ? '🩺 मेरा दर्द जांचें' : '🩺 Check My Pain', onclick: "PrismAI.ask('Pain check')" },
+                    { label: currentLanguage === 'hi' ? '😊 व्यायाम आसान लगा' : '😊 Exercise Felt Easy', onclick: "PrismAI.ask('Exercise felt easy')" },
+                    { label: currentLanguage === 'hi' ? '⚠️ व्यायाम में दर्द हुआ' : '⚠️ Exercise Was Painful', onclick: "PrismAI.ask('Exercise was painful')" }
+                ];
+            }
+        } catch (e) {}
+
+        if (responseObj && !_aiInactive) { try { responseObj.actions = prismPredictedActions(query, responseObj, currentLanguage === 'hi'); } catch (e) {} }
         if (responseObj) {
+            if (!responseObj._short && !responseObj._detail) { try { prismSmart3Memory.lastAnswer = responseObj; } catch (e) {} }
             appendMessage('bot', responseObj.title, responseObj.text, responseObj.actions || []);
         }
     }
@@ -2889,6 +4425,12 @@ STRICT GUIDELINES:
                 w.classList.add('open');
                 updatePatientHeader();
                 populateChips();
+                try {
+                    const _pl = localStorage.getItem('prism_portal_lang');
+                    const _ctx = getActivePatientContext();
+                    const _pro = prismProactiveCheckin(_ctx, _pl === 'hi' || currentLanguage === 'hi');
+                    if (_pro) appendMessage('bot', _pro.title, _pro.text, _pro.actions);
+                } catch (e) {}
                 const inp = document.getElementById('prism-ai-input');
                 if (inp) inp.focus();
             }
@@ -2897,6 +4439,18 @@ STRICT GUIDELINES:
             const w = document.getElementById('prism-ai-window');
             if (w) w.classList.remove('open');
         },
+        _localClassify: prismLocalClassify,
+        _localCollect: prismLocalCollect,
+        _localAnswer: prismLocalAnswer,
+        _proactive: prismProactiveCheckin,
+        _predicted: prismPredictedActions,
+        _topicOf: prismTopicOf,
+        _planInactive: prismPlanInactive,
+        _smart4: prismSmart4Answer,
+        _smart5: prismSmart5Answer,
+        _recoveryScore: prismRecoveryScore,
+        _generate: generatePersonalizedAnswer,
+        _inactiveAnswer: prismInactiveAnswer,
         ask: function (question) {
             this.open();
             handleUserQuestion(question);
