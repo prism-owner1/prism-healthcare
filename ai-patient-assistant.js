@@ -3598,14 +3598,22 @@ STRICT GUIDELINES:
         transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
         transform-origin: bottom left;
         opacity: 0;
+        visibility: hidden;
         transform: scale(0.85) translateY(20px);
         pointer-events: none;
     }
     .prism-chat-window.open {
         opacity: 1;
+        visibility: visible;
         transform: scale(1) translateY(0);
         pointer-events: auto;
     }
+    /* UIFIX36: bigger, easy-tap close button */
+    #prism-ai-close-btn { width: 38px; height: 38px; display: inline-flex;
+        align-items: center; justify-content: center; flex: none;
+        background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25);
+        cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    #prism-ai-close-btn:active { transform: scale(.92); background: rgba(255,255,255,.28); }
     .prism-chat-bubble {
         max-width: 88%;
         padding: 12px 16px;
@@ -4279,11 +4287,36 @@ STRICT GUIDELINES:
         const resetBtn = document.getElementById('prism-ai-reset-btn');
         const closeDocModalBtn = document.getElementById('prism-close-doc-modal');
 
+        // UIFIX36: single reliable close. The portal opener forces the
+        // panel visible with inline !important styles, so closing must
+        // clear those inline styles too, not only remove the class.
+        const closeChat = () => {
+            if (!windowEl) return;
+            windowEl.classList.remove('open');
+            ['opacity','visibility','pointer-events','transform','display'].forEach(function (prop) {
+                windowEl.style.removeProperty(prop);
+            });
+            windowEl.style.setProperty('opacity', '0');
+            windowEl.style.setProperty('visibility', 'hidden');
+            windowEl.style.setProperty('pointer-events', 'none');
+            setTimeout(function () {
+                if (windowEl && !windowEl.classList.contains('open')) {
+                    ['opacity','visibility','pointer-events'].forEach(function (prop) {
+                        windowEl.style.removeProperty(prop);
+                    });
+                }
+            }, 380);
+        };
+        window.__prismAiCloseChat = closeChat;
+
         const toggleChat = () => {
             const isOpen = windowEl.classList.contains('open');
             if (isOpen) {
-                windowEl.classList.remove('open');
+                closeChat();
             } else {
+                ['opacity','visibility','pointer-events','transform','display'].forEach(function (prop) {
+                    windowEl.style.removeProperty(prop);
+                });
                 windowEl.classList.add('open');
                 updatePatientHeader();
                 populateChips();
@@ -4330,7 +4363,21 @@ STRICT GUIDELINES:
         };
 
         if (fab) fab.onclick = toggleChat;
-        if (closeBtn) closeBtn.onclick = () => windowEl.classList.remove('open');
+        if (closeBtn) {
+            closeBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); closeChat(); };
+        }
+        // UIFIX36: Escape closes the AI panel; tapping outside it closes too.
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && windowEl && windowEl.classList.contains('open')) closeChat();
+        });
+        document.addEventListener('pointerdown', (e) => {
+            try {
+                if (!windowEl || !windowEl.classList.contains('open')) return;
+                if (windowEl.contains(e.target)) return;
+                if (e.target.closest && e.target.closest('#portal-nav-ai, #prism-ai-fab')) return;
+                closeChat();
+            } catch (err) {}
+        }, true);
 
         if (sendBtn && inputEl) {
             sendBtn.onclick = () => handleUserQuestion(inputEl.value);
@@ -4422,6 +4469,9 @@ STRICT GUIDELINES:
         open: function () {
             const w = document.getElementById('prism-ai-window');
             if (w) {
+                ['opacity','visibility','pointer-events','transform','display'].forEach(function (prop) {
+                    w.style.removeProperty(prop);
+                });
                 w.classList.add('open');
                 updatePatientHeader();
                 populateChips();
@@ -4436,8 +4486,17 @@ STRICT GUIDELINES:
             }
         },
         close: function () {
+            if (typeof window.__prismAiCloseChat === 'function') { window.__prismAiCloseChat(); return; }
             const w = document.getElementById('prism-ai-window');
-            if (w) w.classList.remove('open');
+            if (w) {
+                w.classList.remove('open');
+                ['opacity','visibility','pointer-events','transform','display'].forEach(function (prop) {
+                    w.style.removeProperty(prop);
+                });
+                w.style.setProperty('opacity', '0');
+                w.style.setProperty('visibility', 'hidden');
+                w.style.setProperty('pointer-events', 'none');
+            }
         },
         _localClassify: prismLocalClassify,
         _localCollect: prismLocalCollect,
