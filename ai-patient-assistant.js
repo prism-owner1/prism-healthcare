@@ -947,6 +947,8 @@
         let exercises = [];
         let instructions = [];
         let bills = [];
+        let assessmentRows = [];
+        let clinicalExtras = null;
         let doctor = "Dr. Ravi Kumar, PT";
         let doctorRegNo = "1045";
         let remainingSessions = null;
@@ -975,6 +977,9 @@
         if (window.currentTreatingDoctor) {
             doctor = window.currentTreatingDoctor;
         }
+        // UIFIX40: full assessment for AI summary (own rows filtered later)
+        if (Array.isArray(window.assessmentDataRows)) assessmentRows = window.assessmentDataRows;
+        if (window.clinicalExtrasData) clinicalExtras = window.clinicalExtrasData;
 
         // 2. Try localStorage cache fallback
         try {
@@ -984,6 +989,8 @@
                 if (!p && cached.patient) p = cached.patient;
                 if ((!logs || logs.length === 0) && Array.isArray(cached.patientLogs)) logs = cached.patientLogs;
                 if (!balance && cached.patientBalance) balance = cached.patientBalance;
+                if ((!assessmentRows || !assessmentRows.length) && Array.isArray(cached.assessmentDataRows)) assessmentRows = cached.assessmentDataRows;
+                if (!clinicalExtras && cached.clinicalExtrasData) clinicalExtras = cached.clinicalExtrasData;
 
                 // Fallback exercise and instruction extraction if not already set
                 if ((!exercises || exercises.length === 0) && Array.isArray(cached.exerciseData) && p) {
@@ -1185,7 +1192,9 @@
             remainingSessions: remainingSessions || "Regular",
             walletBalance: walletBalance || "₹0",
             outstandingDue: outstandingDue || "₹0",
-            payments: paymentList
+            payments: paymentList,
+            assessmentRows: assessmentRows || [],
+            clinicalExtras: clinicalExtras || null
         };
     }
 
@@ -1221,11 +1230,112 @@
 
     /* UIFIX34: AI tells ONLY prescribed exercises. Condition info and
        precautions remain allowed; generic exercise lists are stripped. */
+    /* UIFIX41: AI must NEVER tell exercises on its own — only prescribed.
+       Robust section stripper + final output filter on every bot answer. */
     function prismStripExerciseSections(text) {
-        let out = String(text || '');
-        out = out.replace(/\*\*(Key Safe Exercises|Safe Exercises|Recommended Exercises|Clinical Exercises|सुरक्षित व्यायाम|अनुशंसित व्यायाम):?\*\*[\s\S]*?(?=\n\n\*\*(Doctor Advice|डॉक्टर सलाह|Clinical|सावधानी)|$)/g, '');
-        out = out.replace(/\n{3,}/g, '\n\n').trim();
-        return out;
+        const lines = String(text || '').split('\n');
+        const out = [];
+        let skipping = false;
+        for (const line of lines) {
+            const isHeading = /^\s*\*\*[^*]+\*\*\s*:?\s*$/.test(line) || /^\s*\*\*[^*]+:\*\*\s*$/.test(line);
+            if (isHeading) {
+                skipping = /(exercise|exercises|व्यायाम|कसरत)/i.test(line) && !/(precaution|सावधान|advice|सलाह|prescribed|निर्धारित)/i.test(line);
+                if (skipping) continue;
+            }
+            if (skipping) continue;
+            out.push(line);
+        }
+        return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+    function prismExtractPrecautionSections(text) {
+        const clean = prismStripExerciseSections(text);
+        const parts = clean.split(/(?=^\s*\*\*[^*]+\*\*)/m).filter(x => x.trim());
+        const keep = parts.filter(part => {
+            const head = (part.match(/^\s*\*\*([^*]+)\*\*/) || [])[1] || '';
+            return /(do'?s|don'?ts|precaution|protection|critical|eye|thermal|सावधान|बचाव|सुरक्षा|सिकाई)/i.test(head);
+        });
+        return (keep.length ? keep.join('\n\n') : clean).replace(/\n{3,}/g, '\n\n').trim();
+    }
+    let _prismLibNamesCache = null;
+    function prismLibraryExerciseNames() {
+        if (_prismLibNamesCache) return _prismLibNamesCache;
+        const names = [];
+        try {
+            const lib = (typeof EXERCISE_LIBRARY !== 'undefined') ? EXERCISE_LIBRARY
+                : (typeof window !== 'undefined' ? window.EXERCISE_LIBRARY : null);
+            if (lib) for (const cat of Object.values(lib)) for (const subs of Object.values(cat || {}))
+                for (const e of (subs || [])) if (e && e.name) names.push(String(e.name));
+        } catch (e) {}
+        _prismLibNamesCache = names;
+        return names;
+    }
+    const PRISM_EXERCISE_ALIASES = [
+        /pendulum/i, /chin\s*tucks?/i, /heel\s*slides?/i, /wall\s*walk(ing)?/i,
+        /glute\s*bridge|bridging/i, /pelvic\s*tilts?/i, /knee[-\s]to[-\s]chest/i,
+        /straight\s*leg\s*raise/i, /quad\s*sets?/i, /ankle\s*pumps?/i, /cat[-\s]cow/i,
+        /bird\s*dog/i, /clamshell/i, /finger\s*walks?/i, /wall\s*squats?/i,
+        /scapular\s*(squeezes?|retraction|strengthening)/i, /calf\s*stretch/i,
+        /hamstring\s*stretch/i, /wrist\s*stretch/i, /assisted\s*stretch/i,
+        /mobility\s*exercise/i, /facial\s*exercises?/i, /breathing\s*exercises?/i,
+        /balance\s*(training|exercises?)/i, /quadriceps\s*strengthening/i,
+        /cuff\s*strengthening/i, /glute\s*strengthening/i, /calf\s*strengthening/i,
+        /thoracic\s*mobility/i, /big\s*steps?\s*practice/i, /ice\s*bottle\s*roll/i,
+        /towel\s*(\/\s*wand\s*)?stretch/i, /wand\s*stretch/i, /table\s*slides?/i,
+        /codman/i, /nerve\s*glide/i, /isometric\s*(neck|shoulder|quads?|exercise|holds?)/i,
+        /stretching\s*(daily|routine|exercises?)/i, /(daily|regular)\s*stretching/i,
+        /पेंडुलम/, /चिन\s*टक/, /पिंडली\s*खिंचाव/, /कलाई\s*खिंचाव/,
+        /सहारा\s*लेकर\s*खिंचाव/, /गति\s*व्यायाम/, /चेहरे\s*(के\s*)?व्यायाम/,
+        /सांस\s*व्यायाम/, /संतुलन\s*(अभ्यास|व्यायाम)/, /बड़े\s*कदम\s*अभ्यास/,
+        /मजबूती\s*(व्यायाम|करें)/, /जांघ\s*की\s*मजबूती/, /नितंब\s*मजबूती/,
+        /पिंडली\s*मजबूती/, /कफ\s*मजबूती/, /पीठ\s*गति/
+    ];
+    function prismNormName(v) {
+        return String(v || '').toLowerCase().replace(/[^a-z0-9\u0900-\u097F]+/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    function prismClauseHasNonPrescribedExercise(clause, prescribedNorm) {
+        const cNorm = ' ' + prismNormName(clause) + ' ';
+        for (const pn of prescribedNorm) if (pn && cNorm.includes(' ' + pn + ' ')) return false;
+        for (const name of prismLibraryExerciseNames()) {
+            const nn = prismNormName(name);
+            if (nn.length < 5) continue;
+            if (prescribedNorm.some(pn => pn === nn || pn.includes(nn) || nn.includes(pn))) continue;
+            if (cNorm.includes(' ' + nn + ' ')) return true;
+        }
+        for (const rx of PRISM_EXERCISE_ALIASES) {
+            if (!rx.test(clause)) continue;
+            const core = prismNormName(clause.match(rx)[0]);
+            if (prescribedNorm.some(pn => pn.includes(core) || core.includes(pn))) continue;
+            return true;
+        }
+        return false;
+    }
+    function prismFilterAnswerText(text, ctx) {
+        try {
+            if (!text) return text;
+            let out = prismStripExerciseSections(String(text));
+            const prescribedNorm = prismPrescribedNames(ctx).map(prismNormName).filter(Boolean);
+            const lines = out.split('\n').map(line => {
+                if (!line.trim()) return line;
+                // split into clauses so mixed precaution+exercise lines keep precautions
+                if (/^\s*\d+[.)]\s/.test(line)) {
+                    return prismClauseHasNonPrescribedExercise(line, prescribedNorm) ? '' : line;
+                }
+                const clauses = line.split(/(?<=[।.!?])\s+|;\s*|,\s+/);
+                if (clauses.length <= 1) {
+                    return prismClauseHasNonPrescribedExercise(line, prescribedNorm) ? '' : line;
+                }
+                const kept = clauses.filter(c => !prismClauseHasNonPrescribedExercise(c, prescribedNorm));
+                if (kept.length === clauses.length) return line;
+                if (!kept.length) return '';
+                let joined = kept.join(', ').replace(/\s+([।.!?])/g, '$1').trim();
+                if (/[।.!?]$/.test(line.trim()) && !/[।.!?]$/.test(joined)) joined += line.trim().slice(-1);
+                return joined;
+            }).filter(l => l.trim() !== '' || true);
+            out = lines.join('\n')
+                .replace(/^\s*[•\-]\s*$/gm, '')
+                .replace(/\n{3,}/g, '\n\n').trim();
+            return out;
+        } catch (e) { return text; }
     }
     function prismPrescribedNames(ctx) {
         try { return smartExerciseRows(ctx).map(r => r.name).filter(Boolean); } catch (e) { return []; }
@@ -1280,8 +1390,8 @@
         const exerciseIntent = /(exercise|kaise|how|karu|kare|steps|video|batao|explain|व्यायाम|कैसे)/i.test(q) || q.trim().split(/\s+/).length <= 5;
         if (named && exerciseIntent) {
             return { title: L('🏋️ Not in Your Prescribed Plan', '🏋️ आपके निर्धारित कार्यक्रम में नहीं है'),
-                text: L(`**${named}** is not in your prescribed exercise plan, so please do not start it on your own. Do only your prescribed exercises. If you feel a new exercise should be added, please ask the clinic at your next session or on WhatsApp — your physiotherapist will decide after checking your progress.`,
-                        `**${named}** आपके निर्धारित व्यायाम कार्यक्रम में नहीं है, इसलिए कृपया इसे अपने आप शुरू न करें। केवल अपने निर्धारित व्यायाम करें। यदि आपको लगता है कि नया व्यायाम जुड़ना चाहिए, तो अगले सेशन में या व्हाट्सएप पर क्लिनिक से पूछें — आपकी प्रगति जांचकर आपके फिजियोथेरेपिस्ट निर्णय लेंगे।`)
+                text: L(`That exercise is not in your prescribed exercise plan, so please do not start it on your own. Do only your prescribed exercises. If you feel a new exercise should be added, please ask the clinic at your next session or on WhatsApp — your physiotherapist will decide after checking your progress.`,
+                        `वह व्यायाम आपके निर्धारित व्यायाम कार्यक्रम में नहीं है, इसलिए कृपया इसे अपने आप शुरू न करें। केवल अपने निर्धारित व्यायाम करें। यदि आपको लगता है कि नया व्यायाम जुड़ना चाहिए, तो अगले सेशन में या व्हाट्सएप पर क्लिनिक से पूछें — आपकी प्रगति जांचकर आपके फिजियोथेरेपिस्ट निर्णय लेंगे।`)
                     + listText + contact,
                 actions };
         }
@@ -1341,7 +1451,9 @@
                 actions: contactActions(isHi)
             };
         }
-        const detail = prismStripExerciseSections(isHi ? cond.hi : cond.en);
+        const detail = kind === 'precaution'
+            ? prismExtractPrecautionSections(isHi ? cond.hi : cond.en)
+            : prismStripExerciseSections(isHi ? cond.hi : cond.en);
         const intro = {
             about: isHi
                 ? `आपकी दर्ज स्थिति **${diag}** है। नीचे इसकी सरल जानकारी दी गई है।\n\n`
@@ -2280,6 +2392,104 @@
                 { label: L('📊 My Summary', '📊 मेरा सारांश'), onclick: "PrismAI.ask('Show my summary')" }
             ] };
     }
+
+    /* UIFIX40: AI summary from the patient's FULL assessment (own rows only).
+       Data: ctx.assessmentRows (Assessments tab rows) + ctx.clinicalExtras,
+       same source as Profile My Assessment. No backend change. */
+    function prismAssessmentSummaryAnswer(query, ctx, isHi) {
+        const q = String(query || '');
+        const intent = /(assessment|asesment|assessement|असेसमेंट|मेरी रिपोर्ट|meri report|my report|report summary|rom kitna|rom.*badha|movement.*badha|test positive|positive hai|progress assessment|assessment se|summary batao)/i.test(q)
+            && !/(pain check|dard check|exercise done)/i.test(q);
+        if (!intent) return null;
+        if (!ctx || !ctx.isLoggedIn) return null;
+        if (prismIsRedFlagQuery(q)) return null;
+        const L = (en, hi) => isHi ? hi : en;
+        const normId = v => String(v || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const myId = normId(ctx.id);
+        const rows = (ctx.assessmentRows || []).filter(r => Array.isArray(r) && normId(r[0]) === myId)
+            .map(r => { let data = null; try { data = r[8] ? JSON.parse(r[8]) : null; } catch (e) {}
+                return { date: String(r[1] || ''), subjective: String(r[2] || ''), data: data }; })
+            .sort((x, y) => String(x.date).localeCompare(String(y.date)));
+        const structured = rows.filter(r => r.data && typeof r.data === 'object');
+        let extras = null;
+        try { if (ctx.clinicalExtras && ctx.clinicalExtras.byId) extras = ctx.clinicalExtras.byId[myId] || ctx.clinicalExtras.byId[ctx.id] || null; } catch (e) {}
+        const actions = [
+            { label: L('📈 My Progress', '📈 मेरी प्रगति'), onclick: "PrismAI.ask('How is my progress?')" },
+            { label: L('⚠️ Precautions for Me', '⚠️ सावधानियां'), onclick: "PrismAI.ask('Precautions for me')" },
+            { label: L('📞 Contact Clinic', '📞 क्लिनिक संपर्क'), href: 'tel:+919708059081' },
+            { label: L('💬 WhatsApp Clinic', '💬 व्हाट्सएप क्लिनिक'), href: 'https://wa.me/919708059081' }
+        ];
+        if (!structured.length && !(extras && extras.chiefComplaint)) {
+            return { title: L('📋 My Assessment Summary', '📋 मेरे असेसमेंट का सारांश'),
+                text: L('Your assessment has not been recorded yet. It will appear here after your clinic assessment visit, and I will then be able to explain your pain, movement, tests and progress from it.\n\n**Clinic Contact:** +91 97080 59081',
+                        'आपका असेसमेंट अभी दर्ज नहीं हुआ है। क्लिनिक में असेसमेंट विज़िट के बाद यह यहाँ दिखाई देगा, और तब मैं आपके दर्द, मूवमेंट, टेस्ट और प्रगति के बारे में बता सकूँगा।\n\n**क्लिनिक संपर्क:** +91 97080 59081'),
+                actions };
+        }
+        const initial = structured[0] || null, latest = structured[structured.length - 1] || null;
+        const two = structured.length > 1 && initial !== latest;
+        const d = (latest && latest.data) || {}, di = (initial && initial.data) || {};
+        const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isNaN(n) ? null : n; };
+        const fmtD = s => { const dt = new Date(s); return (!s || isNaN(dt.getTime())) ? String(s || '').slice(0, 10)
+            : dt.toLocaleDateString(isHi ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
+        const lines = [];
+        const diag = d.diagnosis || ctx.diagnosis || '';
+        if (diag) lines.push(L(`**Condition:** ${diag}${d.side ? ' (' + d.side + ')' : ''}`, `**स्थिति:** ${diag}${d.side ? ' (' + d.side + ')' : ''}`));
+        const chief = (extras && extras.chiefComplaint) || (latest && latest.subjective && latest.subjective !== diag ? latest.subjective : '');
+        if (chief) lines.push(L(`**Chief complaint:** ${chief}`, `**मुख्य शिकायत:** ${chief}`));
+        if (latest) lines.push(L(`**Assessment date:** ${fmtD(latest.date)}${two ? ' (first: ' + fmtD(initial.date) + ')' : ''}`,
+                                 `**असेसमेंट तिथि:** ${fmtD(latest.date)}${two ? ' (पहला: ' + fmtD(initial.date) + ')' : ''}`));
+        const vasOf = data => { const sc = (data && data.scales) || {}; const k = Object.keys(sc).find(x => /vas/i.test(x) && sc[x] !== '' && sc[x] != null); return k ? sc[k] : null; };
+        const vL = vasOf(d), vI = two ? vasOf(di) : null;
+        if (vL != null) {
+            let s = L(`**Pain (VAS):** ${vI != null ? vI + '/10 → ' : ''}${vL}/10`, `**दर्द (VAS):** ${vI != null ? vI + '/10 → ' : ''}${vL}/10`);
+            if (vI != null && num(vL) != null && num(vI) != null) {
+                if (num(vL) < num(vI)) s += L(' — pain has improved. ✅', ' — दर्द में सुधार हुआ है। ✅');
+                else if (num(vL) > num(vI)) s += L(' — pain is higher than first visit; please inform the clinic.', ' — दर्द पहली विज़िट से अधिक है; कृपया क्लिनिक को बताएं।');
+                else s += L(' — pain is the same as first visit.', ' — दर्द पहली विज़िट जैसा ही है।');
+            }
+            lines.push(s);
+        }
+        const romKeys = Array.from(new Set([].concat(Object.keys(di.rom || {}), Object.keys(d.rom || {}))));
+        const romLines = romKeys.map(k => {
+            const A = (di.rom || {})[k] || {}, B = (d.rom || {})[k] || {};
+            const cell = o => [o.arom ? 'AROM ' + o.arom + '°' : '', o.prom ? 'PROM ' + o.prom + '°' : ''].filter(Boolean).join(', ');
+            if (!cell(A) && !cell(B)) return '';
+            const gain = (two && num(A.arom) != null && num(B.arom) != null) ? num(B.arom) - num(A.arom) : null;
+            return `• ${k}: ${two && cell(A) ? cell(A) + ' → ' : ''}${cell(B) || '—'}${gain ? ` (${gain > 0 ? '+' : ''}${gain}°)` : ''}`;
+        }).filter(Boolean);
+        if (romLines.length) lines.push(L('**Movement (ROM):**\n', '**मूवमेंट (ROM):**\n') + romLines.join('\n'));
+        const testLines = [];
+        ['tests', 'lengthTests'].forEach(g => {
+            Array.from(new Set([].concat(Object.keys(di[g] || {}), Object.keys(d[g] || {})))).forEach(k => {
+                const A = (di[g] || {})[k], B = (d[g] || {})[k];
+                if (!A && !B) return;
+                let note = '';
+                if (two && /pos/i.test(String(A || '')) && /neg/i.test(String(B || ''))) note = L(' — improved ✅', ' — सुधार हुआ ✅');
+                testLines.push(`• ${k}: ${two && A ? A + ' → ' : ''}${B || '—'}${note}`);
+            });
+        });
+        if (testLines.length) lines.push(L('**Special tests:**\n', '**स्पेशल टेस्ट:**\n') + testLines.join('\n'));
+        const kv = (titleEn, titleHi, oI, oL, skip) => {
+            const keys = Array.from(new Set([].concat(Object.keys(oI || {}), Object.keys(oL || {}))))
+                .filter(k => !(skip && skip.test(k)) && (((oL || {})[k] !== '' && (oL || {})[k] != null) || ((oI || {})[k] !== '' && (oI || {})[k] != null)));
+            if (!keys.length) return;
+            const pretty = k => String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
+            lines.push(L(`**${titleEn}:**\n`, `**${titleHi}:**\n`) + keys.map(k => {
+                const A = (oI || {})[k], B = (oL || {})[k];
+                return `• ${pretty(k)}: ${two && A != null && A !== '' && String(A) !== String(B) ? A + ' → ' : ''}${(B == null || B === '') ? A : B}`;
+            }).join('\n'));
+        };
+        kv('Muscle strength (MMT)', 'मांसपेशी ताकत (MMT)', di.mmt, d.mmt, null);
+        kv('Functional scales', 'कार्यात्मक स्केल', di.scales, d.scales, /vas/i);
+        kv('Other details', 'अन्य विवरण', di.fields, d.fields, null);
+        if (d.goals) lines.push(L(`**Your goals:** ${d.goals}`, `**आपके लक्ष्य:** ${d.goals}`));
+        if (d.precautions) lines.push(L(`**Precautions:** ${d.precautions}`, `**सावधानियाँ:** ${d.precautions}`));
+        if (d.notes) lines.push(L(`**Assessment notes:** ${d.notes}`, `**असेसमेंट नोट्स:** ${d.notes}`));
+        lines.push(L('**Next step:** Continue your prescribed exercises and clinic sessions. Review after 2 weeks, or sooner if pain increases.\n\n**Clinic Contact:** +91 97080 59081',
+                     '**अगला कदम:** अपने निर्धारित व्यायाम और क्लिनिक सेशन जारी रखें। 2 सप्ताह बाद रिव्यू करें, या दर्द बढ़े तो उससे पहले आएं।\n\n**क्लिनिक संपर्क:** +91 97080 59081'));
+        return { title: L('📋 My Assessment Summary', '📋 मेरे असेसमेंट का सारांश'), text: lines.join('\n\n'), actions };
+    }
+
     function prismPredictedActions(query, responseObj, isHi) {
         const topic = prismTopicOf(query);
         const L = (en, hi) => isHi ? hi : en;
@@ -2288,12 +2498,14 @@
                     { label: L('⚠️ Precautions','⚠️ सावधानियां'), onclick: "PrismAI.ask('Precautions for me')" } ],
             exercise: [ { label: L('😊 Exercise Felt Easy','😊 व्यायाम आसान लगा'), onclick: "PrismAI.ask('Exercise felt easy')" },
                         { label: L('⚠️ Exercise Was Painful','⚠️ व्यायाम में दर्द हुआ'), onclick: "PrismAI.ask('Exercise was painful')" } ],
-            condition: [ { label: L('⚠️ Precautions','⚠️ सावधानियां'), onclick: "PrismAI.ask('Precautions for me')" },
+            condition: [ { label: L('📋 My Assessment Summary','📋 मेरे असेसमेंट का सारांश'), onclick: "PrismAI.ask('My assessment summary')" },
+                         { label: L('⚠️ Precautions','⚠️ सावधानियां'), onclick: "PrismAI.ask('Precautions for me')" },
                          { label: L('🏋️ My Exercises','🏋️ मेरे व्यायाम'), onclick: "PrismAI.ask('Explain my prescribed exercises')" } ],
             sessions_money: [ { label: L('📞 Contact Clinic','📞 क्लिनिक संपर्क'), onclick: "PrismAI.ask('Book / Contact clinic')" } ],
             appointment: [ { label: L('📞 Contact Clinic','📞 क्लिनिक संपर्क'), onclick: "PrismAI.ask('Book / Contact clinic')" } ],
             sleep: [ { label: L('🛌 Sleeping Posture','🛌 सोने की स्थिति'), onclick: "PrismAI.ask('What is the best sleeping posture for my pain?')" } ],
-            report: [ { label: L('ℹ️ About My Condition','ℹ️ मेरी स्थिति'), onclick: "PrismAI.ask('About my condition')" } ],
+            report: [ { label: L('📋 My Assessment Summary','📋 मेरे असेसमेंट का सारांश'), onclick: "PrismAI.ask('My assessment summary')" },
+                      { label: L('ℹ️ About My Condition','ℹ️ मेरी स्थिति'), onclick: "PrismAI.ask('About my condition')" } ],
             general: [ { label: L('🩺 Check My Pain','🩺 मेरा दर्द जांचें'), onclick: "PrismAI.ask('Pain check')" },
                        { label: L('📊 My Summary','📊 मेरा सारांश'), onclick: "PrismAI.ask('Show my summary')" } ]
         };
@@ -3034,8 +3246,8 @@
 
                 if (matchedCond) {
                     text += isHi
-                        ? `\n\n🛡️ **रोग-विशिष्ट क्लिनिकल सावधानियां (${diagText}):**\n` + prismStripExerciseSections(matchedCond.hi)
-                        : `\n\n🛡️ **Condition-Specific Clinical Precautions (${diagText}):**\n` + prismStripExerciseSections(matchedCond.en);
+                        ? `\n\n🛡️ **रोग-विशिष्ट क्लिनिकल सावधानियां (${diagText}):**\n` + prismExtractPrecautionSections(matchedCond.hi)
+                        : `\n\n🛡️ **Condition-Specific Clinical Precautions (${diagText}):**\n` + prismExtractPrecautionSections(matchedCond.en);
                 }
 
                 return {
@@ -3137,14 +3349,14 @@
                       `• **पुनर्वास प्रगति:** **${ctx.attendedCount} सेशन पूर्ण** | स्थिति: **${ctx.caseStatus}**\n` +
                       `• **वॉलेट एवं शेष सेशन:** शेष **${ctx.remainingSessions}** | बैलेंस: **${ctx.walletBalance}**\n\n` +
                       `🔬 **रोग एवं फिजियोथेरेपी क्लिनिकल सारांश:**\n` +
-                      (matchedCond ? prismStripExerciseSections(matchedCond.hi) : "डॉक्टर द्वारा निर्देशित व्यायाम और सावधानियों का नियमित पालन करें।\n\n")
+                      (matchedCond ? prismExtractPrecautionSections(matchedCond.hi) : "डॉक्टर द्वारा निर्देशित व्यायाम और सावधानियों का नियमित पालन करें।\n\n")
                     : `👤 **Hello ${ctx.name}!**\n\n` +
                       `• **Registered Diagnosis:** **${diagText}**\n` +
                       `• **Treating Lead Consultant:** **${ctx.doctor}** (MIAP Reg: ${ctx.doctorRegNo})\n` +
                       `• **Rehabilitation Progress:** **${ctx.attendedCount} Sessions Completed** | Status: **${ctx.caseStatus}**\n` +
                       `• **Wallet & Sessions:** **${ctx.remainingSessions} Left** | Balance: **${ctx.walletBalance}**\n\n` +
                       `🔬 **Clinical Pathology & Recovery Overview:**\n` +
-                      (matchedCond ? prismStripExerciseSections(matchedCond.en) : "Please continue with the active rehabilitation protocol directed by your physiotherapist.\n\n");
+                      (matchedCond ? prismExtractPrecautionSections(matchedCond.en) : "Please continue with the active rehabilitation protocol directed by your physiotherapist.\n\n");
 
                 // Append custom directives from sheet
                 if (ctx.instructions && ctx.instructions.length > 0) {
@@ -3434,7 +3646,7 @@
                           `• **Prescribed Exercises:** **${exCount}** home exercises on file\n\n` +
                           `Feel free to ask me about your condition instructions, prescribed exercises, session attendance history, or sleeping posture!`,
                     actions: [
-                        { label: `📋 Directives (${instCount})`, onclick: "PrismAI.ask('What are my doctor directives and precautions?')" },
+                        { label: currentLanguage === 'hi' ? `📋 डॉक्टर निर्देश (${instCount})` : `📋 Directives (${instCount})`, onclick: "PrismAI.ask('What are my doctor directives and precautions?')" },
                         { label: `🧘 Prescribed Exercises (${exCount})`, onclick: "PrismAI.ask('Explain my prescribed exercises')" },
                         { label: `📅 Attendance (${attendedCount})`, onclick: "PrismAI.ask('Show my session attendance history')" },
                         { label: `👨‍⚕️ ${docName}`, onclick: "PrismAI.openDoctorModal()" }
@@ -3468,7 +3680,7 @@
                       `• **Posture:** Keep screens at eye level and use ergonomic lumbar support.\n\n` +
                       `You can ask me about conditions (Back, Neck, Knee, Shoulder, Stroke, CP), prescribed exercises, heat/ice rules, or our **specialist doctors**!`,
                 actions: [
-                    { label: "👨‍⚕️ Know Your Doctor", onclick: "PrismAI.openDoctorModal()" },
+                    { label: currentLanguage === 'hi' ? "👨‍⚕️ अपने डॉक्टर को जानें" : "👨‍⚕️ Know Your Doctor", onclick: "PrismAI.openDoctorModal()" },
                     { label: "📅 Book Consultation", href: "appointment.html" },
                     { label: "📞 Call Helpline (+91 97080 59081)", href: "tel:+919708059081" }
                 ]
@@ -3721,8 +3933,8 @@ STRICT GUIDELINES:
                 <i data-lucide="bot" class="w-5 h-5"></i>
             </div>
             <div class="text-left leading-none pr-1">
-                <div class="text-[9px] font-black uppercase tracking-widest text-indigo-200">Patient AI</div>
-                <div class="text-xs font-black tracking-wide text-white mt-0.5">Ask Assistant</div>
+                <div id="prism-fab-sub" class="text-[9px] font-black uppercase tracking-widest text-indigo-200">Patient AI</div>
+                <div id="prism-fab-label" class="text-xs font-black tracking-wide text-white mt-0.5">Ask Assistant</div>
             </div>
         </button>
 
@@ -3738,7 +3950,7 @@ STRICT GUIDELINES:
                         <span class="w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-indigo-700 absolute -bottom-0.5 -right-0.5 animate-pulse"></span>
                     </div>
                     <div>
-                        <h3 class="font-black text-sm text-white tracking-wide">Prism Clinical AI</h3>
+                        <h3 id="prism-ai-title" class="font-black text-sm text-white tracking-wide">Prism Clinical AI</h3>
                         <p id="prism-ai-status-sub" class="text-[10px] text-indigo-200 font-medium">Online 24/7</p>
                     </div>
                 </div>
@@ -3868,6 +4080,18 @@ STRICT GUIDELINES:
     function appendMessage(sender, title, text, actions = []) {
         const messagesContainer = document.getElementById('prism-ai-messages');
         if (!messagesContainer) return;
+        if (sender === 'bot') {
+            try {
+                const _ctx = getActivePatientContext();
+                title = title ? prismFilterAnswerText(title, _ctx) : title;
+                text = prismFilterAnswerText(text, _ctx);
+                if (!String(text || '').trim()) {
+                    text = currentLanguage === 'hi'
+                        ? 'कृपया केवल अपने निर्धारित व्यायाम करें। किसी नए व्यायाम के लिए क्लिनिक से संपर्क करें: **+91 97080 59081** (कॉल / व्हाट्सएप)।'
+                        : 'Please do only your prescribed exercises. For any new exercise, please contact the clinic: **+91 97080 59081** (call / WhatsApp).';
+                }
+            } catch (e) {}
+        }
 
         const bubble = document.createElement('div');
         bubble.className = `prism-chat-bubble ${sender === 'user' ? 'prism-bubble-user' : 'prism-bubble-bot'}`;
@@ -3895,8 +4119,8 @@ STRICT GUIDELINES:
             <div class="mt-2 pt-1 flex items-center justify-between text-[10px] text-slate-400 font-semibold border-t border-slate-100">
                 <span>Prism AI Health Assistant</span>
                 <div class="flex items-center gap-2">
-                    <button class="speak-btn hover:text-indigo-600 flex items-center gap-1" title="Read Aloud">
-                        <i data-lucide="volume-2" class="w-3 h-3"></i> Listen
+                    <button class="speak-btn hover:text-indigo-600 flex items-center gap-1" title="${currentLanguage === 'hi' ? 'सुनें' : 'Read Aloud'}">
+                        <i data-lucide="volume-2" class="w-3 h-3"></i> ${currentLanguage === 'hi' ? 'सुनें' : 'Listen'}
                     </button>
                     <button class="copy-btn hover:text-indigo-600 flex items-center gap-1" title="Copy text">
                         <i data-lucide="copy" class="w-3 h-3"></i>
@@ -3915,7 +4139,7 @@ STRICT GUIDELINES:
             if (copyBtn) {
                 copyBtn.onclick = () => {
                     navigator.clipboard.writeText(text);
-                    copyBtn.innerHTML = `<i data-lucide="check" class="w-3 h-3 text-emerald-600"></i> Copied`;
+                    copyBtn.innerHTML = `<i data-lucide="check" class="w-3 h-3 text-emerald-600"></i> ${currentLanguage === 'hi' ? 'कॉपी हुआ' : 'Copied'}`;
                     if (window.lucide) lucide.createIcons();
                     setTimeout(() => {
                         copyBtn.innerHTML = `<i data-lucide="copy" class="w-3 h-3"></i>`;
@@ -3937,7 +4161,7 @@ STRICT GUIDELINES:
         typingBubble.id = 'prism-typing-indicator';
         typingBubble.className = 'prism-chat-bubble prism-bubble-bot flex items-center gap-1 py-3 px-4';
         typingBubble.innerHTML = `
-            <span class="text-xs text-slate-400 font-bold mr-1">Consulting clinical database</span>
+            <span class="text-xs text-slate-400 font-bold mr-1">${currentLanguage === 'hi' ? 'जानकारी देखी जा रही है' : 'Consulting clinical database'}</span>
             <span class="prism-typing-dot"></span>
             <span class="prism-typing-dot"></span>
             <span class="prism-typing-dot"></span>
@@ -4046,11 +4270,94 @@ STRICT GUIDELINES:
         if (window.lucide) lucide.createIcons();
     }
 
+
+    /* UIFIX40: every AI button/chip/header/placeholder follows the portal
+       language immediately (EN <-> Hindi Devanagari), no reopen needed. */
+    const PRISM_AI_LABEL_PAIRS = [
+        ["📋 My Assessment Summary","📋 मेरे असेसमेंट का सारांश"],["My Assessment Summary","मेरे असेसमेंट का सारांश"],
+        ["📞 Call to Book Appointment","📞 अपॉइंटमेंट के लिए कॉल करें"],["💬 Book Appointment on WhatsApp","💬 व्हाट्सएप पर अपॉइंटमेंट बुक करें"],
+        ["📅 Book Appointment","📅 अपॉइंटमेंट बुक करें"],["Book Appointment","अपॉइंटमेंट बुक करें"],
+        ["🩺 Today's Pain","🩺 आज का दर्द"],["✅ Exercise Done","✅ व्यायाम हो गया"],["📊 My Summary","📊 मेरा सारांश"],
+        ["ℹ️ About My Condition","ℹ️ मेरी स्थिति"],["⚠️ Precautions for Me","⚠️ सावधानियां"],["⚠️ Precautions","⚠️ सावधानियां"],
+        ["📞 Contact Clinic","📞 क्लिनिक संपर्क"],["📞 Call Clinic","📞 क्लिनिक को कॉल करें"],
+        ["💬 WhatsApp Clinic","💬 व्हाट्सएप क्लिनिक"],["💬 WhatsApp Doctor","💬 डॉक्टर को व्हाट्सएप करें"],
+        ["🏋️ My Prescribed Exercises","🏋️ मेरे निर्धारित व्यायाम"],["🏋️ Prescribed Exercises","🏋️ निर्धारित व्यायाम"],
+        ["🧘 Prescribed Exercises","🧘 निर्धारित व्यायाम"],["🧘 My Exercises","🧘 मेरे व्यायाम"],["🏋️ My Exercises","🏋️ मेरे व्यायाम"],
+        ["📋 Doctor Directives","📋 डॉक्टर निर्देश"],["📋 Directives","📋 डॉक्टर निर्देश"],
+        ["📅 Attendance","📅 उपस्थिति"],["💳 Wallet & Balance","💳 वॉलेट और बैलेंस"],["💳 Wallet","💳 वॉलेट"],
+        ["🧾 Official Bills","🧾 आधिकारिक बिल"],["📄 Master Sheet Dossier","📄 पूरा रिकॉर्ड"],
+        ["🛣️ Treatment Roadmap","🛣️ उपचार की योजना"],["❄️ Ice or Heat?","❄️ गरम या ठंडा सेंक?"],["❄️ Ice or Heat","❄️ गरम या ठंडा सेंक"],
+        ["🛌 Sleeping Posture","🛌 सोने की स्थिति"],["🥗 Healing Diet","🥗 रिकवरी के लिए खाना"],["⚠️ Red Flag Symptoms","⚠️ खतरे के लक्षण"],
+        ["👨‍⚕️ Know Your Doctor","👨‍⚕️ अपने डॉक्टर को जानें"],["👨‍⚕️ View Doctor Profile","👨‍⚕️ डॉक्टर का विवरण देखें"],
+        ["📈 My Progress","📈 मेरी प्रगति"],["📈 My Recovery Score","📈 मेरा रिकवरी स्कोर"],
+        ["🩺 Check My Pain","🩺 मेरा दर्द जांचें"],["😊 Exercise Felt Easy","😊 व्यायाम आसान लगा"],["⚠️ Exercise Was Painful","⚠️ व्यायाम में दर्द हुआ"],
+        ["📅 Sessions Left","📅 सेशन कितने बचे"],["📅 Sessions / Package","📅 सेशन / पैकेज"],
+        ["🔑 How to Log In","🔑 लॉग इन कैसे करें"],["📅 Book Consultation","📅 अपॉइंटमेंट बुक करें"],
+        ["🦴 Low Back & Sciatica","🦴 कमर दर्द और सायटिका"],["⚡ Neck & Cervical","⚡ गर्दन और सर्वाइकल"],
+        ["🦵 Knee & ACL Care","🦵 घुटना और ACL देखभाल"],["🌀 Vertigo & Dizziness","🌀 चक्कर आना"],
+        ["❄️ Ice vs Heat Guide","❄️ गरम या ठंडा सेंक"],["👶 Child Development","👶 बच्चों का विकास"],
+        ["👩 Women's Pelvic Care","👩 महिला स्वास्थ्य"],["⏰ Clinic Timings","⏰ क्लिनिक का समय"],
+        ["💳 Treatment Fees","💳 उपचार शुल्क"],["🏠 Home Visit Rehab","🏠 घर पर फिजियोथेरेपी"],
+        ["📖 Open Passbook","📖 पासबुक देखें"],["📖 View Passbook","📖 पासबुक देखें"],["📖 View Clinical Passbook","📖 पासबुक टैब खोलें"],
+        ["🧾 Official Bills","🧾 आधिकारिक बिल"],["📋 View Exercise Tab","📋 पूरा व्यायाम चार्ट"],
+        ["📅 Attendance Timeline","📅 सेशन उपस्थिति"],["👨‍⚕️ Know Your Doctor","👨‍⚕️ डॉक्टर के बारे में जानें"],
+        ["Listen","सुनें"],["Copied","कॉपी हुआ"],["Sessions","सेशन"],["Remaining","बचे हैं"]
+    ];
+    function prismTranslateAiButtons(isHi) {
+        try {
+            const root = document.getElementById('prism-ai-widget');
+            if (!root) return;
+            const pairs = PRISM_AI_LABEL_PAIRS.slice().sort((x, y) => (isHi ? y[0].length - x[0].length : y[1].length - x[1].length));
+            root.querySelectorAll('button, a').forEach(el => {
+                if (el.id === 'prism-ai-lang-btn') return;
+                let t = el.textContent || '';
+                let changed = false;
+                pairs.forEach(([en, hi]) => {
+                    const from = isHi ? en : hi, to = isHi ? hi : en;
+                    if (from && t.includes(from)) { t = t.split(from).join(to); changed = true; }
+                });
+                if (changed && !el.querySelector('i, svg')) el.textContent = t;
+                else if (changed) { // keep icon, replace text nodes only
+                    el.childNodes.forEach(n => { if (n.nodeType === 3) { let v = n.nodeValue;
+                        pairs.forEach(([en, hi]) => { const from = isHi ? en : hi, to = isHi ? hi : en; if (from && v.includes(from)) v = v.split(from).join(to); });
+                        n.nodeValue = v; } });
+                }
+            });
+        } catch (e) {}
+    }
+    function applyAiLanguage(lang) {
+        currentLanguage = (lang === 'hi') ? 'hi' : 'en';
+        const isHi = currentLanguage === 'hi';
+        const setText = (id, en, hi) => { const el = document.getElementById(id); if (el) el.innerText = isHi ? hi : en; };
+        const setTitle = (id, en, hi) => { const el = document.getElementById(id); if (el) el.title = isHi ? hi : en; };
+        setText('prism-ai-title', 'Prism Clinical AI', 'प्रिज़्म क्लिनिकल AI');
+        setText('prism-fab-sub', 'Patient AI', 'पेशेंट AI');
+        setText('prism-fab-label', 'Ask Assistant', 'सहायक से पूछें');
+        setText('prism-doc-modal-title', 'Meet Your Doctors & Specialists', 'अपने डॉक्टरों से मिलें');
+        setText('prism-doc-modal-sub', 'Prism Healthcare Clinical Leadership Team', 'प्रिज़्म हेल्थकेयर क्लिनिकल टीम');
+        const langBtn = document.getElementById('prism-ai-lang-btn');
+        if (langBtn) { langBtn.innerText = isHi ? '🇬🇧 EN' : '🇮🇳 HI'; langBtn.title = isHi ? 'भाषा बदलें' : 'Switch Language'; }
+        setTitle('prism-ai-close-btn', 'Close', 'बंद करें');
+        setTitle('prism-ai-reset-btn', 'Restart Conversation', 'बातचीत फिर से शुरू करें');
+        setTitle('prism-ai-send-btn', 'Send Question', 'प्रश्न भेजें');
+        setTitle('prism-ai-mic-btn', 'Voice Input (Speak question)', 'आवाज़ से पूछें');
+        setTitle('prism-ai-fab', 'Ask Prism AI Patient Assistant', 'प्रिज़्म AI सहायक से पूछें');
+        const inputEl = document.getElementById('prism-ai-input');
+        if (inputEl) inputEl.placeholder = isHi ? 'दर्द, व्यायाम, डॉक्टर के बारे में पूछें...' : 'Ask about pain, exercises, doctor...';
+        try { if (speechRecognitionInstance) speechRecognitionInstance.lang = isHi ? 'hi-IN' : 'en-IN'; } catch (e) {}
+        updatePatientHeader();
+        populateChips();
+        prismTranslateAiButtons(isHi);
+        if (window.lucide) lucide.createIcons();
+    }
+
     function populateChips() {
         const container = document.getElementById('prism-chips-container');
         if (!container) return;
 
         const ctx = getActivePatientContext();
+        const isHi = currentLanguage === 'hi';
+        const L = (en, hi) => isHi ? hi : en;
         let chips = [];
 
         // If logged in: Priority chip is assigned doctor
@@ -4062,14 +4369,14 @@ STRICT GUIDELINES:
             });
         } else {
             chips.push({
-                label: "👨‍⚕️ Know Your Doctor",
+                label: L("👨‍⚕️ Know Your Doctor", "👨‍⚕️ अपने डॉक्टर को जानें"),
                 onclick: "PrismAI.openDoctorModal()",
                 isDoctor: true
             });
         }
 
         if (ctx.isLoggedIn && prismPlanInactive(ctx, 7).inactive) {
-            chips.push({ label: "📅 Book Appointment", prompt: "Book / Contact clinic" });
+            chips.push({ label: L("📅 Book Appointment", "📅 अपॉइंटमेंट बुक करें"), prompt: "Book / Contact clinic" });
         } else if (ctx.isLoggedIn) {
             const instCount = (ctx.instructions || []).length;
             const exCount = (ctx.exercises || []).length;
@@ -4078,38 +4385,39 @@ STRICT GUIDELINES:
             const billCount = (ctx.bills || []).length;
 
             chips.push(
-                { label: "🩺 Today's Pain", prompt: "Pain check" },
-                { label: "✅ Exercise Done", prompt: "I have done my exercises" },
-                { label: "📊 My Summary", prompt: "Show my summary" },
-                { label: "ℹ️ About My Condition", prompt: "About my condition" },
-                { label: "⚠️ Precautions for Me", prompt: "Precautions for me" },
-                { label: "📞 Contact Clinic", prompt: "Book / Contact clinic" },
-                { label: `📋 Directives (${instCount})`, prompt: "What are my doctor directives and precautions?" },
-                { label: `🏋️ Prescribed Exercises (${exCount})`, prompt: "Explain my prescribed exercises" },
-                { label: `📅 Attendance (${attCount} Sessions)`, prompt: "Show my session attendance history" },
-                { label: `💳 Wallet & Balance (${balStr})`, prompt: "What is my wallet balance and billing status?" },
-                { label: `🧾 Official Bills (${billCount})`, prompt: "Show my official bills and receipts" },
-                { label: "📄 Master Sheet Dossier", prompt: "Show my complete sheet record and dossier" },
-                { label: "🛣️ Treatment Roadmap", prompt: "Explain my full treatment and recovery roadmap" },
-                { label: "❄️ Ice or Heat (Sikai)?", prompt: "When to use ice vs warm water bag?" },
-                { label: "🛌 Sleeping Posture", prompt: "What is the best sleeping posture for my pain?" },
-                { label: "🥗 Healing Diet", prompt: "What diet and food should I eat for faster recovery?" },
-                { label: "⚠️ Red Flag Symptoms", prompt: "What are red flag warning symptoms for my condition?" }
+                { label: L("🩺 Today's Pain", "🩺 आज का दर्द"), prompt: "Pain check" },
+                { label: L("✅ Exercise Done", "✅ व्यायाम हो गया"), prompt: "I have done my exercises" },
+                { label: L("📊 My Summary", "📊 मेरा सारांश"), prompt: "Show my summary" },
+                { label: L("📋 My Assessment Summary", "📋 मेरे असेसमेंट का सारांश"), prompt: "My assessment summary" },
+                { label: L("ℹ️ About My Condition", "ℹ️ मेरी स्थिति"), prompt: "About my condition" },
+                { label: L("⚠️ Precautions for Me", "⚠️ सावधानियां"), prompt: "Precautions for me" },
+                { label: L("📞 Contact Clinic", "📞 क्लिनिक संपर्क"), prompt: "Book / Contact clinic" },
+                { label: L(`📋 Directives (${instCount})`, `📋 डॉक्टर निर्देश (${instCount})`), prompt: "What are my doctor directives and precautions?" },
+                { label: L(`🏋️ Prescribed Exercises (${exCount})`, `🏋️ निर्धारित व्यायाम (${exCount})`), prompt: "Explain my prescribed exercises" },
+                { label: L(`📅 Attendance (${attCount} Sessions)`, `📅 उपस्थिति (${attCount} सेशन)`), prompt: "Show my session attendance history" },
+                { label: L(`💳 Wallet & Balance (${balStr})`, `💳 वॉलेट और बैलेंस (${balStr})`), prompt: "What is my wallet balance and billing status?" },
+                { label: L(`🧾 Official Bills (${billCount})`, `🧾 आधिकारिक बिल (${billCount})`), prompt: "Show my official bills and receipts" },
+                { label: L("📄 Master Sheet Dossier", "📄 पूरा रिकॉर्ड"), prompt: "Show my complete sheet record and dossier" },
+                { label: L("🛣️ Treatment Roadmap", "🛣️ उपचार की योजना"), prompt: "Explain my full treatment and recovery roadmap" },
+                { label: L("❄️ Ice or Heat?", "❄️ गरम या ठंडा सेंक?"), prompt: "When to use ice vs warm water bag?" },
+                { label: L("🛌 Sleeping Posture", "🛌 सोने की स्थिति"), prompt: "What is the best sleeping posture for my pain?" },
+                { label: L("🥗 Healing Diet", "🥗 रिकवरी के लिए खाना"), prompt: "What diet and food should I eat for faster recovery?" },
+                { label: L("⚠️ Red Flag Symptoms", "⚠️ खतरे के लक्षण"), prompt: "What are red flag warning symptoms for my condition?" }
             );
         } else {
             chips.push(
-                { label: "🔑 How to Log In", prompt: "How do I log in to the patient portal or find my Patient ID?" },
-                { label: "📅 Book Consultation", prompt: "How do I book a consultation?" },
-                { label: "🦴 Low Back & Sciatica", prompt: "What causes sciatica and how to relieve it?" },
-                { label: "⚡ Neck & Cervical", prompt: "How to relieve cervical neck pain and stiffness?" },
-                { label: "🦵 Knee & ACL Care", prompt: "Exercises and precautions for knee osteoarthritis" },
-                { label: "🌀 Vertigo & Dizziness", prompt: "What is BPPV vertigo and what exercises help?" },
-                { label: "❄️ Ice vs Heat Guide", prompt: "Should I use an ice pack or hot fermentation?" },
-                { label: "👶 Child Development", prompt: "Pediatric physiotherapy for delayed milestones and cerebral palsy" },
-                { label: "👩 Women's Pelvic Care", prompt: "Women's health and pelvic floor rehabilitation" },
-                { label: "⏰ Clinic Timings", prompt: "What are your clinic timings and locations?" },
-                { label: "💳 Treatment Fees", prompt: "What is your consultation fee?" },
-                { label: "🏠 Home Visit Rehab", prompt: "Do you offer home visit physiotherapy?" }
+                { label: L("🔑 How to Log In", "🔑 लॉग इन कैसे करें"), prompt: "How do I log in to the patient portal or find my Patient ID?" },
+                { label: L("📅 Book Consultation", "📅 अपॉइंटमेंट बुक करें"), prompt: "How do I book a consultation?" },
+                { label: L("🦴 Low Back & Sciatica", "🦴 कमर दर्द और सायटिका"), prompt: "What causes sciatica and how to relieve it?" },
+                { label: L("⚡ Neck & Cervical", "⚡ गर्दन और सर्वाइकल"), prompt: "How to relieve cervical neck pain and stiffness?" },
+                { label: L("🦵 Knee & ACL Care", "🦵 घुटना और ACL देखभाल"), prompt: "Exercises and precautions for knee osteoarthritis" },
+                { label: L("🌀 Vertigo & Dizziness", "🌀 चक्कर आना"), prompt: "What is BPPV vertigo and what exercises help?" },
+                { label: L("❄️ Ice vs Heat Guide", "❄️ गरम या ठंडा सेंक"), prompt: "Should I use an ice pack or hot fermentation?" },
+                { label: L("👶 Child Development", "👶 बच्चों का विकास"), prompt: "Pediatric physiotherapy for delayed milestones and cerebral palsy" },
+                { label: L("👩 Women's Pelvic Care", "👩 महिला स्वास्थ्य"), prompt: "Women's health and pelvic floor rehabilitation" },
+                { label: L("⏰ Clinic Timings", "⏰ क्लिनिक का समय"), prompt: "What are your clinic timings and locations?" },
+                { label: L("💳 Treatment Fees", "💳 उपचार शुल्क"), prompt: "What is your consultation fee?" },
+                { label: L("🏠 Home Visit Rehab", "🏠 घर पर फिजियोथेरेपी"), prompt: "Do you offer home visit physiotherapy?" }
             );
         }
 
@@ -4136,16 +4444,17 @@ STRICT GUIDELINES:
             if (sessEl) {
                 const remVal = (ctx.remainingSessions !== null && ctx.remainingSessions !== undefined) ? ctx.remainingSessions : 0;
                 const isNum = !isNaN(remVal) && String(remVal).trim() !== '';
-                const remDisplay = isNum ? `${remVal} Remaining` : `${remVal} Sessions`;
+                const _hi = currentLanguage === 'hi';
+                const remDisplay = isNum ? (_hi ? `${remVal} बचे हैं` : `${remVal} Remaining`) : (_hi ? `${remVal} सेशन` : `${remVal} Sessions`);
                 sessEl.innerText = (ctx.walletBalance && ctx.walletBalance !== '₹0')
                     ? `${remDisplay} | ${ctx.walletBalance}`
-                    : (isNum ? `${remVal} Remaining Sessions` : `${remVal} Sessions`);
-                sessEl.title = `${ctx.attendedCount || 0} Attended Sessions • ${remDisplay} • Wallet: ${ctx.walletBalance || '₹0'}`;
+                    : (isNum ? (_hi ? `${remVal} सेशन बचे हैं` : `${remVal} Remaining Sessions`) : remDisplay);
+                sessEl.title = _hi ? `${ctx.attendedCount || 0} सेशन हो गए • ${remDisplay} • वॉलेट: ${ctx.walletBalance || '₹0'}` : `${ctx.attendedCount || 0} Attended Sessions • ${remDisplay} • Wallet: ${ctx.walletBalance || '₹0'}`;
             }
-            if (subStatusEl) subStatusEl.innerText = `Rehab Profile: ${ctx.name} (${ctx.doctor})`;
+            if (subStatusEl) subStatusEl.innerText = currentLanguage === 'hi' ? `रिहैब प्रोफ़ाइल: ${ctx.name} (${ctx.doctor})` : `Rehab Profile: ${ctx.name} (${ctx.doctor})`;
         } else if (banner) {
             banner.classList.add('hidden');
-            if (subStatusEl) subStatusEl.innerText = "Clinical Physiotherapy AI";
+            if (subStatusEl) subStatusEl.innerText = currentLanguage === 'hi' ? "क्लिनिकल फिजियोथेरेपी AI" : "Clinical Physiotherapy AI";
         }
     }
 
@@ -4167,7 +4476,8 @@ STRICT GUIDELINES:
         if (_aiInactive) {
             responseObj = prismInactiveAnswer(currentLanguage === 'hi');
         } else {
-        try { responseObj = prismPrescribedOnlyAnswer(query, ctx, currentLanguage === 'hi'); } catch (e) { responseObj = null; }
+        try { responseObj = prismAssessmentSummaryAnswer(query, ctx, currentLanguage === 'hi'); } catch (e) { responseObj = null; }
+        if (!responseObj) try { responseObj = prismPrescribedOnlyAnswer(query, ctx, currentLanguage === 'hi'); } catch (e) { responseObj = null; }
         if (!responseObj)         try { responseObj = prismSmart4Answer(query, ctx, currentLanguage === 'hi') || prismLocalAnswer(query, ctx, currentLanguage === 'hi') || smart3Answer(query, ctx, currentLanguage === 'hi') || smartAnswer(query, ctx, currentLanguage === 'hi'); } catch (e) { responseObj = null; }
         if (!responseObj) responseObj = conditionIntentOf(query) ? null : await queryGeminiAI(query, ctx, currentLanguage);
 
@@ -4196,6 +4506,7 @@ STRICT GUIDELINES:
 
         if (responseObj && !_aiInactive) { try { responseObj.actions = prismPredictedActions(query, responseObj, currentLanguage === 'hi'); } catch (e) {} }
         if (responseObj) {
+            try { responseObj.text = prismFilterAnswerText(responseObj.text, ctx); if (responseObj.title) responseObj.title = prismFilterAnswerText(responseObj.title, ctx); } catch (e) {}
             if (!responseObj._short && !responseObj._detail) { try { prismSmart3Memory.lastAnswer = responseObj; } catch (e) {} }
             appendMessage('bot', responseObj.title, responseObj.text, responseObj.actions || []);
         }
@@ -4341,10 +4652,10 @@ STRICT GUIDELINES:
                             `• **Live Prescriptions:** **${instCount}** Doctor Directives | **${exCount}** Prescribed Exercises on file\n\n` +
                             `Tap any quick button below or ask me any question about your condition, exercises, session timeline, or doctor precautions!`,
                             [
-                                { label: `📋 Directives (${instCount})`, onclick: "PrismAI.ask('What are my doctor directives and precautions?')" },
-                                { label: `🧘 Exercises (${exCount})`, onclick: "PrismAI.ask('Explain my prescribed exercises')" },
-                                { label: `📅 Attendance (${attCount})`, onclick: "PrismAI.ask('Show my session attendance history')" },
-                                { label: `💳 Wallet (${balStr})`, onclick: "PrismAI.ask('What is my wallet balance and billing status?')" },
+                                { label: currentLanguage === 'hi' ? `📋 डॉक्टर निर्देश (${instCount})` : `📋 Directives (${instCount})`, onclick: "PrismAI.ask('What are my doctor directives and precautions?')" },
+                                { label: currentLanguage === 'hi' ? `🧘 व्यायाम (${exCount})` : `🧘 Exercises (${exCount})`, onclick: "PrismAI.ask('Explain my prescribed exercises')" },
+                                { label: currentLanguage === 'hi' ? `📅 उपस्थिति (${attCount})` : `📅 Attendance (${attCount})`, onclick: "PrismAI.ask('Show my session attendance history')" },
+                                { label: currentLanguage === 'hi' ? `💳 वॉलेट (${balStr})` : `💳 Wallet (${balStr})`, onclick: "PrismAI.ask('What is my wallet balance and billing status?')" },
                                 { label: `👨‍⚕️ ${ctx.doctor || 'Your Assigned Doctor'}`, onclick: "PrismAI.ask('Who is my doctor?')" }
                             ]
                         );
@@ -4352,8 +4663,8 @@ STRICT GUIDELINES:
                         appendMessage('bot', 'Prism Clinical AI Assistant',
                             `Hello! 👋 I am your **Prism AI Health Assistant**.\n\nHow can I assist you with your rehabilitation, symptoms, doctor consultation, or clinic timings today?`,
                             [
-                                { label: "👨‍⚕️ Know Your Doctor", onclick: "PrismAI.openDoctorModal()" },
-                                { label: "📅 Book Appointment", href: "appointment.html" }
+                                { label: currentLanguage === 'hi' ? "👨‍⚕️ अपने डॉक्टर को जानें" : "👨‍⚕️ Know Your Doctor", onclick: "PrismAI.openDoctorModal()" },
+                                { label: currentLanguage === 'hi' ? "📅 अपॉइंटमेंट बुक करें" : "📅 Book Appointment", href: "appointment.html" }
                             ]
                         );
                     }
@@ -4388,10 +4699,13 @@ STRICT GUIDELINES:
 
         if (langBtn) {
             langBtn.onclick = () => {
-                currentLanguage = currentLanguage === 'en' ? 'hi' : 'en';
-                langBtn.innerText = currentLanguage === 'hi' ? '🇬🇧 EN' : '🇮🇳 HI';
+                const target = currentLanguage === 'en' ? 'hi' : 'en';
+                // UIFIX40: sync whole portal; setPortalLanguage calls back
+                // PrismAI.setLanguage which re-renders every AI button.
+                if (typeof window.setPortalLanguage === 'function') window.setPortalLanguage(target);
+                else { try { localStorage.setItem('prism_portal_lang', target); } catch (e) {} applyAiLanguage(target); }
                 appendMessage('bot', null, currentLanguage === 'hi'
-                    ? "भाषा बदलकर **हिन्दी** कर दी गई है। आप अपनी समस्या, कसरत या **डॉक्टर्स के प्रोफाइल** के बारे में कुछ भी पूछ सकते हैं।"
+                    ? "भाषा बदलकर **हिन्दी** कर दी गई है। आप अपनी समस्या, व्यायाम या **असेसमेंट सारांश** के बारे में कुछ भी पूछ सकते हैं।"
                     : "Language switched to **English**. Feel free to ask any clinical questions!");
             };
         }
@@ -4417,10 +4731,10 @@ STRICT GUIDELINES:
                         `• **Prescriptions on File:** **${instCount}** Directives | **${exCount}** Prescribed Exercises\n\n` +
                         `How can I help your rehabilitation recovery today?`,
                         [
-                            { label: `📋 Directives (${instCount})`, onclick: "PrismAI.ask('What are my doctor directives and precautions?')" },
-                            { label: `🧘 Exercises (${exCount})`, onclick: "PrismAI.ask('Explain my prescribed exercises')" },
-                            { label: `📅 Attendance (${attCount})`, onclick: "PrismAI.ask('Show my session attendance history')" },
-                            { label: `💳 Wallet (${balStr})`, onclick: "PrismAI.ask('What is my wallet balance and billing status?')" },
+                            { label: currentLanguage === 'hi' ? `📋 डॉक्टर निर्देश (${instCount})` : `📋 Directives (${instCount})`, onclick: "PrismAI.ask('What are my doctor directives and precautions?')" },
+                            { label: currentLanguage === 'hi' ? `🧘 व्यायाम (${exCount})` : `🧘 Exercises (${exCount})`, onclick: "PrismAI.ask('Explain my prescribed exercises')" },
+                            { label: currentLanguage === 'hi' ? `📅 उपस्थिति (${attCount})` : `📅 Attendance (${attCount})`, onclick: "PrismAI.ask('Show my session attendance history')" },
+                            { label: currentLanguage === 'hi' ? `💳 वॉलेट (${balStr})` : `💳 Wallet (${balStr})`, onclick: "PrismAI.ask('What is my wallet balance and billing status?')" },
                             { label: `👨‍⚕️ ${ctx.doctor || 'Your Assigned Doctor'}`, onclick: "PrismAI.ask('Who is my doctor?')" }
                         ]
                     );
@@ -4428,8 +4742,8 @@ STRICT GUIDELINES:
                     appendMessage('bot', 'Prism Clinical AI Assistant',
                         `Conversation reset. Welcome to **Prism Healthcare**!\n\nHow can I assist you with your rehabilitation, symptoms, clinic timings, or doctor consultations today?`,
                         [
-                            { label: "👨‍⚕️ Know Your Doctor", onclick: "PrismAI.openDoctorModal()" },
-                            { label: "📅 Book Appointment", href: "appointment.html" }
+                            { label: currentLanguage === 'hi' ? "👨‍⚕️ अपने डॉक्टर को जानें" : "👨‍⚕️ Know Your Doctor", onclick: "PrismAI.openDoctorModal()" },
+                            { label: currentLanguage === 'hi' ? "📅 अपॉइंटमेंट बुक करें" : "📅 Book Appointment", href: "appointment.html" }
                         ]
                     );
                 }
@@ -4460,8 +4774,8 @@ STRICT GUIDELINES:
         });
 
         setupSpeechRecognition();
-        updatePatientHeader();
-        populateChips();
+        try { const _pl = localStorage.getItem('prism_portal_lang'); if (_pl === 'hi' || _pl === 'en') currentLanguage = _pl; } catch (e) {}
+        applyAiLanguage(currentLanguage);
     }
 
     // Public API
@@ -4473,8 +4787,7 @@ STRICT GUIDELINES:
                     w.style.removeProperty(prop);
                 });
                 w.classList.add('open');
-                updatePatientHeader();
-                populateChips();
+                try { const _pl2 = localStorage.getItem('prism_portal_lang'); if ((_pl2 === 'hi' || _pl2 === 'en') && _pl2 !== currentLanguage) applyAiLanguage(_pl2); else { updatePatientHeader(); populateChips(); } } catch (e) { updatePatientHeader(); populateChips(); }
                 try {
                     const _pl = localStorage.getItem('prism_portal_lang');
                     const _ctx = getActivePatientContext();
@@ -4510,6 +4823,8 @@ STRICT GUIDELINES:
         _recoveryScore: prismRecoveryScore,
         _generate: generatePersonalizedAnswer,
         _inactiveAnswer: prismInactiveAnswer,
+        _assessmentSummary: prismAssessmentSummaryAnswer,
+        setLanguage: function (lang) { applyAiLanguage(lang); },
         ask: function (question) {
             this.open();
             handleUserQuestion(question);
@@ -4521,6 +4836,7 @@ STRICT GUIDELINES:
             }
         },
         refreshContext: function () {
+            try { const _pl = localStorage.getItem('prism_portal_lang'); if ((_pl === 'hi' || _pl === 'en') && _pl !== currentLanguage) { applyAiLanguage(_pl); return; } } catch (e) {}
             updatePatientHeader();
             populateChips();
         },
