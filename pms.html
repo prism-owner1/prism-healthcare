@@ -5981,14 +5981,14 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
                                     <div>
                                         <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 block mb-1">Primary Mobile (WhatsApp)</label>
                                         <div class="relative">
-                                            <input type="tel" id="en-phone" value="+91" placeholder="Primary Mobile" class="w-full p-2 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-sm focus:border-indigo-500 pl-9 transition-all">
+                                            <input type="tel" id="en-phone" placeholder="10-digit mobile number" maxlength="10" inputmode="numeric" class="w-full p-2 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-sm focus:border-indigo-500 pl-9 transition-all">
                                             <i data-lucide="phone" class="w-4 h-4 text-emerald-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
                                         </div>
                                     </div>
                                     <div>
                                         <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 block mb-1">Secondary Mobile <span class="text-slate-400 lowercase font-normal">(optional)</span></label>
                                         <div class="relative">
-                                            <input type="tel" id="en-phone2" value="+91" placeholder="Alternate Mobile" class="w-full p-3.5 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-sm focus:border-indigo-500 pl-9 transition-all">
+                                            <input type="tel" id="en-phone2" placeholder="10-digit mobile number" maxlength="10" inputmode="numeric" class="w-full p-3.5 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-sm focus:border-indigo-500 pl-9 transition-all">
                                             <i data-lucide="phone-call" class="w-4 h-4 text-indigo-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
                                         </div>
                                     </div>
@@ -6074,7 +6074,7 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
                                             </div>
                                             <div>
                                                 <label class="text-[9px] font-black text-slate-500 dark:text-slate-400 uppercase ml-1 block mb-1">Emergency Contact Phone</label>
-                                                <input type="tel" id="en-emerg-phone" placeholder="+91 98XXXXXXXX" class="w-full p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl font-bold text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500">
+                                                <input type="tel" id="en-emerg-phone" placeholder="10-digit mobile number" maxlength="10" inputmode="numeric" class="w-full p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl font-bold text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500">
                                             </div>
                                         </div>
                                     </div>
@@ -7368,7 +7368,7 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
                                 <div>
                                     <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 block mb-1.5">Mobile Number (WhatsApp)</label>
                                     <div class="relative flex items-center">
-                                        <input type="tel" id="iq-phone" value="+91" class="w-full p-3.5 pl-4 pr-11 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-sm focus:border-indigo-500 transition-all shadow-sm">
+                                        <input type="tel" id="iq-phone" placeholder="10-digit mobile number" maxlength="10" inputmode="numeric" class="w-full p-3.5 pl-4 pr-11 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-sm focus:border-indigo-500 transition-all shadow-sm">
                                         <div class="absolute right-3.5 text-emerald-500 dark:text-emerald-400 pointer-events-none flex items-center">
                                             <i data-lucide="phone" class="w-4 h-4"></i>
                                         </div>
@@ -8209,6 +8209,7 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
                             <div>
                                 <span id="pd-rate-amt" class="text-base sm:text-lg font-black text-purple-700 dark:text-purple-300 leading-tight">₹0 / ses</span>
                                 <span id="pd-package-subtext" class="block text-[9px] text-purple-600 dark:text-purple-400 font-bold mt-0.5 truncate"></span>
+                                <div id="pd-package-detail" class="hidden text-[11px] text-purple-800 dark:text-purple-200 font-semibold leading-relaxed"></div>
                             </div>
                         </div>
                     </div>
@@ -8403,11 +8404,11 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase ml-1 block mb-1">Primary Phone / WhatsApp</label>
-                                <input type="tel" id="ep-phone" placeholder="Primary Mobile" class="w-full p-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 text-sm">
+                                <input type="tel" id="ep-phone" placeholder="10-digit mobile number" maxlength="10" inputmode="numeric" class="w-full p-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 text-sm">
                             </div>
                             <div>
                                 <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase ml-1 block mb-1">Secondary Mobile <span class="text-slate-400 lowercase font-normal">(optional)</span></label>
-                                <input type="tel" id="ep-phone2" placeholder="Secondary Mobile" class="w-full p-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 text-sm">
+                                <input type="tel" id="ep-phone2" placeholder="10-digit mobile number" maxlength="10" inputmode="numeric" class="w-full p-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 text-sm">
                             </div>
                         </div>
                         <div>
@@ -9830,7 +9831,7 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
         </div>
     </div>
 
-    <script src="app-main.js?v=UIFIX15-20261215"></script>
+    <script src="app-main.js?v=UIFIX17-20261216"></script>
 <div id="today-patient-modal" class="today-patient-modal" role="dialog" aria-modal="true" aria-labelledby="today-patient-title" aria-hidden="true">
   <div class="today-patient-card">
     <div class="today-patient-head">

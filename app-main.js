@@ -248,43 +248,20 @@ setInterval(updateLiveClock, 1000);
 
 
 
-   // Reusable helper to format phone inputs to: "+91 [10 digits]"
+   // PHONEFIX-20261216: phone inputs hold ONLY the 10-digit mobile number.
+   // A pasted/typed +91, 91 or 0 prefix is stripped automatically; the
+   // country code is added back only when opening WhatsApp.
 function setupPhoneInputFormatting(inputElement) {
     if (!inputElement) return;
-
     inputElement.type = 'tel';
-
+    inputElement.maxLength = 10;
+    inputElement.setAttribute('inputmode', 'numeric');
     inputElement.addEventListener('input', function(e) {
-        let value = e.target.value;
-
-        // Isolate the actual user number from the +91 prefix
-        let cleanValue = value;
-        if (value.startsWith('+91')) {
-            cleanValue = value.substring(3); // Skip "+91" prefix
-        } else if (value.startsWith('91') && value.length > 10) {
-            cleanValue = value.substring(2); // Handle full numbers with country code pasted in
-        }
-
-        // Extract only numeric digits from the remaining user portion
-        let digits = cleanValue.replace(/\D/g, '');
-
-        // Limit the user's typed phone number to exactly 10 digits
-        let truncated = digits.substring(0, 10);
-
-        // Reapply formatting
-        if (truncated.length > 0) {
-            e.target.value = '+91' + truncated;
-        } else {
-            e.target.value = '';
-        }
-    });
-
-    // Prevent cursor from getting stuck on "+91 " when backspacing
-    inputElement.addEventListener('keydown', function(e) {
-        if (this.value.length <= 4 && (e.key === 'Backspace' || e.key === 'Delete')) {
-            this.value = '';
-            e.preventDefault();
-        }
+        let digits = String(e.target.value || '').replace(/\D/g, '');
+        if (digits.length > 10 && digits.startsWith('91')) digits = digits.slice(2);
+        if (digits.length > 10 && digits.startsWith('0')) digits = digits.replace(/^0+/, '');
+        if (digits.length > 10) digits = digits.slice(-10);
+        e.target.value = digits.substring(0, 10);
     });
 }
 
@@ -296,6 +273,7 @@ document.addEventListener('DOMContentLoaded', function() {
     setupPhoneInputFormatting(document.getElementById('en-phone2'));
     setupPhoneInputFormatting(document.getElementById('ep-phone'));
     setupPhoneInputFormatting(document.getElementById('ep-phone2'));
+    setupPhoneInputFormatting(document.getElementById('en-emerg-phone'));
 
     // Pre-load local snapshot into memory so dashboard is primed
     try {
@@ -5907,22 +5885,22 @@ try {
 } catch (e) {}
 
 
-        // PHONEFIX-20261213: primary/secondary are separate numbers everywhere.
-        // Legacy merged values split deterministically (delimiters, then valid
-        // Indian 10/11/12/13-digit forms); 10 digits -> 91+number, 0+10 and
-        // 091/191+10 -> 91+number, 91+10 unchanged. First distinct = primary,
+        // PHONEFIX-20261216: primary/secondary are separate 10-digit numbers
+        // everywhere; 91/+91/0 prefixes are stripped, never stored. Legacy
+        // merged values split deterministically. First distinct = primary,
         // second distinct = secondary; explicit secondary wins, explicit
         // blank secondary clears unless primary itself was merged.
         function normalizePhoneDigitsFE(digits) {
             const d = String(digits || '').replace(/\D/g, '');
-            if (d.length === 10) return '91' + d;
-            if (d.length === 11 && d.charAt(0) === '0') return '91' + d.slice(1);
-            if (d.length === 13 && (d.startsWith('091') || d.startsWith('191'))) return d.slice(1);
+            if (d.length === 10) return d;
+            if (d.length === 11 && d.charAt(0) === '0') return d.slice(1);
+            if (d.length === 12 && d.startsWith('91')) return d.slice(2);
+            if (d.length === 13 && (d.startsWith('091') || d.startsWith('191'))) return d.slice(3);
             return d;
         }
         function extractPhoneNumbersFE(v) {
             const out = [];
-            const push = (d) => { const n = normalizePhoneDigitsFE(d); if (n && n.length >= 10 && !out.includes(n)) out.push(n); };
+            const push = (d) => { const n = normalizePhoneDigitsFE(d); if (n && n.length === 10 && !out.includes(n)) out.push(n); };
             const validSingle = (d) => d.length === 10 ||
                 (d.length === 11 && (d.charAt(0) === '0' || d.startsWith('91'))) ||
                 (d.length === 12 && d.startsWith('91')) ||
@@ -9122,8 +9100,8 @@ function showEnrollmentSuccessPopup(patient) {
             document.getElementById('en-name').value = "";
             document.getElementById('en-age').value = "";
             document.getElementById('en-condition').value = "";
-            document.getElementById('en-phone').value = "+91";
-            if (document.getElementById('en-phone2')) document.getElementById('en-phone2').value = "+91";
+            document.getElementById('en-phone').value = "";
+            if (document.getElementById('en-phone2')) document.getElementById('en-phone2').value = "";
             document.getElementById('en-address').value = "";
             if (document.getElementById('en-gps')) document.getElementById('en-gps').value = "";
             if (document.getElementById('en-gps-status')) document.getElementById('en-gps-status').innerText = "";
@@ -9756,7 +9734,9 @@ function openMidPackage() {
                     const pId = String(p.id || '').toUpperCase();
                     const pIdClean = pId.replace(/[^A-Z0-9]/g, '');
 
-                    const pPhone = String(p.phone || '').replace(/\D/g, '');
+                    const pPhoneRaw = String(p.phone || '').replace(/\D/g, '');
+                    const pPhone = pPhoneRaw.length > 10 ? pPhoneRaw.slice(-10) : pPhoneRaw;
+                    const qDigits10 = queryDigits.length > 10 ? queryDigits.slice(-10) : queryDigits;
                     const pDiag = String(p.diag || '').toUpperCase();
                     const pDoc = String(p.doctor || '').toUpperCase();
 
@@ -9769,7 +9749,7 @@ function openMidPackage() {
                     }
 
                     // 3. Phone digits match
-                    if (queryDigits && queryDigits.length >= 3 && pPhone.includes(queryDigits)) {
+                    if (qDigits10 && qDigits10.length >= 3 && pPhone.includes(qDigits10)) {
                         return true;
                     }
 
@@ -11705,6 +11685,10 @@ function renderPatientDetailModal(name) {
         if (walletAmtEl) walletAmtEl.innerText = p.purchased > 0 ? `${remainingTxt} Left` : 'Pay-Per-Session';
         if (walletSubEl) walletSubEl.innerText = p.purchased > 0 ? `${p.purchased} Sessions Package` : 'Regular Visit Plan';
 
+        const pkgDetailHideEl = document.getElementById('pd-package-detail');
+        if (pkgDetailHideEl) { pkgDetailHideEl.innerHTML = ''; pkgDetailHideEl.classList.add('hidden'); }
+        const rateCardHideEl = document.getElementById('pd-rate-card');
+        if (rateCardHideEl) { rateCardHideEl.onclick = null; rateCardHideEl.style.cursor = ''; rateCardHideEl.title = ''; }
         if (rateLabel) rateLabel.innerText = 'VAS Pain Status';
         let latestVas = null;
         for (let l of (validLogs || [])) {
@@ -11754,6 +11738,42 @@ function renderPatientDetailModal(name) {
             pkgSubEl.innerText = p.purchased > 0 
                 ? `${remainingTxt} of ${p.purchased} package sessions left`
                 : 'Regular Pay-Per-Session';
+        }
+        // PKGREMAIN-20261216: click Rate & Package card (package patients
+        // only) to see Package Total / Paid / Remaining to Pay.
+        const rateCard = document.getElementById('pd-rate-card');
+        const pkgDetailEl = document.getElementById('pd-package-detail');
+        const pkgPay = (typeof window.getPackagePaymentDetail === 'function') ? window.getPackagePaymentDetail(p) : null;
+        if (rateCard && pkgDetailEl) {
+            if (pkgPay) {
+                const inr = function (n) { return '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN'); };
+                const line = function (d) {
+                    const discTxt = d.discount > 0
+                        ? ` (${d.totalSessions} × ${inr(d.baseRate)}${d.discountPct > 0 ? ', ' + d.discountPct + '% discount' : ''})` : '';
+                    return '<div style="border-top:1px solid rgba(147,51,234,.18);padding-top:6px;margin-top:6px">'
+                        + '<div style="display:flex;justify-content:space-between;gap:8px"><span>Package Total</span><b>' + inr(d.packageTotal) + '</b></div>'
+                        + '<div style="font-size:9px;opacity:.75">' + d.totalSessions + ' sessions' + discTxt + ' · ' + inr(d.rate) + '/session · ' + d.sessionsUsed + ' used, ' + d.sessionsLeft + ' left</div>'
+                        + '<div style="display:flex;justify-content:space-between;gap:8px"><span>Paid</span><b>' + inr(d.paid) + '</b></div>'
+                        + (d.remainingToPay > 0
+                            ? '<div style="display:flex;justify-content:space-between;gap:8px;color:#be123c"><span>Remaining to Pay</span><b>' + inr(d.remainingToPay) + '</b></div>'
+                            : '<div style="color:#047857;font-weight:800">Package Fully Paid</div>')
+                        + '</div>';
+                };
+                const shown = pkgPay.withBalance.length > 1 ? pkgPay.withBalance
+                    : [pkgPay.current].concat(pkgPay.withBalance.filter(function (d) { return d.id !== pkgPay.current.id; }));
+                pkgDetailEl.innerHTML = shown.map(line).join('');
+                pkgDetailEl.classList.add('hidden');
+                rateCard.style.cursor = 'pointer';
+                rateCard.title = 'Tap to view package payment details';
+                if (pkgSubEl && p.purchased > 0) pkgSubEl.innerText += ' · Tap for payment details';
+                rateCard.onclick = function () { pkgDetailEl.classList.toggle('hidden'); };
+            } else {
+                pkgDetailEl.innerHTML = '';
+                pkgDetailEl.classList.add('hidden');
+                rateCard.style.cursor = '';
+                rateCard.title = '';
+                rateCard.onclick = null;
+            }
         }
     }
 
@@ -12154,6 +12174,7 @@ async function confirmWalletTopup() {
         }
 
         const noteText = userNote ? `Wallet Top-Up: ${userNote}` : 'Wallet Top-Up / Advance Balance';
+        const topupPackageId = (typeof window.applyOptimisticPackagePayment === 'function') ? window.applyOptimisticPackagePayment(p, topup) : '';
 
         const topupRow = [
             new Date().toISOString(),
@@ -12209,6 +12230,7 @@ async function confirmWalletTopup() {
             paymentMode: mode,
             notes: noteText,
             type: "Wallet Topup",
+            packageId: topupPackageId || '',
             address: p.address || '',
             doctor: cleanDoctorName(p.doctor) || '',
             assignedDoctor: cleanDoctorName(p.doctor) || '',
@@ -12890,8 +12912,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             const editPhonePair = splitPhonePairFE(p.phone, p.secondaryPhone, '', '', false);
             const formatForInput = (num) => {
                 if (!num) return '';
-                const digits = String(num).replace(/\D/g, '');
-                return digits.length === 12 && digits.startsWith('91') ? ('+91' + digits.slice(2)) : num;
+                return primaryPhoneOnlyFE(num);
             };
             document.getElementById('ep-phone').value = editPhonePair.primary ? formatForInput(editPhonePair.primary) : '';
             if (document.getElementById('ep-phone2')) {
@@ -16416,7 +16437,7 @@ function finDaysInMonth(monthKey) {
                     <p class="tagline">Transforming Pain into Power</p>
                     <div class="rule"></div>
                     <p class="clinic">Prism Physiotherapy &amp; Rehabilitation Center</p>
-                    <p class="addr">Bank Colony, Chanakya Puri, Danapur Nizamat, Patna, Bihar 801503<br>+91 97080 50891 &nbsp;|&nbsp; prismhealthcare.in &nbsp;|&nbsp; Mon–Sat 9 AM–10 PM, Sun 9 AM–5 PM</p>
+                    <p class="addr">Bank Colony, Chanakya Puri, Danapur Nizamat, Patna, Bihar 801503<br>+91 97080 59081 &nbsp;|&nbsp; prismhealthcare.in &nbsp;|&nbsp; Mon–Sat 9 AM–10 PM, Sun 9 AM–5 PM</p>
                     <span class="tag">Admin only</span>
                     <div class="cover-kpis">
                         <div class="cover-kpi"><div class="lbl">Total Collection</div><div class="val">${finInr(t.collection)}</div><div class="note">${totalSessions} sessions · ${finInr(avgFee)} / session</div></div>
@@ -16895,7 +16916,7 @@ function finDaysInMonth(monthKey) {
                     <p class="tagline">Transforming Pain into Power</p>
                     <div class="rule"></div>
                     <p class="clinic">Prism Physiotherapy &amp; Rehabilitation Center</p>
-                    <p class="addr">Bank Colony, Chanakya Puri, Danapur Nizamat, Patna, Bihar 801503<br>+91 97080 50891 &nbsp;|&nbsp; prismhealthcare.in &nbsp;|&nbsp; Mon–Sat 9 AM–10 PM, Sun 9 AM–5 PM</p>
+                    <p class="addr">Bank Colony, Chanakya Puri, Danapur Nizamat, Patna, Bihar 801503<br>+91 97080 59081 &nbsp;|&nbsp; prismhealthcare.in &nbsp;|&nbsp; Mon–Sat 9 AM–10 PM, Sun 9 AM–5 PM</p>
                     <span class="tag">Admin only</span>
                     <div class="cover-kpis">
                         <div class="cover-kpi"><div class="lbl">Turnover</div><div class="val">${finInr(t.collection)}</div><div class="note">${finVsTxt(t.collection, yoy[1].collection)} vs ${yoy[1].year}</div></div>
@@ -17833,6 +17854,7 @@ async function confirmMarkPaid() {
         patientLookup[p.name].dueSessionCount = p.dueSessionCount;
     }
 
+    const duePayPackageId = (typeof window.applyOptimisticPackagePayment === 'function') ? window.applyOptimisticPackagePayment(p, amount) : '';
     const payRow = [
         new Date().toISOString(),
         p.id,
@@ -17899,6 +17921,7 @@ async function confirmMarkPaid() {
         date: today,
         paymentMode: mode,
         amountPaid: amount,
+        packageId: duePayPackageId || '',
         requestId: txnId
     }).then(res => {
         if (res && res.duplicate) return;
@@ -20432,14 +20455,14 @@ window.shareExTabViaWhatsApp = function() {
         const salEl = document.getElementById('iq-salutation');
         const salutation = salEl ? salEl.value.trim() : '';
         const rawName = document.getElementById('iq-name')?.value.trim() || '';
-        const phone = document.getElementById('iq-phone')?.value.trim() || '';
+        const phone = primaryPhoneOnlyFE(document.getElementById('iq-phone')?.value.trim() || '');
         const diagnosis = (document.getElementById('iq-diagnosis')?.value || '').replace(/,\s*$/, '').trim();
         const note = document.getElementById('iq-note')?.value.trim() || '';
         const age = document.getElementById('iq-age')?.value || '';
         const gender = document.getElementById('iq-gender')?.value || 'Male';
         const btn = document.getElementById('iq-save-btn');
 
-        if (!rawName || !diagnosis || phone.length < 10) { 
+        if (!rawName || !diagnosis || phone.length !== 10) { 
             showToast("Required: Patient Name, Diagnosis, and valid Mobile number", "warning"); 
             return; 
         }
@@ -20485,7 +20508,7 @@ window.shareExTabViaWhatsApp = function() {
         if (document.getElementById('iq-diagnosis')) document.getElementById('iq-diagnosis').value = '';
         if (document.getElementById('iq-note')) document.getElementById('iq-note').value = '';
         if (document.getElementById('iq-age')) document.getElementById('iq-age').value = '';
-        if (document.getElementById('iq-phone')) document.getElementById('iq-phone').value = '+91';
+        if (document.getElementById('iq-phone')) document.getElementById('iq-phone').value = '';
         if (document.getElementById('iq-salutation')) document.getElementById('iq-salutation').value = 'Mr.';
         if (document.getElementById('iq-gender')) document.getElementById('iq-gender').value = 'Male';
 
@@ -20596,7 +20619,7 @@ window.shareExTabViaWhatsApp = function() {
             const safeDiag = (i.diagnosis || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
             const demoInfo = [i.age ? `${i.age} yrs` : '', i.gender || ''].filter(Boolean).join(' • ');
 
-            const telPhone = (i.phone || '').replace(/[^0-9+]/g, '');
+            const telPhone = primaryPhoneOnlyFE(i.phone || '');
             const callHref = telPhone ? `tel:${telPhone}` : 'javascript:void(0)';
             const callOnClick = telPhone ? 'onclick="event.stopPropagation()"' : 'onclick="event.stopPropagation(); showToast(\'No phone number available\', \'warning\'); return false;"';
 
@@ -20621,7 +20644,7 @@ window.shareExTabViaWhatsApp = function() {
                 </td>
                 <td class="p-3 lg:p-5 font-bold text-slate-600 text-xs whitespace-nowrap">
                     <div class="flex items-center gap-1.5">
-                        <a href="tel:${telPhone}" class="hover:text-indigo-600 transition-colors">${i.phone || '-'}</a>
+                        <a href="tel:${telPhone}" class="hover:text-indigo-600 transition-colors">${telPhone || '-'}</a>
                     </div>
                 </td>
                 <td class="p-2 lg:p-5 text-center whitespace-nowrap">
@@ -20779,7 +20802,7 @@ window.shareExTabViaWhatsApp = function() {
 
             const phEl = document.getElementById('en-phone');
             if (phEl) {
-                phEl.value = inq.phone || '+91';
+                phEl.value = inq.phone || '';
                 phEl.dispatchEvent(new Event('input'));
             }
 
@@ -22444,7 +22467,8 @@ window.unlockApp = function() {
     }
 
     function getCleanPhone(raw) {
-        return (raw || '').replace(/\D/g, '').replace(/^0+/, '').replace(/^91/, '');
+        const d = (raw || '').replace(/\D/g, '');
+        return d.length > 10 ? d.slice(-10) : d;
     }
 
     function checkDuplicate() {
@@ -23907,7 +23931,7 @@ window.unlockApp = function() {
         }
         if (extras.emergencyName || extras.emergencyPhone) {
             const eTxt = [extras.emergencyName, extras.emergencyPhone].filter(Boolean).join(' · ');
-            const telHref = extras.emergencyPhone ? `href="tel:${escH(String(extras.emergencyPhone).replace(/[^0-9+]/g, ''))}"` : '';
+            const telHref = extras.emergencyPhone ? `href="tel:${escH(primaryPhoneOnlyFE(extras.emergencyPhone))}"` : '';
             pills.push(`<a ${telHref} class="px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-900 text-amber-800 dark:text-amber-300 text-[10px] font-bold hover:underline">🚨 ICE: ${escH(eTxt)}</a>`);
         }
         return pills.join('');
@@ -24373,7 +24397,10 @@ window.unlockApp = function() {
             daysLeft: (typeof pk.daysLeft === 'number') ? pk.daysLeft : null,
             perSessionValue: Number(pk.perSessionValue || pk.ratePerDay) || 0,
             balanceDue: Number(pk.balanceDue) || 0,
-            amountPaid: Number(pk.amountPaid) || 0
+            amountPaid: Number(pk.amountPaid) || 0,
+            grossAmount: Number(pk.grossAmount) || 0,
+            discount: Number(pk.discount) || 0,
+            netPayable: Number(pk.netPayable) || 0
         };
     }
 
@@ -24431,6 +24458,68 @@ window.unlockApp = function() {
     window.getCurrentPackage = function (p, nowDateOverride) {
         const q = window.getPatientPackageQueue(p, nowDateOverride);
         return q ? q.current : null;
+    };
+
+    // PKGREMAIN-20261216: package payment detail (display only).
+    // Remaining to Pay = package total (netPayable) - amount paid toward
+    // that package. Separate from Wallet/Outstanding Due; never negative,
+    // Paid display capped at package total (extra stays in wallet).
+    window.getPackagePaymentDetailFromPackages = function (packages, currentId) {
+        const list = (Array.isArray(packages) ? packages : []).filter(function (pk) {
+            return pk && !['cancelled', 'closed'].includes(String(pk.statusNorm || pk.status || '').toLowerCase());
+        }).map(function (pk) {
+            const total = Number(pk.totalSessions ?? pk.total) || 0;
+            const used = Math.max(0, Number(pk.sessionsUsed ?? pk.used) || 0);
+            const rate = Number(pk.perSessionValue || pk.ratePerDay) || 0;
+            const gross = Number(pk.grossAmount) || 0;
+            const discount = Number(pk.discount) || 0;
+            let net = Number(pk.netPayable) || 0;
+            if (!(net > 0)) net = (gross > 0) ? Math.max(0, gross - discount) : (rate > 0 && total > 0 ? rate * total : 0);
+            const paidRaw = Math.max(0, Number(pk.amountPaid) || 0);
+            const remainingToPay = net > 0 ? Math.max(0, Math.round((net - paidRaw) * 100) / 100)
+                : Math.max(0, Number(pk.balanceDue) || 0);
+            return {
+                id: String(pk.packageId || pk.id || ''), totalSessions: total, sessionsUsed: used,
+                sessionsLeft: Math.max(0, total - used), rate: rate, grossAmount: gross,
+                discount: discount,
+                discountPct: gross > 0 && discount > 0 ? Math.round((discount / gross) * 1000) / 10 : 0,
+                baseRate: (gross > 0 && total > 0) ? Math.round((gross / total) * 100) / 100 : rate,
+                packageTotal: net, paidRaw: paidRaw,
+                paid: net > 0 ? Math.min(paidRaw, net) : paidRaw,
+                remainingToPay: remainingToPay,
+                fullyPaid: net > 0 && remainingToPay <= 0,
+                status: pk.status || 'Active'
+            };
+        }).filter(function (d) { return d.packageTotal > 0 || d.remainingToPay > 0; });
+        if (!list.length) return null;
+        const current = list.find(function (d) { return currentId && d.id === String(currentId); }) || list[0];
+        const withBalance = list.filter(function (d) { return d.remainingToPay > 0; });
+        return { current: current, packages: list, withBalance: withBalance,
+            totalRemainingToPay: withBalance.reduce(function (s, d) { return s + d.remainingToPay; }, 0) };
+    };
+    window.getPackagePaymentDetail = function (p) {
+        if (!p) return null;
+        const q = window.getPatientPackageQueue(p);
+        if (!q || !q.hasQueue) return null;
+        return window.getPackagePaymentDetailFromPackages(q.packages, q.current ? q.current.id : (p.activePackageId || ''));
+    };
+    // Package a new payment should count toward: oldest with balance left.
+    window.getPackageIdForPayment = function (p) {
+        const d = window.getPackagePaymentDetail(p);
+        if (!d) return '';
+        if (d.withBalance.length) return d.withBalance[0].id;
+        return d.current ? d.current.id : '';
+    };
+    // Optimistic echo so detail recalculates immediately after a payment;
+    // backend refresh overwrites with sheet truth.
+    window.applyOptimisticPackagePayment = function (p, amount) {
+        const amt = Number(amount) || 0;
+        if (!p || !(amt > 0) || !p.packageBreakdown || !Array.isArray(p.packageBreakdown.packages)) return '';
+        const pkgId = window.getPackageIdForPayment(p);
+        if (!pkgId) return '';
+        const entry = p.packageBreakdown.packages.find(function (pk) { return String(pk.packageId || pk.id || '') === pkgId; });
+        if (entry) entry.amountPaid = (Number(entry.amountPaid) || 0) + amt;
+        return pkgId;
     };
 
     // SHIVAY DISPLAY-ONLY: The frontend re-pointing function is DELETED. It overwrote
@@ -24669,7 +24758,7 @@ window.unlockApp = function() {
             dob: (document.getElementById('en-dob')?.value || '').trim(),
             occupation: (document.getElementById('en-occupation')?.value || '').trim(),
             emergencyName: (document.getElementById('en-emerg-name')?.value || '').trim(),
-            emergencyPhone: (document.getElementById('en-emerg-phone')?.value || '').trim(),
+            emergencyPhone: primaryPhoneOnlyFE((document.getElementById('en-emerg-phone')?.value || '').trim()),
             gps: (document.getElementById('en-gps')?.value || '').trim(),
             updatedAt: new Date().toISOString()
         };
