@@ -23716,13 +23716,32 @@ window.unlockApp = function() {
     // ========================================================================
     // MODULE B: PATIENT EMR SAFETY, RED FLAGS & CONTRAINDICATION GUARD
     // ========================================================================
-    function pushClinicalExtrasToSheet(payload) {
+    function pushClinicalExtrasToSheet(payload, attempt) {
         if (!payload || typeof syncToBackend !== 'function') return;
+        // ASSESSFIX-20261216: on enrollment this fires BEFORE the
+        // enrollPatient request creates the Patient_Database row, so the
+        // backend used to answer saved:false ("enrol the patient first")
+        // and Chief Complaint / Medical / Surgical History were silently
+        // lost. Retry with backoff until the row exists; only give up
+        // (with a visible warning) after ~45 seconds.
+        const tries = Number(attempt) || 0;
+        const retry = () => {
+            if (tries < 9) {
+                setTimeout(() => pushClinicalExtrasToSheet(payload, tries + 1), 5000);
+            } else if (typeof showToast === 'function') {
+                showToast('Clinical profile could not be saved to the sheet. Please open Edit Patient and save it again.', 'warning');
+            }
+        };
         try {
             syncToBackend(Object.assign({ action: 'savePatientClinicalExtras' }, payload))
-                .catch(err => console.warn('Clinical extras sheet sync notice:', err));
+                .then(res => {
+                    const body = (res && res.data) ? res.data : res;
+                    if (body && body.saved === false) retry();
+                })
+                .catch(err => { console.warn('Clinical extras sheet sync notice:', err); retry(); });
         } catch (e) {
             console.warn('Clinical extras sheet sync skipped:', e);
+            retry();
         }
     }
 

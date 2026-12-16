@@ -1513,15 +1513,34 @@
     }
     var sync = host('syncToBackend');
     if (typeof sync === 'function') {
-      try {
-        var result = sync({
-          action: 'saveAssessment', id: patientId, patientName: patientName || '', date: date,
-          s: entry.subjective, o: entry.objective, a: entry.assessment, p: entry.plan,
-          assessmentType: assessType, template: data.family || '',
-          assessmentData: JSON.stringify(data)
-        });
-        if (result && result.catch) result.catch(function () { toast('Assessment saved locally; sheet sync pending', 'warning'); });
-      } catch (e) { toast('Assessment saved locally; sheet sync pending', 'warning'); }
+      /* ASSESSFIX-20261216: enrollment fires several backend writes at
+         once and they queue on one script lock, so this save could time
+         out and the assessment (ROM / Special Tests / MMT) never reached
+         the sheet. Retry with backoff; warn only if every try fails. */
+      var payload = {
+        action: 'saveAssessment', id: patientId, patientName: patientName || '', date: date,
+        s: entry.subjective, o: entry.objective, a: entry.assessment, p: entry.plan,
+        assessmentType: assessType, template: data.family || '',
+        assessmentData: JSON.stringify(data)
+      };
+      var attempt = function (tries) {
+        var retry = function () {
+          if (tries < 9) setTimeout(function () { attempt(tries + 1); }, 5000);
+          else toast('Assessment could not be saved to the sheet. Please save it again from Add ROM / Re-assessment.', 'warning');
+        };
+        try {
+          var result = sync(payload);
+          if (result && result.then) {
+            result.then(function (res) {
+              var body = (res && res.data) ? res.data : res;
+              if (body && body.saved === false) retry();
+            }).catch(retry);
+          }
+        } catch (e) { retry(); }
+      };
+      attempt(0);
+    } else {
+      toast('Assessment could not be saved to the sheet. Please save it again from Add ROM / Re-assessment.', 'warning');
     }
     return entry;
   }
