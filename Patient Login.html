@@ -102,7 +102,7 @@
         #portal-bottom-nav button.portal-nav-active { color: #4f46e5; background: #eef2ff; }
         @media (min-width: 640px) { #portal-bottom-nav button { font-size: 11px; } }
         /* UIFIX23: multi-page tabs - only active page sections show */
-        body[data-portal-page="home"] [data-pages]:not([data-pages~="home"]),
+        body[data-portal-page="passbook"] [data-pages]:not([data-pages~="passbook"]),
         body[data-portal-page="exercises"] [data-pages]:not([data-pages~="exercises"]),
         body[data-portal-page="billing"] [data-pages]:not([data-pages~="billing"]),
         body[data-portal-page="profile"] [data-pages]:not([data-pages~="profile"]) { display: none !important; }
@@ -177,28 +177,21 @@
            keep chat panel above the nav strip */
         #prism-ai-fab { display: none !important; }
         .prism-chat-window { bottom: 92px !important; z-index: 130 !important; }
-        /* UIFIX36: closed AI panel must really hide (inline force-open
-           styles are cleared on close; this is the safety net) */
-        #prism-ai-window:not(.open) { opacity: 0 !important; visibility: hidden !important;
-            pointer-events: none !important; transform: scale(.92) translateY(16px) !important; }
-        /* UIFIX36: portal polish */
-        #app-content main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
-        #app-content button, #app-content a { -webkit-tap-highlight-color: transparent; }
-        #app-content button:active, #app-content a:active { transform: scale(.97); }
-        @keyframes portalFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-        #app-content main > [data-pages] { animation: portalFadeUp .38s ease both; }
-        @keyframes portalShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-        .portal-skeleton { border-radius: 24px; min-height: 92px;
-            background: linear-gradient(100deg, #eef2ff 40%, #ffffff 50%, #eef2ff 60%);
-            background-size: 200% 100%; animation: portalShimmer 1.3s linear infinite;
-            border: 1px solid #e0e7ff; }
-        .portal-ex-done { border-color: #a7f3d0 !important; background: #f0fdf4 !important; }
-        @media (prefers-reduced-motion: reduce) {
-            #app-content main > [data-pages], .portal-skeleton { animation: none !important; }
-            #app-content button:active, #app-content a:active { transform: none; } }
         /* UIFIX26: AI panel must visibly open from bottom nav */
         #prism-ai-window.open { opacity: 1 !important; visibility: visible !important;
             transform: none !important; pointer-events: auto !important; display: flex !important; }
+        /* UIFIX38: closed AI panel must really hide (close fix) */
+        #prism-ai-window:not(.open) { opacity: 0 !important; visibility: hidden !important;
+            pointer-events: none !important; }
+        /* UIFIX38: mild animation only */
+        @keyframes portalFadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        #app-content main > [data-pages] { animation: portalFadeUp .35s ease both; }
+        #app-content button, #app-content a { -webkit-tap-highlight-color: transparent; transition: transform .15s ease; }
+        #app-content button:active, #app-content a:active { transform: scale(.98); }
+        @media (prefers-reduced-motion: reduce) {
+            #app-content main > [data-pages] { animation: none; }
+            #app-content button, #app-content a { transition: none; }
+        }
         @media (max-width: 480px) { .prism-chat-window { bottom: 88px !important; } }
         /* UIFIX24: in-page video player modal */
         #portal-video-modal { position: fixed; inset: 0; z-index: 200; display: none;
@@ -215,63 +208,9 @@
            only attend-session message; portal itself stays accessible */
         body.portal-plan-inactive #home-instructions-section,
         body.portal-plan-inactive #portal-precaution-fallback { display: none !important; }
-
-        /* UIFIX37: dark mode + large font + feature cards */
-        html.portal-large-font { font-size: 19px; }
-        body.portal-dark { background: #0f172a !important; color: #e2e8f0; }
-        body.portal-dark #app-content, body.portal-dark #login-section { background: #0f172a !important; }
-        body.portal-dark header, body.portal-dark nav { background: rgba(15,23,42,.94) !important; border-color: #334155 !important; }
-        body.portal-dark #app-content .bg-white, body.portal-dark #login-section .bg-white,
-        body.portal-dark #app-content [class*="bg-white/"] { background-color: #1e293b !important; }
-        body.portal-dark #app-content .bg-slate-50, body.portal-dark #app-content .bg-slate-100,
-        body.portal-dark #app-content .bg-indigo-50, body.portal-dark #app-content .bg-indigo-50\/70,
-        body.portal-dark #app-content .bg-amber-50, body.portal-dark #app-content .bg-emerald-50,
-        body.portal-dark #app-content .bg-rose-50, body.portal-dark #app-content .bg-teal-50 { background-color: #16213a !important; }
-        body.portal-dark #app-content .text-slate-900, body.portal-dark #app-content .text-slate-800,
-        body.portal-dark #app-content .text-slate-700, body.portal-dark #login-section .text-slate-800,
-        body.portal-dark #login-section .text-slate-700 { color: #f1f5f9 !important; }
-        body.portal-dark #app-content .text-slate-600, body.portal-dark #app-content .text-slate-500,
-        body.portal-dark #app-content .text-slate-400 { color: #a8b6cc !important; }
-        body.portal-dark #app-content .border-slate-100, body.portal-dark #app-content .border-slate-200,
-        body.portal-dark #app-content .border-indigo-100, body.portal-dark #app-content .border-slate-200\/80 { border-color: #334155 !important; }
-        body.portal-dark #app-content input, body.portal-dark #app-content select { background: #0f172a !important; color: #f1f5f9 !important; border-color: #334155 !important; }
-        body.portal-dark #portal-bottom-nav { background: #111c33 !important; border-top-color: #334155 !important; }
-        body.portal-dark #portal-bottom-nav button { color: #94a3b8; }
-        body.portal-dark #portal-bottom-nav button.portal-nav-active { color: #a5b4fc; background: #1e2a4a; }
-        body.portal-dark #prism-ai-window { background: #16213a !important; color: #e2e8f0 !important; }
-        body.portal-dark .prism-bubble-bot { background: #1e293b !important; color: #e2e8f0 !important; border-color: #334155 !important; }
-        body.portal-dark .prism-chip { background: #1e293b !important; color: #cbd5e1 !important; border-color: #334155 !important; }
-        body.portal-dark #prism-ai-messages { background: #111c33 !important; }
-        body.portal-dark #prism-ai-input { background: #0f172a !important; color: #f1f5f9 !important; border-color: #334155 !important; }
-        body.portal-dark .portal-skeleton { background: linear-gradient(100deg,#1e293b 40%,#334155 50%,#1e293b 60%); background-size: 200% 100%; border-color: #334155; }
-        body.portal-dark .portal-ex-done { background: #12352a !important; border-color: #166534 !important; }
-        .portal37-card { background:#fff; border:1px solid #eef2f7; border-radius:24px; padding:20px; box-shadow:0 1px 3px rgba(15,23,42,.05); }
-        body.portal-dark .portal37-card { background:#1e293b; border-color:#334155; }
-        .portal37-title { font-size:10px; font-weight:900; letter-spacing:.14em; text-transform:uppercase; color:#6366f1; }
-        .portal37-h { font-weight:900; color:#0f172a; font-size:16px; margin-top:4px; }
-        body.portal-dark .portal37-h { color:#f1f5f9; }
-        .portal37-txt { font-size:13px; color:#64748b; font-weight:600; line-height:1.55; margin-top:4px; }
-        body.portal-dark .portal37-txt { color:#a8b6cc; }
-        .portal37-bar { height:12px; background:#eef2ff; border:1px solid #e0e7ff; border-radius:999px; overflow:hidden; margin-top:8px; }
-        body.portal-dark .portal37-bar { background:#0f172a; border-color:#334155; }
-        .portal37-bar > div { height:100%; background:linear-gradient(90deg,#6366f1,#2563eb); border-radius:999px; transition:width .7s ease; }
-        .portal37-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:13px 18px; border-radius:16px;
-            font-size:12px; font-weight:900; text-transform:uppercase; letter-spacing:.03em; cursor:pointer; border:none; }
-        .portal37-toggle { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 0; border-bottom:1px solid #eef2f7; }
-        body.portal-dark .portal37-toggle { border-bottom-color:#334155; }
-        .portal37-switch { width:56px; height:32px; border-radius:999px; background:#e2e8f0; border:none; cursor:pointer; position:relative; flex:none; transition:background .25s; }
-        .portal37-switch::after { content:""; position:absolute; top:4px; left:4px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.25); transition:left .25s; }
-        .portal37-switch.on { background:#4f46e5; }
-        .portal37-switch.on::after { left:28px; }
-        .portal37-tl { position:relative; margin-top:12px; }
-        .portal37-tl-item { display:flex; gap:12px; padding:10px 0; border-bottom:1px dashed #e8edf5; }
-        body.portal-dark .portal37-tl-item { border-bottom-color:#334155; }
-        .portal37-dot { width:12px; height:12px; border-radius:50%; background:#6366f1; flex:none; margin-top:4px; box-shadow:0 0 0 4px #eef2ff; }
-        body.portal-dark .portal37-dot { box-shadow:0 0 0 4px #1e2a4a; }
     </style>
 </head>
-<body class="antialiased selection:bg-indigo-500 selection:text-white" data-portal-page="home">
-    <script>try{if(localStorage.getItem("prism_portal_dark")==="1")document.body.classList.add("portal-dark");if(localStorage.getItem("prism_portal_large_font")==="1")document.documentElement.classList.add("portal-large-font");}catch(e){}</script>
+<body class="antialiased selection:bg-indigo-500 selection:text-white" data-portal-page="profile">
 
 
     <div id="login-section">
@@ -448,6 +387,9 @@
         </header>
 
         <main class="max-w-4xl mx-auto p-4 sm:p-6 space-y-6 md:space-y-8">
+            <!-- UIFIX42: greeting + next step at top of Profile (first) page -->
+            <div id="portal-greeting-next" data-pages="profile" class="space-y-3 md:space-y-4"></div>
+
             <!-- Hero Patient Card -->
             <div id="portal-profile-section" data-pages="profile" class="hero-gradient rounded-[2.5rem] md:rounded-[3rem] p-6 sm:p-10 shadow-xl relative overflow-hidden border border-slate-100">
                 <div class="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -486,15 +428,8 @@
                 <i data-lucide="activity" class="absolute right-[-30px] top-[-30px] w-64 h-64 text-indigo-50/70 pointer-events-none"></i>
             </div>
 
-            <!-- UIFIX36: Home greeting, next step, progress, quick actions -->
-            <div id="portal-home-polish" data-pages="home" class="space-y-3 md:space-y-4">
-                <div class="portal-skeleton"></div>
-            </div>
-            <!-- UIFIX37: appointment, pain graph, streak, tip, package, advice, contact -->
-            <div id="portal-home37" data-pages="home" class="space-y-3 md:space-y-4"></div>
-
             <!-- Stats Grid -->
-            <div data-pages="home profile" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 md:gap-4">
+            <div data-pages="profile" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 md:gap-4">
                 <div class="bg-white p-4 md:p-5 rounded-2xl md:rounded-[2rem] border border-slate-100 shadow-sm text-center">
                     <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Age/Gender</p>
                     <p id="p-age-gender" class="font-black text-slate-800 text-sm">—</p>
@@ -519,17 +454,14 @@
                 </div>
             </div>
 
-            <!-- UIFIX37: display settings + session timeline (Profile) -->
-            <div id="portal-profile37" data-pages="profile" class="space-y-3 md:space-y-4"></div>
-
             <!-- UIFIX35: My Assessment (Profile page, read-only) -->
             <div id="my-assessment-section" data-pages="profile" class="bg-white border border-slate-100 rounded-3xl p-5 sm:p-6 shadow-sm"></div>
 
             <!-- Live VAS Pain Score (rendered by renderVasSection) -->
-            <div id="vas-section" data-pages="home" style="width:100%;"></div>
+            <div id="vas-section" data-pages="profile" style="width:100%;"></div>
 
             <!-- Integration Buttons (Mobile Optimized 4-Button Grid) -->
-            <div data-pages="home" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 md:gap-4">
+            <div data-pages="profile" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 md:gap-4">
                 <a id="book-btn" href="#" target="_blank" class="bg-indigo-600 text-white p-3.5 sm:p-4 md:p-5 rounded-2xl md:rounded-[2rem] font-black text-[11px] sm:text-xs uppercase flex items-center justify-center gap-2 shadow-md hover:scale-[1.01] active:scale-95 transition-all text-center">
                     <i data-lucide="calendar-plus" class="w-4 h-4 flex-shrink-0"></i> <span>Book Session</span>
                 </a>
@@ -547,7 +479,7 @@
 
 
             <!-- Day-2 Google review card (shown by renderReviewCard) -->
-            <div id="portal-review-card" data-pages="home" class="hidden bg-amber-50 border border-amber-200/80 rounded-3xl p-5 sm:p-6 shadow-sm text-center">
+            <div id="portal-review-card" data-pages="profile" class="hidden bg-amber-50 border border-amber-200/80 rounded-3xl p-5 sm:p-6 shadow-sm text-center">
                 <h3 class="font-black text-slate-800 text-base mb-1">How was your experience?</h3>
                 <p class="text-xs text-slate-500 max-w-md mx-auto mb-3 leading-relaxed">Your review helps other patients find the right care. Please rate us on Google.</p>
                 <div class="flex items-center justify-center gap-1 mb-4" aria-label="Rate 5 stars on Google">
@@ -582,7 +514,7 @@
             </div>
 
             <!-- TAB 1: Clinical Passbook -->
-            <div id="view-records" data-pages="home" class="space-y-4 pt-2">
+            <div id="view-records" data-pages="passbook" class="space-y-4 pt-2">
                 <div class="flex items-center justify-between mb-2 px-1 sm:px-2 flex-wrap gap-2">
                     <h3 class="text-[10px] sm:text-[11px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5">
                         <i data-lucide="book-open" class="w-3.5 h-3.5 text-indigo-500"></i> Clinical Passbook & Attendance Ledger
@@ -631,13 +563,6 @@
                     </div>
                 </div>
 
-                <div id="portal-ex-toolbar" class="bg-white border border-slate-100 rounded-3xl p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row gap-3 sm:items-center">
-                    <label class="flex items-center gap-2 flex-1 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 focus-within:border-indigo-400">
-                        <i data-lucide="search" class="w-4 h-4 text-indigo-500 flex-none"></i>
-                        <input id="portal-ex-search" type="search" oninput="portalFilterExercises(this.value)" placeholder="Search your exercises" class="w-full bg-transparent outline-none text-sm font-bold text-slate-800 placeholder:text-slate-400" style="min-height:auto">
-                    </label>
-                    <p id="portal-ex-count" class="text-[11px] font-black text-slate-500 uppercase tracking-wide whitespace-nowrap"></p>
-                </div>
                 <div id="p-exercise-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
             <!-- Doctor's Notes from Your Treating Physician (Shown ONLY if doctor has prescribed instructions) -->
@@ -687,42 +612,35 @@
 
         <!-- UIFIX21 bottom navigation -->
         <nav id="portal-bottom-nav" class="no-print" aria-label="Patient portal">
-            <button type="button" id="portal-nav-home" class="portal-nav-active" onclick="portalBottomNav('home')"><i data-lucide="home"></i><span>Home</span></button>
+            <button type="button" id="portal-nav-profile" class="portal-nav-active" onclick="portalBottomNav('profile')"><i data-lucide="user"></i><span>Profile</span></button>
             <button type="button" id="portal-nav-exercises" onclick="portalBottomNav('exercises')"><i data-lucide="dumbbell"></i><span>Exercises</span></button>
             <button type="button" id="portal-nav-ai" onclick="portalOpenAI()"><span class="portal-ai-stars" aria-hidden="true"><span class="portal-ai-star s1" aria-hidden="true">✦</span><span class="portal-ai-star s2" aria-hidden="true">✦</span><span class="portal-ai-star s3" aria-hidden="true">✦</span><span class="portal-ai-star s4" aria-hidden="true">✦</span><span class="portal-ai-star s5" aria-hidden="true">✦</span><span class="portal-ai-star s6" aria-hidden="true">✦</span></span><i data-lucide="sparkles"></i><span>AI</span></button>
             <button type="button" id="portal-nav-billing" onclick="portalBottomNav('billing')"><i data-lucide="receipt"></i><span>Billing</span></button>
-            <button type="button" id="portal-nav-profile" onclick="portalBottomNav('profile')"><i data-lucide="user"></i><span>Profile</span></button>
+            <button type="button" id="portal-nav-passbook" onclick="portalBottomNav('passbook')"><i data-lucide="book-open"></i><span>Passbook</span></button>
         </nav>
         <script>
         // UIFIX26: AI tab opener defined early, independent of main script.
         // Directly opens the panel even if PrismAI.open() throws, reloads
         // the AI script once if it failed to load, else shows a message.
         window.portalCloseAI = function () {
-            try { if (window.PrismAI && PrismAI.close) PrismAI.close(); } catch (e) {}
+            try { if (window.__prismAiCloseChat) window.__prismAiCloseChat(); } catch (e) {}
             var w = document.getElementById('prism-ai-window');
             if (w) {
                 w.classList.remove('open');
-                ['opacity','visibility','pointer-events','transform','display'].forEach(function (prop) {
-                    w.style.removeProperty(prop);
-                });
+                ['opacity','visibility','pointer-events','transform','display'].forEach(function (prop) { w.style.removeProperty(prop); });
                 w.style.setProperty('opacity', '0', 'important');
                 w.style.setProperty('visibility', 'hidden', 'important');
                 w.style.setProperty('pointer-events', 'none', 'important');
                 setTimeout(function () {
                     if (!w.classList.contains('open')) {
-                        ['opacity','visibility','pointer-events'].forEach(function (prop) {
-                            w.style.removeProperty(prop);
-                        });
+                        ['opacity','visibility','pointer-events'].forEach(function (prop) { w.style.removeProperty(prop); });
                     }
                 }, 400);
             }
         };
         window.portalOpenAI = function () {
             var existing = document.getElementById('prism-ai-window');
-            if (existing && existing.classList.contains('open')) {
-                window.portalCloseAI();
-                return;
-            }
+            if (existing && existing.classList.contains('open')) { window.portalCloseAI(); return; }
             function showPanel() {
                 var w = document.getElementById('prism-ai-window');
                 if (!w) return false;
@@ -738,7 +656,7 @@
             if (!window.__prismAiReloadTried) {
                 window.__prismAiReloadTried = true;
                 var sc = document.createElement('script');
-                sc.src = 'ai-patient-assistant.js?v=UIFIX37-20261216';
+                sc.src = 'ai-patient-assistant.js?v=UIFIX42-20261216';
                 sc.onload = function () { if (!showPanel()) window.portalOpenAI(); };
                 sc.onerror = function () { window.__prismAiReloadTried = false; showAiMsg(); };
                 document.body.appendChild(sc);
@@ -977,7 +895,7 @@
             }
             if (errEl) errEl.classList.add('hidden');
             btn.disabled = true;
-            btn.innerHTML = `<span class="inline-flex items-center gap-2"><span class="inline-block animate-spin border-2 border-white/20 border-t-white rounded-full h-5 w-5"></span><span>${tPortal('Loading your records...')}</span></span>`;
+            btn.innerHTML = `<span class="inline-block animate-spin border-2 border-white/20 border-t-white rounded-full h-5 w-5"></span>`;
 
             try {
                 const response = await syncToBackend({ action: "fetchAdminData" });
@@ -1521,9 +1439,11 @@
             if (loggedInPatient && typeof renderNotifications === 'function') renderNotifications();
             if (loggedInPatient && typeof renderVasSection === 'function') renderVasSection();
             if (loggedInPatient && typeof renderMyAssessment === 'function') renderMyAssessment();
-            if (loggedInPatient && window.__homePolishArgs && typeof renderHomePolish === 'function') renderHomePolish.apply(null, window.__homePolishArgs);
+            if (loggedInPatient && typeof renderGreetingNextStep === 'function') renderGreetingNextStep();
             applyPortalLanguage(target);
             updatePortalLangButtons(target);
+            // UIFIX40: AI buttons/chips/header follow portal language immediately
+            try { if (window.PrismAI && typeof window.PrismAI.setLanguage === 'function') window.PrismAI.setLanguage(target); } catch (e) {}
             if (window.lucide) lucide.createIcons();
         }
         // Init: saved choice wins, else the phone's language.
@@ -1713,342 +1633,6 @@ Thank you!`;
                     </div>`;
         }
 
-
-        // UIFIX36: exercise search + done-today tick (device only)
-        function portalExDoneKey(name) {
-            const pid = (loggedInPatient && loggedInPatient.id) || 'patient';
-            const d = new Date();
-            const ymd = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-            return 'prism_ex_done_' + pid + '_' + ymd + '_' + String(name || '').trim().toLowerCase();
-        }
-        function portalExIsDone(name) {
-            try { return localStorage.getItem(portalExDoneKey(name)) === '1'; } catch (e) { return false; }
-        }
-        function portalToggleExDone(btn) {
-            try {
-                const name = btn.getAttribute('data-ex-name') || '';
-                const key = portalExDoneKey(name);
-                if (localStorage.getItem(key) === '1') localStorage.removeItem(key);
-                else localStorage.setItem(key, '1');
-                renderExerciseList();
-                if (window.__homePolishArgs && typeof renderPortal37 === 'function') renderPortal37.apply(null, window.__homePolishArgs);
-            } catch (e) {}
-        }
-        window.portalToggleExDone = portalToggleExDone;
-        function portalUpdateExCount() {
-            const el = document.getElementById('portal-ex-count');
-            if (!el) return;
-            const exs = currentPatientExercises || [];
-            const done = exs.filter(function (ex) { return portalExIsDone(ex[2] || ''); }).length;
-            const isHi = currentExerciseLang === 'hi';
-            const _search = document.getElementById('portal-ex-search');
-            if (_search) _search.placeholder = isHi ? 'अपने व्यायाम खोजें' : 'Search your exercises';
-            el.textContent = exs.length
-                ? (isHi ? (exs.length + ' व्यायाम • आज ' + done + ' पूरे') : (exs.length + ' exercises • ' + done + ' done today'))
-                : '';
-        }
-        function portalFilterExercises(q) {
-            const query = String(q || '').trim().toLowerCase();
-            let visible = 0;
-            document.querySelectorAll('[data-ex-card]').forEach(function (card) {
-                const hit = !query || String(card.getAttribute('data-search') || '').indexOf(query) !== -1;
-                card.style.display = hit ? '' : 'none';
-                if (hit) visible++;
-            });
-            let empty = document.getElementById('portal-ex-no-result');
-            const listEl = document.getElementById('p-exercise-list');
-            if (!visible && query && listEl) {
-                if (!empty) {
-                    empty = document.createElement('div');
-                    empty.id = 'portal-ex-no-result';
-                    empty.className = 'col-span-1 md:col-span-2 bg-white p-8 rounded-3xl border border-dashed border-slate-200 text-center shadow-sm';
-                    listEl.appendChild(empty);
-                }
-                empty.innerHTML = '<p class="font-black text-slate-700 text-sm mb-1">' +
-                    (currentExerciseLang === 'hi' ? 'कोई व्यायाम नहीं मिला' : 'No exercise found') + '</p>' +
-                    '<p class="text-xs text-slate-400 font-semibold">' +
-                    (currentExerciseLang === 'hi' ? 'कृपया दूसरा नाम लिखकर देखें।' : 'Please try another name.') + '</p>';
-                empty.style.display = '';
-            } else if (empty) {
-                empty.style.display = 'none';
-            }
-        }
-        window.portalFilterExercises = portalFilterExercises;
-
-        // UIFIX36: Home greeting, next step, session progress, quick actions
-        function renderHomePolish(doneSessions, totalSessions, remSessions, lastSessionYMD) {
-            const mount = document.getElementById('portal-home-polish');
-            if (!mount || !loggedInPatient) return;
-            window.__homePolishArgs = [doneSessions, totalSessions, remSessions, lastSessionYMD];
-            const isHi = (typeof portalLang === 'function' ? portalLang() : currentExerciseLang) === 'hi';
-            const hour = new Date().getHours();
-            const greet = isHi
-                ? (hour < 12 ? 'शुभ प्रभात' : (hour < 17 ? 'नमस्ते' : 'शुभ संध्या'))
-                : (hour < 12 ? 'Good morning' : (hour < 17 ? 'Good afternoon' : 'Good evening'));
-            const firstName = String(loggedInPatient.name || '').replace(/^(mr|mrs|miss|ms|dr)\.?\s+/i, '').trim().split(/\s+/)[0] || '';
-            const done = Number(doneSessions) || 0;
-            const remNum = (typeof remSessions === 'number') ? remSessions : null;
-            const total = Number(totalSessions) > 0 ? Number(totalSessions)
-                : (remNum !== null ? done + remNum : done);
-            const pct = total > 0 ? Math.min(100, Math.round(done * 100 / total)) : 0;
-            let gapDays = null;
-            if (lastSessionYMD) {
-                const parts = String(lastSessionYMD).split('-').map(Number);
-                if (parts.length === 3 && parts[0]) {
-                    const now = new Date();
-                    gapDays = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) -
-                        Date.UTC(parts[0], parts[1] - 1, parts[2])) / 86400000);
-                }
-            }
-            const closed = (typeof portalCaseIsClosed === 'function') && portalCaseIsClosed();
-            let nextTitle, nextText, book = false;
-            if (closed || (gapDays !== null && gapDays > 7)) {
-                book = true;
-                nextTitle = isHi ? 'अपॉइंटमेंट बुक करें' : 'Book your next appointment';
-                nextText = isHi ? 'उपचार जारी रखने के लिए कृपया सेशन के लिए अपॉइंटमेंट बुक करें।'
-                    : 'Please book an appointment to attend your next session and continue treatment.';
-            } else if (remNum !== null && remNum <= 2) {
-                book = true;
-                nextTitle = isHi ? 'सेशन लगभग पूरे होने वाले हैं' : 'Your sessions are almost complete';
-                nextText = isHi ? ('केवल ' + remNum + ' सेशन शेष हैं। आगे के उपचार के लिए क्लिनिक से संपर्क करें।')
-                    : ('Only ' + remNum + ' session(s) remaining. Please contact the clinic for your next plan.');
-            } else if ((currentPatientExercises || []).length) {
-                nextTitle = isHi ? 'आज का घरेलू व्यायाम करें' : 'Do today\u2019s home exercises';
-                nextText = isHi ? 'निर्धारित व्यायाम क्रम से करें और वीडियो देखकर सही तरीका अपनाएं।'
-                    : 'Follow your prescribed exercises in order and watch the video for correct technique.';
-            } else {
-                nextTitle = isHi ? 'उपचार जारी रखें' : 'Continue your treatment';
-                nextText = isHi ? 'नियमित सेशन और डॉक्टर के निर्देशों का पालन करें।'
-                    : 'Attend your sessions regularly and follow your doctor\u2019s instructions.';
-            }
-            const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;');
-            mount.innerHTML = `
-            <div class="bg-white border border-slate-100 rounded-3xl p-5 sm:p-6 shadow-sm">
-                <p class="text-[10px] font-black uppercase tracking-widest text-indigo-500">${isHi ? 'प्रिज़्म फिजियोथेरेपी' : 'Prism Physiotherapy'}</p>
-                <h2 class="font-black text-slate-900 text-xl sm:text-2xl mt-1">${greet}${firstName ? ', ' + esc(firstName) : ''}</h2>
-                <p class="text-xs sm:text-sm text-slate-500 font-semibold mt-1">${isHi ? 'आपके उपचार की प्रगति यहाँ देखें।' : 'Here is your treatment progress at a glance.'}</p>
-                <div class="mt-4">
-                    <div class="flex items-center justify-between text-[11px] font-black uppercase tracking-wide">
-                        <span class="text-slate-500">${isHi ? 'सेशन प्रगति' : 'Session Progress'}</span>
-                        <span class="text-indigo-600">${done}${total ? ' / ' + total : ''} ${isHi ? 'पूरे' : 'done'}${remNum !== null ? ' • ' + remNum + (isHi ? ' शेष' : ' left') : ''}</span>
-                    </div>
-                    <div class="h-3 bg-indigo-50 border border-indigo-100 rounded-full mt-2 overflow-hidden">
-                        <div class="h-full bg-gradient-to-r from-indigo-500 to-blue-500 rounded-full transition-all duration-700" style="width:${pct}%"></div>
-                    </div>
-                </div>
-            </div>
-            <div class="bg-indigo-50 border border-indigo-100 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
-                <div class="flex-1">
-                    <p class="text-[10px] font-black uppercase tracking-widest text-indigo-500">${isHi ? 'अगला कदम' : 'Next Step'}</p>
-                    <h3 class="font-black text-slate-900 text-base mt-1">${nextTitle}</h3>
-                    <p class="text-xs sm:text-sm text-slate-600 font-semibold mt-1 leading-relaxed">${nextText}</p>
-                </div>
-                ${book
-                    ? `<a href="https://wa.me/919708059081?text=${encodeURIComponent('Hello Prism Physiotherapy, I would like to book an appointment for my physiotherapy session.')}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-2xl text-xs font-black uppercase shadow-md whitespace-nowrap"><i data-lucide="calendar-plus" class="w-4 h-4"></i> ${isHi ? 'अपॉइंटमेंट बुक करें' : 'Book Appointment'}</a>`
-                    : `<button type="button" onclick="portalBottomNav('exercises')" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-2xl text-xs font-black uppercase shadow-md whitespace-nowrap"><i data-lucide="dumbbell" class="w-4 h-4"></i> ${isHi ? 'व्यायाम देखें' : 'View Exercises'}</button>`}
-            </div>
-            <div class="grid grid-cols-4 gap-2.5 sm:gap-3">
-                <button type="button" onclick="portalBottomNav('exercises')" class="bg-white border border-slate-100 rounded-2xl py-3.5 px-1 shadow-sm flex flex-col items-center gap-1.5 text-[10px] sm:text-[11px] font-black uppercase text-slate-700"><i data-lucide="dumbbell" class="w-5 h-5 text-indigo-600"></i>${isHi ? 'व्यायाम' : 'Exercises'}</button>
-                <button type="button" onclick="portalOpenAI()" class="bg-blue-600 border border-blue-600 rounded-2xl py-3.5 px-1 shadow-md flex flex-col items-center gap-1.5 text-[10px] sm:text-[11px] font-black uppercase text-white"><i data-lucide="sparkles" class="w-5 h-5"></i>AI</button>
-                <button type="button" onclick="portalBottomNav('billing')" class="bg-white border border-slate-100 rounded-2xl py-3.5 px-1 shadow-sm flex flex-col items-center gap-1.5 text-[10px] sm:text-[11px] font-black uppercase text-slate-700"><i data-lucide="receipt" class="w-5 h-5 text-indigo-600"></i>${isHi ? 'बिलिंग' : 'Billing'}</button>
-                <a href="tel:+919708059081" class="bg-white border border-slate-100 rounded-2xl py-3.5 px-1 shadow-sm flex flex-col items-center gap-1.5 text-[10px] sm:text-[11px] font-black uppercase text-slate-700"><i data-lucide="phone" class="w-5 h-5 text-emerald-600"></i>${isHi ? 'कॉल करें' : 'Call Clinic'}</a>
-            </div>`;
-            if (typeof renderPortal37 === 'function') renderPortal37(doneSessions, totalSessions, remSessions, lastSessionYMD);
-            if (window.lucide) lucide.createIcons();
-        }
-        window.renderHomePolish = renderHomePolish;
-
-
-        // ============ UIFIX37: 10 portal features (device-local, no backend) ============
-        function portal37Esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-        function portal37YMD(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-        function portal37PainData(){
-            try{
-                var all=JSON.parse(localStorage.getItem('prism_ai_local_memory_v1')||'{}');
-                var pid=(loggedInPatient&&loggedInPatient.id)?String(loggedInPatient.id):'guest';
-                var mem=all[pid]||{};
-                return (mem.pain||[]).filter(function(x){return x&&typeof x.v==='number';}).slice(-14);
-            }catch(e){return[];}
-        }
-        function portal37Streak(){
-            try{
-                var pid=(loggedInPatient&&loggedInPatient.id)||'patient';
-                var prefix='prism_ex_done_'+pid+'_'; var days={};
-                for(var i=0;i<localStorage.length;i++){
-                    var k=localStorage.key(i);
-                    if(k&&k.indexOf(prefix)===0&&localStorage.getItem(k)==='1'){
-                        var m=k.slice(prefix.length).match(/^(\d{4}-\d{2}-\d{2})_/);
-                        if(m)days[m[1]]=true;
-                    }
-                }
-                var streak=0; var d=new Date();
-                if(!days[portal37YMD(d)]) d.setDate(d.getDate()-1);
-                while(days[portal37YMD(d)]){streak++;d.setDate(d.getDate()-1);}
-                return {streak:streak,totalDays:Object.keys(days).length};
-            }catch(e){return{streak:0,totalDays:0};}
-        }
-        function portal37Badge(streak,isHi){
-            if(streak>=30)return isHi?'🏆 30 दिन बैज':'🏆 30-Day Badge';
-            if(streak>=14)return isHi?'🥇 14 दिन बैज':'🥇 14-Day Badge';
-            if(streak>=7)return isHi?'🥈 7 दिन बैज':'🥈 7-Day Badge';
-            if(streak>=3)return isHi?'🥉 3 दिन बैज':'🥉 3-Day Badge';
-            return '';
-        }
-        var PORTAL37_TIPS=[
-          {k:/frozen|shoulder|rotator|कंध/,en:['Keep the shoulder moving gently every day; stiffness grows with rest.','Use the other hand to lift the painful arm within comfort.','Avoid sleeping on the painful shoulder.','Warm pack before exercise can ease stiffness.'],
-           hi:['कंधे को हर दिन हल्के से चलाते रहें; आराम से जकड़न बढ़ती है।','दर्द वाले हाथ को दूसरे हाथ से आराम की सीमा तक उठाएं।','दर्द वाले कंधे पर सोने से बचें।','व्यायाम से पहले गर्म सेक जकड़न कम कर सकता है।']},
-          {k:/cervical|neck|गर्दन/,en:['Keep the phone at eye level; do not bend the neck for long.','Take a movement break every 30 minutes of sitting.','A thin pillow supports the neck better than a thick one.','Gentle chin tucks help neck posture.'],
-           hi:['फोन आंखों की ऊंचाई पर रखें; गर्दन देर तक न झुकाएं।','बैठने के हर 30 मिनट पर उठकर चलें।','पतला तकिया गर्दन को बेहतर सहारा देता है।','हल्का चिन टक गर्दन की स्थिति सुधारता है।']},
-          {k:/lumbar|sciatica|back|कमर|पीठ/,en:['Walk a little every hour; long sitting increases back pain.','Bend from the knees, not from the waist, while lifting.','Keep items close to the body while lifting.','Change position often; no single posture is perfect.'],
-           hi:['हर घंटे थोड़ा चलें; देर बैठने से कमर दर्द बढ़ता है।','वज़न उठाते समय कमर से नहीं, घुटनों से झुकें।','सामान शरीर के पास रखकर उठाएं।','स्थिति बदलते रहें; कोई एक स्थिति perfect नहीं होती।']},
-          {k:/knee|oa|osteo|घुट/,en:['Strong thigh muscles protect the knee; do your prescribed exercises daily.','Avoid sitting cross-legged for long if it increases pain.','Use the handrail on stairs and go one step at a time.','A cold pack after activity can reduce knee swelling.'],
-           hi:['मज़बूत जांघ की मांसपेशियां घुटने की रक्षा करती हैं; निर्धारित व्यायाम रोज़ करें।','पालथी मारकर देर बैठने से दर्द बढ़े तो बचें।','सीढ़ियों पर रेलिंग पकड़ें और एक-एक कदम चलें।','गतिविधि के बाद ठंडा सेक घुटने की सूजन कम कर सकता है।']},
-          {k:/plantar|heel|foot|ankle|एड़ी|पैर/,en:['Do ankle pumps before the first step in the morning.','Wear cushioned footwear; avoid walking barefoot on hard floors.','Stretch the calf gently as prescribed.','Rest and raise the foot if swelling increases.'],
-           hi:['सुबह पहला कदम रखने से पहले एंकल पंप करें।','गद्देदार जूते पहनें; कठोर फर्श पर नंगे पैर चलने से बचें।','निर्धारित अनुसार पिंडली को हल्के से स्ट्रेच करें।','सूजन बढ़े तो पैर उठाकर आराम दें।']}
-        ];
-        var PORTAL37_TIPS_GENERAL={en:['Do your prescribed exercises daily; small daily effort gives the best recovery.','Pain up to 2 out of 10 during exercise is acceptable; sharp pain means stop.','Good sleep and enough water help healing.','Walk daily within comfort to keep joints and muscles active.','Review after 2 weeks, or earlier if pain or swelling increases.'],
-          hi:['निर्धारित व्यायाम रोज़ करें; रोज़ का छोटा प्रयास सबसे अच्छी रिकवरी देता है।','व्यायाम में 2/10 तक दर्द ठीक है; तेज़ दर्द हो तो रोक दें।','अच्छी नींद और पर्याप्त पानी ठीक होने में मदद करते हैं।','जोड़ों और मांसपेशियों को सक्रिय रखने के लिए आराम से रोज़ चलें।','2 हफ्ते बाद समीक्षा करें, या दर्द/सूजन बढ़े तो पहले आएं।']};
-        function portal37Tip(isHi){
-            var diag=String((loggedInPatient&&loggedInPatient.diag)||'').toLowerCase();
-            var set=PORTAL37_TIPS_GENERAL;
-            for(var i=0;i<PORTAL37_TIPS.length;i++){if(PORTAL37_TIPS[i].k.test(diag)){set=PORTAL37_TIPS[i];break;}}
-            var arr=isHi?set.hi:set.en;
-            var now=new Date(); var day=Math.floor((now-new Date(now.getFullYear(),0,0))/86400000);
-            return arr[day%arr.length];
-        }
-        function portal37Sessions(){
-            var nonS=['enrollment (package)','package added','due payment','wallet topup','topup','bill issued','case closed','case restarted'];
-            return (patientLogs||[]).filter(function(r){
-                var t=String(r[7]||'').trim().toLowerCase();
-                if(nonS.indexOf(t)!==-1||t.indexOf('due payment')!==-1)return false;
-                return (typeof toNum==='function'?toNum(r[9]):0)>0||t.indexOf('session')!==-1||t.indexOf('rehab')!==-1||t==='enrollment';
-            }).map(function(r){
-                var d=(typeof normDateYMD==='function')?(normDateYMD(r[8])||normDateYMD(r[0])):String(r[8]||r[0]||'').split('T')[0];
-                return {date:d,type:String(r[7]||'Session')};
-            }).filter(function(x){return x.date;}).sort(function(a,b){return a.date<b.date?1:-1;});
-        }
-        function portalToggleDark(){
-            var on=!document.body.classList.contains('portal-dark');
-            document.body.classList.toggle('portal-dark',on);
-            try{localStorage.setItem('prism_portal_dark',on?'1':'0');}catch(e){}
-            portal37RenderSettings();
-        }
-        function portalToggleLargeFont(){
-            var on=!document.documentElement.classList.contains('portal-large-font');
-            document.documentElement.classList.toggle('portal-large-font',on);
-            try{localStorage.setItem('prism_portal_large_font',on?'1':'0');}catch(e){}
-            portal37RenderSettings();
-        }
-        window.portalToggleDark=portalToggleDark; window.portalToggleLargeFont=portalToggleLargeFont;
-        function portal37RenderSettings(){
-            var mount=document.getElementById('portal-profile37'); if(!mount)return;
-            var isHi=(typeof portalLang==='function'?portalLang():currentExerciseLang)==='hi';
-            var dark=document.body.classList.contains('portal-dark');
-            var large=document.documentElement.classList.contains('portal-large-font');
-            var sess=portal37Sessions().slice(0,12);
-            var tl=sess.length?sess.map(function(x,i){
-                var d=new Date(x.date+'T00:00:00');
-                var ds=isNaN(d)?x.date:d.toLocaleDateString(isHi?'hi-IN':'en-IN',{day:'numeric',month:'short',year:'numeric'});
-                return '<div class="portal37-tl-item"><span class="portal37-dot"></span><div><p style="font-weight:900;font-size:13px;color:inherit">'+portal37Esc(ds)+'</p><p class="portal37-txt" style="margin-top:0">'+(isHi?'सेशन':'Session')+' • '+portal37Esc(x.type)+'</p></div></div>';
-            }).join(''):'<p class="portal37-txt">'+(isHi?'अभी कोई सेशन रिकॉर्ड नहीं है।':'No session record yet.')+'</p>';
-            mount.innerHTML=
-            '<div class="portal37-card"><p class="portal37-title">'+(isHi?'डिस्प्ले सेटिंग':'Display Settings')+'</p>'+
-              '<div class="portal37-toggle"><div><p class="portal37-h" style="font-size:14px">'+(isHi?'डार्क मोड':'Dark Mode')+'</p><p class="portal37-txt" style="margin-top:0">'+(isHi?'रात में आंखों को आराम':'Easy on the eyes at night')+'</p></div>'+
-              '<button type="button" id="portal37-dark-toggle" class="portal37-switch'+(dark?' on':'')+'" onclick="portalToggleDark()" aria-label="Dark mode" aria-pressed="'+dark+'"></button></div>'+
-              '<div class="portal37-toggle" style="border-bottom:none"><div><p class="portal37-h" style="font-size:14px">'+(isHi?'बड़े अक्षर':'Large Font')+'</p><p class="portal37-txt" style="margin-top:0">'+(isHi?'पढ़ने में आसानी के लिए':'Easier to read')+'</p></div>'+
-              '<button type="button" id="portal37-font-toggle" class="portal37-switch'+(large?' on':'')+'" onclick="portalToggleLargeFont()" aria-label="Large font" aria-pressed="'+large+'"></button></div></div>'+
-            '<div class="portal37-card"><p class="portal37-title">'+(isHi?'सेशन इतिहास':'Session History')+'</p><h3 class="portal37-h">'+(isHi?'आपके सेशन':'Your Sessions')+'</h3><div class="portal37-tl">'+tl+'</div></div>';
-        }
-        function renderPortal37(doneSessions,totalSessions,remSessions,lastSessionYMD){
-            var mount=document.getElementById('portal-home37');
-            if(!mount||!loggedInPatient)return;
-            var isHi=(typeof portalLang==='function'?portalLang():currentExerciseLang)==='hi';
-            var L=function(en,hi){return isHi?hi:en;};
-            var done=Number(doneSessions)||0;
-            var rem=(typeof remSessions==='number')?remSessions:null;
-            var total=Number(totalSessions)>0?Number(totalSessions):(rem!==null?done+rem:done);
-            var pct=total>0?Math.min(100,Math.round(done*100/total)):0;
-            var gap=null,lastTxt='';
-            if(lastSessionYMD){var pp=String(lastSessionYMD).split('-').map(Number);
-                if(pp.length===3&&pp[0]){var now=new Date();gap=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(pp[0],pp[1]-1,pp[2]))/86400000);
-                lastTxt=new Date(pp[0],pp[1]-1,pp[2]).toLocaleDateString(isHi?'hi-IN':'en-IN',{day:'numeric',month:'short'});}}
-            var closed=(typeof portalCaseIsClosed==='function')&&portalCaseIsClosed();
-            var due=closed||(gap!==null&&gap>=3)||(rem!==null&&rem<=2);
-            var wa='https://wa.me/919708059081?text='+encodeURIComponent('Hello Prism Physiotherapy, I would like to book an appointment for my physiotherapy session.');
-            // 1 appointment reminder
-            var appt='<div class="portal37-card"><p class="portal37-title">'+L('Appointment Reminder','अपॉइंटमेंट रिमाइंडर')+'</p>'+
-              '<h3 class="portal37-h">'+(due?L('Please book your next session','कृपया अगला सेशन बुक करें'):L('Your treatment is on track','आपका उपचार सही दिशा में है'))+'</h3>'+
-              '<p class="portal37-txt">'+(lastTxt?L('Last session: '+lastTxt+(gap!==null?' ('+gap+' day(s) ago)':''),'अंतिम सेशन: '+lastTxt+(gap!==null?' ('+gap+' दिन पहले)':'')):L('Attend sessions regularly for best recovery.','सबसे अच्छी रिकवरी के लिए नियमित सेशन लें।'))+
-              (rem!==null?L(' • '+rem+' session(s) remaining.',' • '+rem+' सेशन शेष हैं।'):'')+'</p>'+
-              (due?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><a class="portal37-btn" style="background:#4f46e5;color:#fff;text-decoration:none" href="tel:+919708059081">📞 '+L('Call to Book','कॉल करके बुक करें')+'</a><a class="portal37-btn" style="background:#16a34a;color:#fff;text-decoration:none" href="'+wa+'" target="_blank" rel="noopener">💬 '+L('Book on WhatsApp','व्हाट्सएप पर बुक करें')+'</a></div>':'')+'</div>';
-            // 2 pain graph
-            var pain=portal37PainData(); var painHtml='';
-            if(pain.length){
-                var w=320,h=110,bw=Math.max(10,Math.floor((w-20)/pain.length)-6);
-                var bars=pain.map(function(x,i){
-                    var bh=Math.max(4,x.v/10*(h-34)); var x0=10+i*(bw+6); var y=h-18-bh;
-                    var col=x.v<=3?'#16a34a':(x.v<=6?'#eab308':'#dc2626');
-                    var dt=new Date(x.t); var lab=dt.getDate()+'/'+(dt.getMonth()+1);
-                    return '<rect x="'+x0+'" y="'+y+'" width="'+bw+'" height="'+bh+'" rx="4" fill="'+col+'"></rect>'+
-                           '<text x="'+(x0+bw/2)+'" y="'+(y-4)+'" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">'+x.v+'</text>'+
-                           '<text x="'+(x0+bw/2)+'" y="'+(h-4)+'" text-anchor="middle" font-size="8" fill="#94a3b8">'+lab+'</text>';
-                }).join('');
-                var first=pain[0].v,last=pain[pain.length-1].v;
-                painHtml='<svg viewBox="0 0 '+w+' '+h+'" style="width:100%;max-width:420px;display:block;margin-top:8px" role="img" aria-label="Pain diary graph">'+bars+'</svg>'+
-                  '<p class="portal37-txt">'+L('Pain was '+first+'/10, now '+last+'/10.','दर्द '+first+'/10 था, अब '+last+'/10 है।')+'</p>';
-            }else{
-                painHtml='<p class="portal37-txt">'+L('Tell the AI your pain score (for example, "my pain is 4") and your pain graph will appear here.','AI को अपना दर्द बताएं (जैसे "मेरा दर्द 4 है") और आपका दर्द ग्राफ यहां दिखेगा।')+'</p>'+
-                  '<button type="button" class="portal37-btn" style="background:#2563eb;color:#fff;margin-top:10px" onclick="portalOpenAI()">✦ '+L('Check Pain in AI','AI में दर्द जांचें')+'</button>';
-            }
-            var painCard='<div class="portal37-card"><p class="portal37-title">'+L('Pain Diary','दर्द डायरी')+'</p><h3 class="portal37-h">'+L('Your Pain Progress','आपके दर्द की प्रगति')+'</h3>'+painHtml+'</div>';
-            // 3 streak + badge
-            var st=portal37Streak(); var badge=portal37Badge(st.streak,isHi);
-            var streakCard='<div class="portal37-card"><p class="portal37-title">'+L('Exercise Streak','व्यायाम स्ट्रीक')+'</p>'+
-              '<h3 class="portal37-h">🔥 '+st.streak+' '+L('day(s) in a row','दिन लगातार')+(badge?' • '+badge:'')+'</h3>'+
-              '<p class="portal37-txt">'+L('Total exercise days recorded: '+st.totalDays+'. Mark exercises done daily to grow your streak.','कुल दर्ज व्यायाम दिन: '+st.totalDays+'। स्ट्रीक बढ़ाने के लिए रोज़ व्यायाम पूरा करके चिह्नित करें।')+'</p></div>';
-            // 4 daily tip
-            var tipCard='<div class="portal37-card" style="border-color:#fde68a;background:linear-gradient(135deg,#fffbeb,#ffffff)"><p class="portal37-title" style="color:#d97706">'+L('Daily Health Tip','आज की स्वास्थ्य सलाह')+'</p><p class="portal37-txt" style="font-size:14px;color:#92400e">💡 '+portal37Esc(portal37Tip(isHi))+'</p></div>';
-            // 6 package progress + wallet/due
-            var wallet=(typeof lastPortalWallet==='number')?lastPortalWallet:0;
-            var dueAmt=(typeof lastPortalOutstanding==='number')?lastPortalOutstanding:0;
-            var money=function(v){return '₹'+Math.round(Math.abs(v)).toLocaleString('en-IN');};
-            var pkgCard='<div class="portal37-card"><p class="portal37-title">'+L('Package Progress','पैकेज प्रगति')+'</p>'+
-              '<h3 class="portal37-h">'+done+(total?' / '+total:'')+' '+L('sessions done','सेशन पूरे')+(rem!==null?' • '+rem+' '+L('left','शेष'):'')+'</h3>'+
-              '<div class="portal37-bar"><div style="width:'+pct+'%"></div></div>'+
-              '<p class="portal37-txt">'+L('Wallet balance: ','वॉलेट बैलेंस: ')+money(wallet)+(dueAmt>0?L(' • Amount to pay: ',' • देय राशि: ')+money(dueAmt):L(' • No amount due.',' • कोई राशि देय नहीं है।'))+'</p></div>';
-            // 7 doctor advice
-            var inst=(typeof currentPatientInstructions!=='undefined'&&currentPatientInstructions)?currentPatientInstructions:[];
-            var advice='';
-            if(inst.length){
-                advice=inst.slice(0,2).map(function(x){return '<p class="portal37-txt">• '+portal37Esc(String(x[4]||'').trim())+'</p>';}).join('')+
-                  '<p class="portal37-txt">'+L('Full doctor notes are in the Exercises page.','पूरी डॉक्टर सलाह व्यायाम पेज में है।')+'</p>';
-            }else{
-                advice='<p class="portal37-txt">• '+L('Stop exercise if pain rises beyond 2 out of 10 and inform the clinic.','दर्द 2/10 से अधिक बढ़े तो व्यायाम रोककर क्लिनिक को बताएं।')+'</p>'+
-                       '<p class="portal37-txt">• '+L('Do only your prescribed exercises, in the given order.','केवल निर्धारित व्यायाम, दिए गए क्रम में करें।')+'</p>'+
-                       '<p class="portal37-txt">• '+L('Review after 2 weeks.','2 हफ्ते बाद समीक्षा करें।')+'</p>';
-            }
-            var adviceCard='<div class="portal37-card"><p class="portal37-title" style="color:#0d9488">'+L("Doctor's Advice",'डॉक्टर की सलाह')+'</p><h3 class="portal37-h">'+L('Please Follow','कृपया पालन करें')+'</h3>'+advice+'</div>';
-            // 8 contact card
-            var contactCard='<div class="portal37-card"><p class="portal37-title">'+L('Contact Clinic','क्लिनिक संपर्क')+'</p><h3 class="portal37-h">Prism Physiotherapy</h3>'+
-              '<p class="portal37-txt">+91 97080 59081</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">'+
-              '<a class="portal37-btn" style="background:#4f46e5;color:#fff;text-decoration:none;padding:16px" href="tel:+919708059081">📞 '+L('Call Now','अभी कॉल करें')+'</a>'+
-              '<a class="portal37-btn" style="background:#16a34a;color:#fff;text-decoration:none;padding:16px" href="'+wa+'" target="_blank" rel="noopener">💬 WhatsApp</a></div></div>';
-            mount.innerHTML=appt+'<div style="display:grid;gap:12px" class="portal37-grid">'+painCard+streakCard+'</div>'+tipCard+pkgCard+adviceCard+contactCard;
-            portal37RenderSettings();
-            if(window.lucide)lucide.createIcons();
-        }
-        window.renderPortal37=renderPortal37;
-        // streak badge also on Exercises page count line
-        var _portal37OrigCount=portalUpdateExCount;
-        portalUpdateExCount=function(){
-            _portal37OrigCount();
-            try{
-                var el=document.getElementById('portal-ex-count'); if(!el)return;
-                var isHi=currentExerciseLang==='hi'; var st=portal37Streak(); var badge=portal37Badge(st.streak,isHi);
-                if(st.streak>0)el.textContent+=' • 🔥 '+st.streak+(isHi?' दिन स्ट्रीक':'-day streak')+(badge?' '+badge:'');
-            }catch(e){}
-        };
-
         function renderExerciseList() {
             const listEl = document.getElementById('p-exercise-list');
             if (!listEl) return;
@@ -2068,8 +1652,6 @@ Thank you!`;
             document.body.classList.toggle('portal-plan-inactive', planInactive);
             if (planInactive) {
                 if (badgeCountEl) badgeCountEl.innerText = 0;
-                var _tb = document.getElementById('portal-ex-toolbar');
-                if (_tb) _tb.style.display = 'none';
                 listEl.innerHTML = inactiveExerciseHtml(isHi, expInfo);
                 if (window.lucide) lucide.createIcons();
                 return;
@@ -2091,10 +1673,8 @@ Thank you!`;
 
                     const steps = splitInstructionItems(rawInstr);
 
-                    const _doneKey = portalExDoneKey(rawName);
-                    const _isDone = portalExIsDone(rawName);
                     return `
-                    <div data-ex-card data-search="${String(rawName + ' ' + rawCat).toLowerCase().replace(/"/g,'')}" class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-100 shadow-sm flex flex-col justify-between relative overflow-hidden group hover:border-indigo-200 transition-all ${_isDone ? 'portal-ex-done' : ''}">
+                    <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-100 shadow-sm flex flex-col justify-between relative overflow-hidden group hover:border-indigo-200 transition-all">
                         <div class="absolute top-0 left-0 w-2.5 h-full bg-indigo-500"></div>
                         <div>
                             <div class="flex items-center justify-between gap-3 mb-3">
@@ -2136,10 +1716,7 @@ Thank you!`;
                                 ${ex[8] ? `<span class="bg-amber-50 text-amber-800 px-3 py-1.5 rounded-lg border border-amber-200">${isHi ? 'समीक्षा' : 'Review'}: ${formatDate(ex[8])}</span>` : ''}
                             </div>
                         </div>
-                        <div class="flex gap-2">
-                        ${exerciseVideoUrl(ex) ? `<button type="button" onclick="openPortalVideo('${exerciseVideoUrl(ex)}', this.dataset.title)" data-title="${String(rawName).replace(/"/g,'&quot;')}" class="flex-1 inline-flex items-center justify-center gap-2 text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 py-3 rounded-2xl transition-colors shadow-sm"><i data-lucide="play-circle" class="w-4 h-4"></i> ${isHi ? 'वीडियो गाइड देखें' : 'Watch Video'}</button>` : ''}
-                        <button type="button" onclick="portalToggleExDone(this)" data-ex-name="${String(rawName).replace(/"/g,'&quot;')}" aria-pressed="${_isDone ? 'true' : 'false'}" class="${exerciseVideoUrl(ex) ? '' : 'flex-1'} inline-flex items-center justify-center gap-1.5 text-xs font-black ${_isDone ? 'text-white bg-emerald-500' : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'} px-4 py-3 rounded-2xl transition-colors shadow-sm"><i data-lucide="${_isDone ? 'check-circle-2' : 'circle'}" class="w-4 h-4"></i> ${_isDone ? (isHi ? 'आज हो गया' : 'Done Today') : (isHi ? 'आज किया' : 'Mark Done')}</button>
-                        </div>
+                        ${exerciseVideoUrl(ex) ? `<button type="button" onclick="openPortalVideo('${exerciseVideoUrl(ex)}', this.dataset.title)" data-title="${String(rawName).replace(/"/g,'&quot;')}" class="w-full inline-flex items-center justify-center gap-2 text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 py-3 rounded-2xl transition-colors shadow-sm"><i data-lucide="play-circle" class="w-4 h-4"></i> ${isHi ? 'वीडियो गाइड देखें' : 'Watch Video'}</button>` : ''}
                     </div>
                     `;
                 }).join('');
@@ -2159,11 +1736,6 @@ Thank you!`;
                     </div>
                 `;
             }
-            var _tb2 = document.getElementById('portal-ex-toolbar');
-            if (_tb2) _tb2.style.display = exercises.length ? '' : 'none';
-            if (typeof portalUpdateExCount === 'function') portalUpdateExCount();
-            var _sq = document.getElementById('portal-ex-search');
-            if (_sq && _sq.value && typeof portalFilterExercises === 'function') portalFilterExercises(_sq.value);
             if (window.lucide) lucide.createIcons();
         }
 
@@ -2172,15 +1744,16 @@ Thank you!`;
         // tab's sections show (body[data-portal-page] + [data-pages] CSS).
         function portalBottomNav(tab) {
             try {
-                if (['home','exercises','billing','profile'].indexOf(tab) < 0) tab = 'home';
+                if (['profile','exercises','billing','passbook'].indexOf(tab) < 0) tab = 'profile';
                 document.body.setAttribute('data-portal-page', tab);
-                ['home','exercises','billing','profile'].forEach(function (t) {
+                ['profile','exercises','billing','passbook'].forEach(function (t) {
                     const b = document.getElementById('portal-nav-' + t);
                     if (b) b.classList.toggle('portal-nav-active', t === tab);
                 });
                 if (tab === 'exercises') switchDashboardTab('exercises');
                 else if (tab === 'billing') switchDashboardTab('bills');
-                else switchDashboardTab('records');
+                else if (tab === 'passbook') switchDashboardTab('records');
+                else { const rv = document.getElementById('view-records'); if (rv) rv.classList.add('hidden'); }
                 if (tab === 'exercises') {
                     const inst = document.getElementById('home-instructions-section');
                     const fallback = document.getElementById('portal-precaution-fallback');
@@ -2966,6 +2539,100 @@ Thank you!`;
                 return seen ? closed : false;
             } catch (e) { return false; }
         }
+
+        /* UIFIX39: greeting + next-step card (Home only). Simple, one clear
+           action. Book appointment when case closed / gap >= 7 days since
+           last session or prescription / sessions remaining <= 2; else
+           today's prescribed exercises; else contact clinic. */
+        function renderGreetingNextStep() {
+            try {
+                var mount = document.getElementById('portal-greeting-next');
+                if (!mount || !loggedInPatient) return;
+                var isHi = (typeof portalLang === 'function' ? portalLang() : currentExerciseLang) === 'hi';
+                var hour = new Date().getHours();
+                var greet = isHi
+                    ? (hour < 12 ? 'शुभ प्रभात' : (hour < 17 ? 'नमस्ते' : 'शुभ संध्या'))
+                    : (hour < 12 ? 'Good morning' : (hour < 17 ? 'Good afternoon' : 'Good evening'));
+                var firstName = String(loggedInPatient.name || '').replace(/^(mr|mrs|miss|ms|dr)\.?\s+/i, '').trim().split(/\s+/)[0] || '';
+                var esc = function (v) { return String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+                // Gap anchor: latest of last attended session / last prescription
+                var toYMD = function (v) {
+                    if (!v) return '';
+                    var str = String(v).trim();
+                    var m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                    if (m) return m[1] + '-' + m[2] + '-' + m[3];
+                    var d = new Date(str);
+                    if (!isNaN(d.getTime())) return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                    return '';
+                };
+                var anchor = '';
+                (patientLogs || []).forEach(function (r) {
+                    if (!r) return;
+                    var t = String(r[7] || '').trim().toLowerCase();
+                    var isSession = (t === 'rehab session' || t === 'enrollment + session 1' ||
+                        ((t.indexOf('rehab') !== -1 || t.indexOf('session') !== -1) &&
+                         ['case closed', 'case restarted', 'bill issued', 'due payment', 'wallet topup', 'enrollment (package)'].indexOf(t) === -1));
+                    if (!isSession) return;
+                    var d = toYMD(r[8]) || toYMD(r[0]);
+                    if (d && d > anchor) anchor = d;
+                });
+                (currentPatientExercises || []).forEach(function (ex) {
+                    var d = ex ? toYMD(ex[7]) : '';
+                    if (d && d > anchor) anchor = d;
+                });
+                var gapDays = null;
+                if (anchor) {
+                    var now = new Date();
+                    gapDays = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) -
+                        Date.UTC(+anchor.slice(0, 4), +anchor.slice(5, 7) - 1, +anchor.slice(8, 10))) / 86400000);
+                }
+                var rem = (patientBalance && typeof patientBalance.sessionsRemaining === 'number')
+                    ? patientBalance.sessionsRemaining : null;
+                var closed = (typeof portalCaseIsClosed === 'function') && portalCaseIsClosed();
+                var waBook = 'https://wa.me/919708059081?text=' + encodeURIComponent('Hello Prism Physiotherapy, I would like to book an appointment for my physiotherapy session.');
+                var nextTitle, nextText, actions;
+                var bookBtns =
+                    '<a href="tel:+919708059081" class="inline-flex items-center justify-center gap-2 bg-white border border-indigo-200 text-indigo-700 px-5 py-3 rounded-2xl text-xs font-black uppercase shadow-sm whitespace-nowrap active:scale-95 transition-all"><i data-lucide="phone" class="w-4 h-4"></i>' + (isHi ? 'कॉल करें' : 'Call Clinic') + '</a>' +
+                    '<a href="' + waBook + '" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-2xl text-xs font-black uppercase shadow-md whitespace-nowrap active:scale-95 transition-all"><i data-lucide="calendar-plus" class="w-4 h-4"></i>' + (isHi ? 'अपॉइंटमेंट बुक करें' : 'Book Appointment') + '</a>';
+                if (closed || (gapDays !== null && gapDays >= 7)) {
+                    nextTitle = isHi ? 'अपॉइंटमेंट बुक करें' : 'Book your next appointment';
+                    nextText = isHi ? 'उपचार जारी रखने के लिए कृपया सेशन के लिए अपॉइंटमेंट बुक करें।'
+                        : 'Please book an appointment to attend your next session and continue treatment.';
+                    actions = bookBtns;
+                } else if (rem !== null && rem <= 2) {
+                    nextTitle = isHi ? 'सेशन लगभग पूरे होने वाले हैं' : 'Your sessions are almost complete';
+                    nextText = isHi ? ('केवल ' + rem + ' सेशन शेष हैं। आगे के उपचार के लिए क्लिनिक से संपर्क करें।')
+                        : ('Only ' + rem + ' session(s) remaining. Please contact the clinic for your next plan.');
+                    actions = bookBtns;
+                } else if ((currentPatientExercises || []).length) {
+                    nextTitle = isHi ? 'आज का घरेलू व्यायाम करें' : 'Do today’s home exercises';
+                    nextText = isHi ? 'निर्धारित व्यायाम क्रम से करें और वीडियो देखकर सही तरीका अपनाएं।'
+                        : 'Follow your prescribed exercises in order and watch the video for correct technique.';
+                    actions = '<button type="button" onclick="portalBottomNav(\'exercises\')" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-2xl text-xs font-black uppercase shadow-md whitespace-nowrap active:scale-95 transition-all"><i data-lucide="dumbbell" class="w-4 h-4"></i>' + (isHi ? 'व्यायाम देखें' : 'View Exercises') + '</button>';
+                } else {
+                    nextTitle = isHi ? 'क्लिनिक से संपर्क करें' : 'Contact the clinic';
+                    nextText = isHi ? 'आपके उपचार योजना के लिए कृपया क्लिनिक से संपर्क करें।'
+                        : 'Please contact the clinic for your treatment plan.';
+                    actions = bookBtns;
+                }
+                mount.innerHTML =
+                    '<div class="bg-white border border-slate-100 rounded-3xl p-5 sm:p-6 shadow-sm">' +
+                        '<p class="text-[10px] font-black uppercase tracking-widest text-indigo-500">' + (isHi ? 'प्रिज़्म फिजियोथेरेपी' : 'Prism Physiotherapy') + '</p>' +
+                        '<h2 class="font-black text-slate-900 text-xl sm:text-2xl mt-1">' + greet + (firstName ? ', ' + esc(firstName) : '') + '</h2>' +
+                    '</div>' +
+                    '<div class="bg-indigo-50 border border-indigo-100 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">' +
+                        '<div class="flex-1">' +
+                            '<p class="text-[10px] font-black uppercase tracking-widest text-indigo-500">' + (isHi ? 'अगला कदम' : 'Next Step') + '</p>' +
+                            '<h3 class="font-black text-slate-900 text-base mt-1">' + nextTitle + '</h3>' +
+                            '<p class="text-xs sm:text-sm text-slate-600 font-semibold mt-1 leading-relaxed">' + nextText + '</p>' +
+                        '</div>' +
+                        '<div class="flex flex-wrap gap-2">' + actions + '</div>' +
+                    '</div>';
+                if (window.lucide) lucide.createIcons();
+            } catch (e) { /* greeting card is non-critical */ }
+        }
+        window.renderGreetingNextStep = renderGreetingNextStep;
+
         function renderUI() {
             try {
                 if (!loggedInPatient) return;
@@ -3319,12 +2986,11 @@ Thank you!`;
             window.currentPatientExercises = currentPatientExercises;
             window.currentPatientBills = myBills;
             window.currentTreatingDoctor = currentTreatingDoctor;
+            window.assessmentDataRows = assessmentDataRows;
+            window.clinicalExtrasData = clinicalExtrasData;
 
             renderVasSection();
-            if (typeof renderHomePolish === 'function') {
-                const _lastSess = sessions.map(r => (typeof normDateYMD === 'function' ? (normDateYMD(r[8]) || normDateYMD(r[0])) : String(r[8] || r[0] || '').split('T')[0])).filter(Boolean).sort().pop() || '';
-                renderHomePolish(sessions.length, totalPurchased, (typeof remSessionsDisplay === 'number' ? remSessionsDisplay : null), _lastSess);
-            }
+            if (typeof renderGreetingNextStep === 'function') renderGreetingNextStep();
             if (typeof renderMyAssessment === 'function') renderMyAssessment();
             renderReviewCard();
             applyPortalLanguage(portalLang());
@@ -4773,6 +4439,6 @@ Thank you!`;
         </div>
     </div>
     <!-- Prism Clinical AI Patient Assistant -->
-    <script src="ai-patient-assistant.js?v=UIFIX37-20261216"></script>
+    <script src="ai-patient-assistant.js?v=UIFIX42-20261216"></script>
 </body>
 </html>
