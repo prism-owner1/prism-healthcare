@@ -1,6 +1,22 @@
-Prism UIFIX13-20261215 — Add Expenditure popup overlap fix
-Sirf 2 files replace karo website root me: pms.html, app-main.js
-Phir Ctrl+Shift+R. Backend deploy nahi karna. Baaki files ko haath mat lagao.
-Fix: Add Expenditure popup ke upar patient table aa jati thi — ab popup
-hamesha sabse upar pura dikhega, Save button ke saath. Expenditure amount
-turant wala (UIFIX12) waisa hi hai.
+Prism UIFIX20 Final - Patient Portal Video + WhatsApp Notice
+=============================================================
+Files in this zip (upload all 5 to website root, exact names):
+1. pms.html
+2. app-main.js
+3. exercises.js
+4. exercise-recommender.js
+5. Patient Login.html
+
+Before this:
+- Backend UIFIX18 deployed (VERSION ends ASSESSFIX-20261216)
+- videos folder uploaded on website (videos-part1.zip + videos-part2.zip via GitHub, or direct folder upload)
+  Check: prismhealthcare.in/videos/heel-slides.mp4 must play
+
+Deploy:
+1. Upload all 5 files to website root (same place as current pms.html), replace old files.
+2. Hard refresh Ctrl+Shift+R.
+
+Check:
+- Patient login > Prescribed Exercises > Watch Video plays
+- Staff app exercise card > Watch Video plays
+- WhatsApp home exercise share = only update notice, no exercise list, no video link

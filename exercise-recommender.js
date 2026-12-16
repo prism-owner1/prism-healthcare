@@ -1470,6 +1470,7 @@
             '<h5 class="ex-name">' + escapeHtml(ex.name) + '</h5>' +
             '<p class="ex-why">Benefit: ' + escapeHtml(ex.whySimple) + '</p>' +
             '<p class="ex-steps">' + escapeHtml(ex.steps) + '</p>' +
+            (ex.video ? '<a class="ex-video" href="' + escapeHtml(ex.video) + '" target="_blank" rel="noopener">\u25b6 Watch Video</a>' : '') +
             (isAdded && !removeCall
                 ? '<span class="ex-assigned">\u2713 Assigned</span>'
                 : isAdded
@@ -1831,6 +1832,7 @@
             '.ex-name{font-size:13px;font-weight:900;line-height:1.3;margin:0}',
             '.ex-why{font-size:11px;font-weight:800;color:#047857;margin:0}',
             '.ex-steps{font-size:11px;color:#475569;line-height:1.45;white-space:pre-line;margin:0}',
+            '.ex-video{display:block;text-align:center;width:100%;padding:6px;border-radius:9px;background:#4f46e5;color:#fff;font-size:11px;font-weight:900;text-transform:uppercase;text-decoration:none;cursor:pointer}',
             '.ex-add{margin-top:auto;width:100%;padding:6px;border:none;border-radius:9px;background:#f59e0b;color:#fff;font-size:11px;font-weight:900;text-transform:uppercase;cursor:pointer}',
             '.ex-add.ex-on{background:#059669}.ex-assigned{display:block;text-align:center;margin-top:auto;width:100%;padding:6px;border-radius:9px;background:#059669;color:#fff;font-size:11px;font-weight:900;text-transform:uppercase}',
             '.ex-btn{padding:6px 12px;border:none;border-radius:9px;background:#059669;color:#fff;font-size:10.5px;font-weight:900;text-transform:uppercase;cursor:pointer}',

@@ -20041,7 +20041,6 @@ window.shareExTabViaWhatsApp = function() {
 
     const p = patientLookup[patientName];
     const displayName = getFormalPatientNameWithTitle(p, patientName);
-    const displayDiag = p.diag || p.condition || 'General Rehab';
     const pid = normId(p.id);
     const exercises = (window.exercisePlans && window.exercisePlans[pid]) ? window.exercisePlans[pid] : ((typeof exercisePlans !== 'undefined' && exercisePlans[pid]) ? exercisePlans[pid] : []);
 
@@ -20056,32 +20055,15 @@ window.shareExTabViaWhatsApp = function() {
         return;
     }
 
-    let text = `*PRISM PHYSIOTHERAPY & REHABILITATION CENTER*\n` +
-               `*HOME EXERCISE PROGRAM (HEP)*\n\n` +
-               `*Patient:* ${displayName}\n` +
-               `*ID:* ${p.id || ''}\n` +
-               `*Diagnosis:* ${displayDiag}\n` +
-               `*Date:* ${formatDateDMY(new Date())}\n\n` +
-               `--------------------\n` +
-               `*PRESCRIBED ROUTINE:*\n\n`;
-
-    exercises.forEach((ex, i) => {
-        text += `${i + 1}. *${ex.name.toUpperCase()}*\n`;
-        text += `   - *Dosage:* ${ex.setsReps || '3 Sets x 10 Reps'} (${ex.frequency || 'Daily'})\n`;
-        if (ex.instructions) {
-            text += `   - *Instructions:* ${ex.instructions}\n`;
-        }
-        if (ex.videoLink) {
-            text += `   - *Video Demo:* ${ex.videoLink}\n`;
-        }
-        text += `\n`;
-    });
-
-    text += `--------------------\n` +
-            `*Important Note:* Perform exercises as directed. Stop immediately and contact us if you experience sharp or unusual pain.\n\n` +
-            `*Clinic Contact:* +91 97080 59081\n` +
-            `*Website:* https://prismhealthcare.in\n\n` +
-            `Warm regards,\nTeam *Prism Physiotherapy*`;
+    // UIFIX20-20261216: WhatsApp sends only an update notice. The exercise
+    // list and videos stay in the patient portal (Prescribed Exercises).
+    const text = `*PRISM PHYSIOTHERAPY & REHABILITATION CENTER*\n` +
+               `*HOME EXERCISE UPDATE*\n\n` +
+               `Dear ${displayName},\n\n` +
+               `Your home exercises have been updated. Please login to the patient portal and check your Prescribed Exercises section to view and watch your exercises.\n\n` +
+               `*Clinic Contact:* +91 97080 59081\n` +
+               `*Website:* https://prismhealthcare.in\n\n` +
+               `Warm regards,\nTeam *Prism Physiotherapy*`;
 
     window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(text)}`, '_blank');
 };

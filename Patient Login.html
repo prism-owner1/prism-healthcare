@@ -85,35 +85,39 @@
         @media screen and (max-width: 480px) {
             .bill-page { transform: scale(0.38); transform-origin: top center; margin-bottom: -620px; }
         }
+
+        /* UIFIX21: bottom navigation + day-2 Google review card (existing portal colours) */
+        #app-content main { padding-bottom: 110px; }
+        #portal-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 120;
+            background: #ffffff; border-top: 1px solid #e2e8f0;
+            box-shadow: 0 -4px 18px rgba(15,23,42,0.08);
+            display: flex; justify-content: space-around; align-items: stretch;
+            padding: 6px 2px calc(6px + env(safe-area-inset-bottom)); }
+        #portal-bottom-nav button { flex: 1 1 0; min-width: 0; background: none; border: none; cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; gap: 2px;
+            padding: 6px 1px; border-radius: 14px; color: #64748b;
+            font-family: 'Plus Jakarta Sans', sans-serif; font-size: 10px; font-weight: 800;
+            letter-spacing: .01em; line-height: 1.15; white-space: nowrap; }
+        #portal-bottom-nav button svg, #portal-bottom-nav button i { width: 21px; height: 21px; }
+        #portal-bottom-nav button.portal-nav-active { color: #4f46e5; background: #eef2ff; }
+        @media (min-width: 640px) { #portal-bottom-nav button { font-size: 11px; } }
+        /* UIFIX23: multi-page tabs - only active page sections show */
+        body[data-portal-page="home"] [data-pages]:not([data-pages~="home"]),
+        body[data-portal-page="exercises"] [data-pages]:not([data-pages~="exercises"]),
+        body[data-portal-page="precaution"] [data-pages]:not([data-pages~="precaution"]),
+        body[data-portal-page="billing"] [data-pages]:not([data-pages~="billing"]),
+        body[data-portal-page="profile"] [data-pages]:not([data-pages~="profile"]) { display: none !important; }
+        /* UIFIX23: laptop/desktop - nav centred, content width, not stretched */
+        @media (min-width: 1024px) {
+            #portal-bottom-nav { left: 50%; right: auto; transform: translateX(-50%);
+                width: min(896px, 100%); border-left: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0;
+                border-radius: 20px 20px 0 0; padding-left: 12px; padding-right: 12px; }
+            #portal-bottom-nav button { flex-direction: row; gap: 7px; font-size: 12px; padding: 10px 4px; }
+        }
+        @media print { #portal-bottom-nav { display: none !important; } }
     </style>
 </head>
-<body class="antialiased selection:bg-indigo-500 selection:text-white">
-
-    <!-- Install App / Add Shortcut Top Banner -->
-    <div id="patient-install-banner" class="hidden no-print bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-4 py-2.5 border-b border-indigo-500/30 sticky top-0 z-[110] shadow-md transition-all">
-        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-                <img src="prismapplogo.png" alt="App Icon" class="w-9 h-9 rounded-xl shadow border border-white/20 object-contain bg-white/10 p-0.5 shrink-0">
-                <div class="min-w-0">
-                    <p class="text-xs font-black tracking-wide flex items-center gap-1.5 truncate">
-                        <i data-lucide="smartphone" class="w-3.5 h-3.5 text-indigo-400 shrink-0"></i>
-                        <span>Install App & Add Shortcut</span>
-                        <span class="bg-indigo-500/30 text-indigo-300 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase shrink-0">1-Tap</span>
-                    </p>
-                    <p class="text-[10px] text-slate-300 font-medium truncate">Install to your phone home screen or desktop for instant 1-tap access</p>
-                </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <button onclick="promptPatientInstall()" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white rounded-xl text-xs font-black tracking-wider uppercase shadow-md transition-all flex items-center gap-1.5 cursor-pointer">
-                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                    <span>Install App / Shortcut</span>
-                </button>
-                <button onclick="dismissPatientInstallBanner()" class="p-1.5 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer" title="Dismiss">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-        </div>
-    </div>
+<body class="antialiased selection:bg-indigo-500 selection:text-white" data-portal-page="home">
 
     <div id="login-section">
         <nav class="fixed w-full z-50 bg-white/90 backdrop-blur-md border-b border-slate-100 h-20 flex items-center">
@@ -285,30 +289,19 @@
                         </div>
                     </div>
                 </div>
-                <!-- Compact Install App Button (Icon on mobile, crisp single-line pill on desktop) -->
-                <button id="patient-header-install-btn" onclick="promptPatientInstall()" class="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:w-auto sm:px-3 text-[11px] font-black text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/90 rounded-xl shadow-xs transition-all uppercase tracking-wider active:scale-95 cursor-pointer whitespace-nowrap shrink-0" title="Install App / Add Shortcut" aria-label="Install App">
-                    <i data-lucide="download" class="w-4 h-4 sm:w-3.5 sm:h-3.5 text-indigo-600 shrink-0"></i>
-                    <span class="hidden sm:inline">Install App</span>
-                </button>
-                <!-- Compact Logout Button (Icon on mobile, crisp pill on desktop) -->
-                <button onclick="logoutPatient()" class="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:w-auto sm:px-3 text-[11px] font-black text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/90 rounded-xl shadow-xs transition-all uppercase tracking-wider active:scale-95 cursor-pointer whitespace-nowrap shrink-0" title="Logout" aria-label="Logout">
-                    <span class="hidden sm:inline">Logout</span>
-                    <i data-lucide="log-out" class="w-4 h-4 sm:w-3.5 sm:h-3.5 text-rose-600 shrink-0"></i>
-                </button>
             </div>
         </header>
 
         <main class="max-w-4xl mx-auto p-4 sm:p-6 space-y-6 md:space-y-8">
             <!-- Hero Patient Card -->
-            <div class="hero-gradient rounded-[2.5rem] md:rounded-[3rem] p-6 sm:p-10 shadow-xl relative overflow-hidden border border-slate-100">
+            <div id="portal-profile-section" data-pages="profile" class="hero-gradient rounded-[2.5rem] md:rounded-[3rem] p-6 sm:p-10 shadow-xl relative overflow-hidden border border-slate-100">
                 <div class="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
                     <div>
                         <div class="flex items-center gap-2 mb-3">
                             <span id="p-id-badge" class="bg-indigo-50 text-indigo-600 px-3 py-1 rounded-full text-[10px] font-black tracking-widest uppercase">—</span>
                             <span class="bg-emerald-500 w-2 h-2 rounded-full animate-pulse"></span>
                         </div>
-                        <h1 id="p-name" class="text-3xl md:text-4xl font-black tracking-tight mb-2 text-slate-800 leading-tight">—</h1>
-                        <p id="p-diag" class="text-indigo-600 font-bold italic opacity-90 text-sm md:text-base">—</p>
+                                                <p id="p-diag" class="text-indigo-600 font-bold italic opacity-90 text-sm md:text-base">—</p>
                         <div class="mt-3 flex items-center gap-2 flex-wrap">
                             <span class="inline-flex items-center gap-1.5 bg-white/95 border border-indigo-100 text-indigo-950 text-[10px] sm:text-[11px] font-black px-3 py-1 rounded-full shadow-xs">
                                 <i data-lucide="stethoscope" class="w-3.5 h-3.5 text-indigo-600"></i>
@@ -326,11 +319,20 @@
                         </div>
                     </div>
                 </div>
+                <!-- UIFIX22: Download + Logout inside Profile -->
+                <div class="relative z-10 flex flex-wrap gap-2 mt-5">
+                    <button type="button" onclick="promptPatientInstall()" class="inline-flex items-center gap-1.5 text-[11px] font-black text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/90 px-4 py-2.5 rounded-xl uppercase tracking-wider active:scale-95 transition-all cursor-pointer">
+                        <i data-lucide="download" class="w-4 h-4 text-indigo-600"></i><span>Install App / Shortcut</span>
+                    </button>
+                    <button type="button" onclick="logoutPatient()" class="inline-flex items-center gap-1.5 text-[11px] font-black text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/90 px-4 py-2.5 rounded-xl uppercase tracking-wider active:scale-95 transition-all cursor-pointer">
+                        <i data-lucide="log-out" class="w-4 h-4 text-rose-600"></i><span>Logout</span>
+                    </button>
+                </div>
                 <i data-lucide="activity" class="absolute right-[-30px] top-[-30px] w-64 h-64 text-indigo-50/70 pointer-events-none"></i>
             </div>
 
             <!-- Stats Grid -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 md:gap-4">
+            <div data-pages="home profile" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 md:gap-4">
                 <div class="bg-white p-4 md:p-5 rounded-2xl md:rounded-[2rem] border border-slate-100 shadow-sm text-center">
                     <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Age/Gender</p>
                     <p id="p-age-gender" class="font-black text-slate-800 text-sm">—</p>
@@ -356,10 +358,10 @@
             </div>
 
             <!-- Live VAS Pain Score (rendered by renderVasSection) -->
-            <div id="vas-section" style="width:100%;"></div>
+            <div id="vas-section" data-pages="home" style="width:100%;"></div>
 
             <!-- Integration Buttons (Mobile Optimized 4-Button Grid) -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 md:gap-4">
+            <div data-pages="home" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 md:gap-4">
                 <a id="book-btn" href="#" target="_blank" class="bg-indigo-600 text-white p-3.5 sm:p-4 md:p-5 rounded-2xl md:rounded-[2rem] font-black text-[11px] sm:text-xs uppercase flex items-center justify-center gap-2 shadow-md hover:scale-[1.01] active:scale-95 transition-all text-center">
                     <i data-lucide="calendar-plus" class="w-4 h-4 flex-shrink-0"></i> <span>Book Session</span>
                 </a>
@@ -375,8 +377,26 @@
             </div>
 
 
+
+            <!-- Day-2 Google review card (shown by renderReviewCard) -->
+            <div id="portal-review-card" data-pages="home" class="hidden bg-amber-50 border border-amber-200/80 rounded-3xl p-5 sm:p-6 shadow-sm text-center">
+                <h3 class="font-black text-slate-800 text-base mb-1">How was your experience?</h3>
+                <p class="text-xs text-slate-500 max-w-md mx-auto mb-3 leading-relaxed">Your review helps other patients find the right care. Please rate us on Google.</p>
+                <div class="flex items-center justify-center gap-1 mb-4" aria-label="Rate 5 stars on Google">
+                    <a href="https://g.page/r/CbjaRxUysOqhEBM/review" target="_blank" rel="noopener" onclick="markReviewDone()" class="text-amber-400 text-3xl leading-none" aria-label="Review on Google">&#9733;</a>
+                    <a href="https://g.page/r/CbjaRxUysOqhEBM/review" target="_blank" rel="noopener" onclick="markReviewDone()" class="text-amber-400 text-3xl leading-none" aria-label="Review on Google">&#9733;</a>
+                    <a href="https://g.page/r/CbjaRxUysOqhEBM/review" target="_blank" rel="noopener" onclick="markReviewDone()" class="text-amber-400 text-3xl leading-none" aria-label="Review on Google">&#9733;</a>
+                    <a href="https://g.page/r/CbjaRxUysOqhEBM/review" target="_blank" rel="noopener" onclick="markReviewDone()" class="text-amber-400 text-3xl leading-none" aria-label="Review on Google">&#9733;</a>
+                    <a href="https://g.page/r/CbjaRxUysOqhEBM/review" target="_blank" rel="noopener" onclick="markReviewDone()" class="text-amber-400 text-3xl leading-none" aria-label="Review on Google">&#9733;</a>
+                </div>
+                <div class="flex items-center justify-center gap-2 flex-wrap">
+                    <a href="https://g.page/r/CbjaRxUysOqhEBM/review" target="_blank" rel="noopener" onclick="markReviewDone()" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-2xl text-xs font-black uppercase shadow-sm active:scale-95 transition-all">Review on Google</a>
+                    <button type="button" onclick="dismissReviewLater()" class="inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-700 px-5 py-3 rounded-2xl text-xs font-black uppercase shadow-sm active:scale-95 transition-all cursor-pointer">Later</button>
+                </div>
+            </div>
+
             <!-- Doctor's Notes from Your Treating Physician (Shown ONLY if doctor has prescribed instructions) -->
-            <div id="home-instructions-section" class="hidden space-y-3">
+            <div id="home-instructions-section" data-pages="precaution" class="hidden space-y-3">
                 <div class="flex items-center justify-between px-1 flex-wrap gap-2">
                     <div class="flex items-center gap-2">
                         <div class="p-1.5 bg-teal-50 text-teal-600 rounded-xl">
@@ -406,8 +426,19 @@
                 <div id="home-instructions-container" class="space-y-3"></div>
             </div>
 
+
+            <!-- Precaution fallback (only shown from bottom nav if no doctor instructions) -->
+            <div id="portal-precaution-fallback" data-pages="precaution" class="hidden bg-white border border-slate-100 rounded-3xl p-5 sm:p-6 shadow-sm">
+                <h3 class="text-xs sm:text-sm font-black uppercase text-slate-800 tracking-wide mb-2">Precaution</h3>
+                <ul class="text-sm text-slate-600 font-semibold leading-relaxed list-disc pl-5 space-y-1">
+                    <li>Stop the exercise if pain increases beyond 2 out of 10, and inform the clinic.</li>
+                    <li>Do only the exercises prescribed for you, in the given order.</li>
+                    <li>Review after 2 weeks, or earlier if pain, swelling or weakness increases.</li>
+                </ul>
+            </div>
+
             <!-- Tab Switcher Navigation (Passbook, Billing, Exercises) -->
-            <div class="flex items-center gap-1.5 sm:gap-2 p-1.5 bg-slate-100 rounded-2xl w-full sm:w-fit border border-slate-200/80 no-scrollbar overflow-x-auto shadow-xs">
+            <div data-pages="none" class="flex items-center gap-1.5 sm:gap-2 p-1.5 bg-slate-100 rounded-2xl w-full sm:w-fit border border-slate-200/80 no-scrollbar overflow-x-auto shadow-xs">
                 <button id="tab-btn-records" onclick="switchDashboardTab('records')" class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 rounded-xl font-black text-[11px] sm:text-xs uppercase transition-all bg-white text-indigo-600 shadow-sm whitespace-nowrap min-h-[42px]">
                     <i data-lucide="book-open" class="w-4 h-4 flex-shrink-0"></i>
                     <span><span class="hidden sm:inline">Clinical </span>Passbook</span>
@@ -425,7 +456,7 @@
             </div>
 
             <!-- TAB 1: Clinical Passbook -->
-            <div id="view-records" class="space-y-4 pt-2">
+            <div id="view-records" data-pages="home" class="space-y-4 pt-2">
                 <div class="flex items-center justify-between mb-2 px-1 sm:px-2 flex-wrap gap-2">
                     <h3 class="text-[10px] sm:text-[11px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5">
                         <i data-lucide="book-open" class="w-3.5 h-3.5 text-indigo-500"></i> Clinical Passbook & Attendance Ledger
@@ -441,7 +472,7 @@
             </div>
 
             <!-- TAB 2: Dedicated Billing Section -->
-            <div id="view-bills" class="hidden space-y-4 pt-2">
+            <div id="view-bills" data-pages="billing" class="hidden space-y-4 pt-2">
                 <div class="flex items-center justify-between mb-2 px-1 sm:px-2 flex-wrap gap-2">
                     <h3 class="text-[10px] sm:text-[11px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5">
                         <i data-lucide="receipt" class="w-3.5 h-3.5 text-indigo-500"></i> Issued Documents & Bills
@@ -454,7 +485,7 @@
             </div>
 
             <!-- TAB 3: Prescribed Exercises Section (Numbered) -->
-            <div id="view-exercises" class="hidden space-y-6 pt-2">
+            <div id="view-exercises" data-pages="exercises" class="hidden space-y-6 pt-2">
                 <div class="flex items-center justify-between px-1 sm:px-2 flex-wrap gap-2 mb-2">
                     <div>
                         <h3 id="ex-header-title" class="text-[10px] sm:text-[11px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5">
@@ -477,8 +508,18 @@
                 <div id="p-exercise-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </div>
         </main>
+
+        <!-- UIFIX21 bottom navigation -->
+        <nav id="portal-bottom-nav" class="no-print" aria-label="Patient portal">
+            <button type="button" id="portal-nav-home" class="portal-nav-active" onclick="portalBottomNav('home')"><i data-lucide="home"></i><span>Home</span></button>
+            <button type="button" id="portal-nav-exercises" onclick="portalBottomNav('exercises')"><i data-lucide="dumbbell"></i><span>Exercises</span></button>
+            <button type="button" id="portal-nav-precaution" onclick="portalBottomNav('precaution')"><i data-lucide="shield-alert"></i><span>Precaution</span></button>
+            <button type="button" id="portal-nav-billing" onclick="portalBottomNav('billing')"><i data-lucide="receipt"></i><span>Billing</span></button>
+            <button type="button" id="portal-nav-profile" onclick="portalBottomNav('profile')"><i data-lucide="user"></i><span>Profile</span></button>
+        </nav>
     </div>
 
+    <script src="exercises.js?v=UIFIX23-20261216"></script>
     <!-- DOCUMENT MODAL -->
     <div id="bill-modal" class="hidden fixed inset-0 bg-slate-900/95 z-[5000] overflow-y-auto flex flex-col items-center py-6 md:py-10 px-4">
         <div class="sticky top-0 z-[5001] flex gap-3 md:gap-4 mb-6">
@@ -1123,6 +1164,10 @@
             "No pain score recorded yet.": "अभी तक कोई दर्द स्कोर दर्ज नहीं है।",
             "My Details": "मेरी जानकारी",
             "Profile": "प्रोफ़ाइल",
+            "Precaution": "सावधानी",
+            "How was your experience?": "आपका अनुभव कैसा रहा?",
+            "Review on Google": "Google पर रिव्यू दें",
+            "Later": "बाद में",
             "Patient ID": "रोगी आईडी",
             "Age / Gender": "उम्र / लिंग",
             "Diagnosis": "रोग / समस्या",
@@ -1330,6 +1375,49 @@ Thank you!`;
                     </div>`;
         }
 
+        // EXERCISE VIDEO (UIFIX19-20261216): video file for an assigned
+        // exercise. Uses the stored video link when present; otherwise
+        // derives videos/<slug>.mp4 from the exercise name (same slug
+        // rules as the video library, incl. the 6 alias names).
+        function exerciseVideoUrl(ex) {
+            const stored = (ex && ex[5]) ? String(ex[5]).trim() : '';
+            if (stored) return stored;
+            const name = (ex && ex[2]) ? String(ex[2]).trim() : '';
+            if (!name) return '';
+            let slug = name.toLowerCase().replace(/&/g, 'and').replace(/['’]/g, '')
+                .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+            const alias = {
+                'bruggers-relief-position': 'brugger-s-relief-position',
+                'elbow-bend-and-straighten': 'elbow-bend-straighten',
+                'childs-pose': 'child-s-pose',
+                'hip-circles-hands-and-knees': 'hip-circles-hands-knees',
+                'waiters-bow': 'waiter-s-bow',
+                'farmers-walk': 'farmer-s-walk'
+            };
+            if (alias[slug]) slug = alias[slug];
+            return slug ? ('videos/' + slug + '.mp4') : '';
+        }
+
+        // UIFIX23: simple bilingual instructions from exercises.js library,
+        // looked up by exercise name so old assignments also show new text.
+        let _exLibMap = null;
+        function exerciseLibraryEntry(name) {
+            try {
+                if (!_exLibMap) {
+                    _exLibMap = {};
+                    const lib = window.EXERCISE_LIBRARY || {};
+                    Object.values(lib).forEach(function (subs) {
+                        Object.values(subs || {}).forEach(function (arr) {
+                            (arr || []).forEach(function (e) {
+                                if (e && e.name) _exLibMap[String(e.name).trim().toLowerCase()] = e;
+                            });
+                        });
+                    });
+                }
+                return _exLibMap[String(name || '').trim().toLowerCase()] || null;
+            } catch (e) { return null; }
+        }
+
         function renderExerciseList() {
             const listEl = document.getElementById('p-exercise-list');
             if (!listEl) return;
@@ -1349,7 +1437,10 @@ Thank you!`;
                     const rawName = ex[2] || 'Physiotherapy Routine';
                     const rawCat = ex[3] || 'Prescribed Routine';
                     const rawFreq = ex[6] || '';
-                    const rawInstr = ex[4] || 'Follow prescribed movements with smooth rhythm and controlled breathing as instructed by your physiotherapist.';
+                    const libEntry = exerciseLibraryEntry(rawName);
+                    const rawInstr = (libEntry && (isHi ? libEntry.steps_hi : libEntry.steps))
+                        || ex[4] || 'Follow prescribed movements with smooth rhythm and controlled breathing as instructed by your physiotherapist.';
+                    const instrFromLibrary = !!(libEntry && (isHi ? libEntry.steps_hi : libEntry.steps));
 
                     const displayName = isHi ? translateExerciseText(rawName, 'hi') : rawName;
                     const displayCat = isHi ? translateExerciseText(rawCat, 'hi') : rawCat;
@@ -1381,7 +1472,7 @@ Thank you!`;
                                     if (steps.length > 1) {
                                         return `<div class="space-y-1.5 mt-1.5">
                                             ${steps.map((st, sIdx) => {
-                                                const transStep = isHi ? translateExerciseText(st, 'hi') : st;
+                                                const transStep = (isHi && !instrFromLibrary) ? translateExerciseText(st, 'hi') : st;
                                                 return `
                                                 <div class="flex items-start gap-2 text-xs text-slate-700 font-semibold leading-relaxed">
                                                     <span class="w-4 h-4 rounded-md bg-indigo-50 text-indigo-600 text-[9px] font-black flex items-center justify-center shrink-0 mt-0.5 border border-indigo-100/60">${sIdx + 1}</span>
@@ -1390,7 +1481,7 @@ Thank you!`;
                                             }).join('')}
                                         </div>`;
                                     }
-                                    const transSingle = isHi ? translateExerciseText(rawInstr, 'hi') : rawInstr;
+                                    const transSingle = (isHi && !instrFromLibrary) ? translateExerciseText(rawInstr, 'hi') : rawInstr;
                                     return `<p class="text-xs text-slate-700 leading-relaxed font-semibold">${transSingle}</p>`;
                                 })()}
                             </div>
@@ -1400,7 +1491,7 @@ Thank you!`;
                                 ${ex[8] ? `<span class="bg-amber-50 text-amber-800 px-3 py-1.5 rounded-lg border border-amber-200">${isHi ? 'समीक्षा' : 'Review'}: ${formatDate(ex[8])}</span>` : ''}
                             </div>
                         </div>
-                        ${ex[5] ? `<a href="${ex[5]}" target="_blank" class="w-full inline-flex items-center justify-center gap-2 text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 py-3 rounded-2xl transition-colors shadow-sm"><i data-lucide="play-circle" class="w-4 h-4"></i> ${isHi ? 'वीडियो गाइड देखें' : 'Watch Video Guide'}</a>` : ''}
+                        ${exerciseVideoUrl(ex) ? `<a href="${exerciseVideoUrl(ex)}" target="_blank" rel="noopener" class="w-full inline-flex items-center justify-center gap-2 text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 py-3 rounded-2xl transition-colors shadow-sm"><i data-lucide="play-circle" class="w-4 h-4"></i> ${isHi ? 'वीडियो गाइड देखें' : 'Watch Video'}</a>` : ''}
                     </div>
                     `;
                 }).join('');
@@ -1421,6 +1512,78 @@ Thank you!`;
                 `;
             }
             if (window.lucide) lucide.createIcons();
+        }
+
+
+        // UIFIX23: bottom navigation = separate pages. Only the active
+        // tab's sections show (body[data-portal-page] + [data-pages] CSS).
+        function portalBottomNav(tab) {
+            try {
+                if (['home','exercises','precaution','billing','profile'].indexOf(tab) < 0) tab = 'home';
+                document.body.setAttribute('data-portal-page', tab);
+                ['home','exercises','precaution','billing','profile'].forEach(function (t) {
+                    const b = document.getElementById('portal-nav-' + t);
+                    if (b) b.classList.toggle('portal-nav-active', t === tab);
+                });
+                if (tab === 'exercises') switchDashboardTab('exercises');
+                else if (tab === 'billing') switchDashboardTab('bills');
+                else switchDashboardTab('records');
+                if (tab === 'precaution') {
+                    const inst = document.getElementById('home-instructions-section');
+                    const fallback = document.getElementById('portal-precaution-fallback');
+                    const hasInst = inst && !inst.classList.contains('hidden');
+                    if (fallback) fallback.classList.toggle('hidden', !!hasInst);
+                }
+                window.scrollTo({ top: 0, behavior: 'auto' });
+                if (window.lucide) lucide.createIcons();
+            } catch (e) {}
+        }
+
+        // UIFIX21: day-2 Google review card. Rule: earliest dated row in
+        // patientLogs = first visit/enrollment; card shows when today is at
+        // least 1 day after that date (day 2 onwards), unless review was
+        // clicked (never again) or Later was tapped today (again tomorrow).
+        function renderReviewCard() {
+            try {
+                const card = document.getElementById('portal-review-card');
+                if (!card || !loggedInPatient) return;
+                const pid = loggedInPatient.id || '';
+                if (localStorage.getItem('prism_review_done_' + pid) === 'true') { card.classList.add('hidden'); return; }
+                const today = new Date();
+                const todayYMD = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+                if (localStorage.getItem('prism_review_later_' + pid) === todayYMD) { card.classList.add('hidden'); return; }
+                let earliest = '';
+                (patientLogs || []).forEach(function (r) {
+                    if (!r) return;
+                    const raw = String(r[8] || r[0] || '').trim();
+                    const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                    let d = '';
+                    if (m) d = m[1] + '-' + m[2] + '-' + m[3];
+                    else { const dt = new Date(raw); if (!isNaN(dt.getTime())) d = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0'); }
+                    if (d && (!earliest || d < earliest)) earliest = d;
+                });
+                if (!earliest) { card.classList.add('hidden'); return; }
+                const days = Math.round((Date.UTC(+todayYMD.slice(0,4), +todayYMD.slice(5,7)-1, +todayYMD.slice(8,10)) - Date.UTC(+earliest.slice(0,4), +earliest.slice(5,7)-1, +earliest.slice(8,10))) / 86400000);
+                card.classList.toggle('hidden', days < 1);
+            } catch (e) {}
+        }
+        function markReviewDone() {
+            try {
+                const pid = (loggedInPatient && loggedInPatient.id) || '';
+                localStorage.setItem('prism_review_done_' + pid, 'true');
+                const card = document.getElementById('portal-review-card');
+                if (card) card.classList.add('hidden');
+            } catch (e) {}
+        }
+        function dismissReviewLater() {
+            try {
+                const pid = (loggedInPatient && loggedInPatient.id) || '';
+                const today = new Date();
+                const todayYMD = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+                localStorage.setItem('prism_review_later_' + pid, todayYMD);
+                const card = document.getElementById('portal-review-card');
+                if (card) card.classList.add('hidden');
+            } catch (e) {}
         }
 
         function switchDashboardTab(tab) {
@@ -2027,7 +2190,7 @@ Thank you!`;
             const paymentHistory = getActualPaymentHistory(patientLogs);
             const lastPayment = paymentHistory.latestAdvance || paymentHistory.latestPayment;
 
-            document.getElementById('p-name').innerText = loggedInPatient.name;
+            var _pn=document.getElementById('p-name'); if(_pn) _pn.innerText = loggedInPatient.name;
             document.getElementById('p-diag').innerText = loggedInPatient.diag || "Clinical Rehabilitation Plan";
 
             // 1. Detect primary treating doctor from latest session or enrollment
@@ -2300,6 +2463,7 @@ Thank you!`;
             window.currentTreatingDoctor = currentTreatingDoctor;
 
             renderVasSection();
+            renderReviewCard();
             applyPortalLanguage(portalLang());
             if (window.lucide) lucide.createIcons();
             // Generate & render notifications
