@@ -4811,6 +4811,7 @@ main>header{display:none!important}
 .nav-final-pill.active[data-nav-tab="log-session"]{color:#16a34a!important}
 .nav-final-pill.active[data-nav-tab="billing"]{color:#db2777!important}
 .nav-final-pill.active[data-nav-tab="inquiry"]{color:#ea580c!important}
+.nav-final-pill.active[data-nav-tab="appointments"]{color:#4f46e5!important}
 .nav-final-right{display:flex;align-items:center;gap:12px;flex-shrink:0;margin-left:auto;min-width:0}
 .nav-final-search-wrap{position:relative;flex:0 1 230px;min-width:150px}
 .nav-final-search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:15px;pointer-events:none}
@@ -5255,6 +5256,7 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
                 <button onclick="switchTab('overview', this)" class="nav-btn sidebar-active w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl font-bold text-slate-600 transition-all" title="Overview"><i data-lucide="layout-grid" class="w-5 h-5 flex-shrink-0"></i> <span class="nav-label whitespace-nowrap">Overview</span></button>
                 <button onclick="switchTab('enroll', this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all" title="Enroll Patient"><i data-lucide="user-plus" class="w-5 h-5 flex-shrink-0"></i> <span class="nav-label whitespace-nowrap">Enroll Patient</span></button>
                 <button onclick="switchTab('log-session', this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all" title="Log Sessions"><i data-lucide="calendar-plus" class="w-5 h-5 flex-shrink-0"></i> <span class="nav-label whitespace-nowrap">Log Sessions</span></button>
+                <button id="nav-btn-appointments" onclick="switchTab('appointments', this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all" title="Appointments"><i data-lucide="calendar-days" class="w-5 h-5 flex-shrink-0"></i> <span class="nav-label whitespace-nowrap">Appointments</span></button>
                 <button onclick="switchTab('visit-registry', this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all" title="Daily Visit Registry"><i data-lucide="book-open" class="w-5 h-5 flex-shrink-0"></i> <span class="nav-label whitespace-nowrap">Daily Visit Registry</span></button>
                 <button onclick="switchTab('patients', this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all" title="Patient Records"><i data-lucide="users" class="w-5 h-5 flex-shrink-0"></i> <span class="nav-label whitespace-nowrap">Patient Records</span></button>
                 <button onclick="switchTab('exercises', this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all" title="Exercises"><i data-lucide="dumbbell" class="w-5 h-5 flex-shrink-0"></i> <span class="nav-label whitespace-nowrap">Exercises</span></button>
@@ -5558,6 +5560,7 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
               Session <span id="overview-session-badge" class="font-mono">SESS-Active</span>
           </p>
       </div>
+      <button type="button" id="dash-book-appt-btn" class="dash-btn" style="margin-left:auto;background:#037fc0;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:900;cursor:pointer;white-space:nowrap" onclick="if(window.PrismAppt&&PrismAppt.openQuickBook)PrismAppt.openQuickBook()"><span>+ Book Appointment</span></button>
   </div>
 
   <!-- ── 0B. ROLE-SPECIFIC CLINICAL / FRONT-DESK DASHBOARD PANEL (Shown for Therapist & Front Desk) ── -->
@@ -6952,6 +6955,10 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
             </section>
 
             <!-- RECORDS / PATIENTS -->
+            <section id="tab-appointments" class="section-hidden animate-slide">
+                <div id="appt-root"></div>
+            </section>
+
             <section id="tab-patients" class="section-hidden animate-slide">
                 <div class="max-w-7xl mx-auto space-y-6">
                     <!-- SMART SEARCH BAR FOR PATIENTS (Movable / Non-Sticky) -->
@@ -9637,6 +9644,28 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
             <button onclick="closeMobileMoreSheet()" class="p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
+            <!-- Appointments Tile -->
+            <button onclick="switchTab('appointments'); closeMobileMoreSheet();" class="more-sheet-item p-3.5 rounded-2xl flex items-center gap-3 text-left active:scale-[0.98] transition-all cursor-pointer" style="background:#e6f4fb;border:1px solid #bfe3f5">
+                <div class="w-10 h-10 rounded-xl text-white flex items-center justify-center flex-shrink-0 shadow-sm" style="background:#037fc0">
+                    <i data-lucide="calendar-days" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="text-xs font-black uppercase text-slate-800 dark:text-slate-100 truncate">Appointments</div>
+                    <div class="text-[9px] font-bold uppercase truncate" style="color:#037fc0">Book & Reminders</div>
+                </div>
+            </button>
+
+            <!-- Daily Visit Registry Tile (moved from mobile bottom navigation) -->
+            <button onclick="switchTab('visit-registry'); closeMobileMoreSheet();" class="more-sheet-item p-3.5 rounded-2xl bg-sky-50/70 dark:bg-sky-950/40 border border-sky-100 dark:border-sky-900/60 flex items-center gap-3 text-left active:scale-[0.98] transition-all cursor-pointer">
+                <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="text-xs font-black uppercase text-slate-800 dark:text-slate-100 truncate">Daily Registry</div>
+                    <div class="text-[9px] font-bold text-sky-600 dark:text-sky-400 uppercase truncate">Today's Visits</div>
+                </div>
+            </button>
+
             <!-- Billing Tile -->
             <button id="more-sheet-billing" onclick="switchTab('billing'); closeMobileMoreSheet();" class="more-sheet-item p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60 flex items-center gap-3 text-left active:scale-[0.98] transition-all cursor-pointer">
                 <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
@@ -9755,9 +9784,9 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
                 <i data-lucide="calendar-plus" class="w-5 h-5 transition-transform duration-200"></i>
                 <span>Log</span>
             </button>
-            <button onclick="switchTab('visit-registry', this); closeMobileMoreSheet();" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-[8.5px] font-black uppercase transition-all cursor-pointer">
-                <i data-lucide="book-open" class="w-5 h-5 transition-transform duration-200"></i>
-                <span>Registry</span>
+            <button onclick="switchTab('appointments', this); closeMobileMoreSheet();" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-[8.5px] font-black uppercase transition-all cursor-pointer" title="Appointments">
+                <i data-lucide="calendar-days" class="w-5 h-5 transition-transform duration-200"></i>
+                <span>Appts</span>
             </button>
             <button id="mobile-more-btn" onclick="toggleMobileMoreSheet()" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-[8.5px] font-black uppercase transition-all cursor-pointer">
                 <i data-lucide="more-horizontal" class="w-5 h-5 transition-transform duration-200"></i>
@@ -9832,6 +9861,1676 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
     </div>
 
     <script src="app-main.js?v=UIFIX44-20261217"></script>
+    <!-- APPT10-20261217 clinical blue solid, no gradients in appointments; APPT9-20261217 calendar default 9AM-8PM one screen, early/late rows only when booked; APPT8-20261217 empty-state popup fix (body-level portal + No ... message); APPT7-20261217 v2 design: stats cards open popup list, Book-here hidden (faint + on hover); APPT6 interactive stats cards, doctor filter, today timeline; appointments inlined so pms.html works alone; backend APPT5 unchanged -->
+    <script>
+/* APPT10-20261217 clinical blue solid (no gradients in appointments); APPT9-20261217 calendar default 9AM-8PM one screen, early/late rows only when booked; APPT8-20261217 empty popup portal/message; APPT7-20261217 stats popup + hidden Book-here; APPT6 v2 design (interactive stats cards) on APPT5-20261217 (APPT4/APPT3/APPT2/APPT-20261217): auto WhatsApp on booking/reschedule/cancel + reminder list; Appointments tab — week calendar, one-click Quick Book,
+   auto Arrived (session logged) / auto Missed (no log after time),
+   re-assessment due (1 week), missed + inactive follow-up.
+   Separate file; wallet/due/phone/package/assessment logic untouched. */
+(function () {
+  'use strict';
+
+  var HOURS = [7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22]; // booking range 7:00 AM - 10:00 PM, last slot starts 10 PM (Quick Book chips/custom time)
+  /* APPT9 calendar rows: default 9 AM - 8 PM only, so the whole week fits
+     one screen. Early 7/8 AM rows appear only when that week has a booking
+     or walk-in in that hour (7 AM booking shows 7+8, 8 AM booking shows 8
+     only); late 9/10 PM rows only when a booking exists after 8 PM
+     (9 PM booking shows 9 only, 10 PM booking shows 9+10). Sequence never
+     breaks. Cancelled appointments do not open a row. */
+  function visibleCalendarHours(appointments, weekDays){
+    var daySet = {};
+    (weekDays||[]).forEach(function(d){ if (d) daySet[d]=1; });
+    var start = 9, end = 20;
+    (appointments||[]).forEach(function(a){
+      if (!a || !daySet[a.date]) return;
+      if (/cancel/i.test(a._status || a.status || '')) return;
+      var m = String(a.time||'').match(/^(\d{1,2}):/); if (!m) return;
+      var h = Math.min(22, Math.max(7, +m[1]));
+      if (h < start) start = h;
+      if (h > end) end = h;
+    });
+    var out = [];
+    for (var h=start; h<=end; h++) out.push(h);
+    return out;
+  }
+  var GRACE_MIN = 60;
+  var SLOT_CAPACITY = 3; // max 3 patients at same date+time
+  var state = {
+    list: [], loaded: false, loading: false,
+    weekStart: startOfDay(new Date()),
+    qb: null, detailId: null, highlightDate: null, highlightId: null, seriesChecked: false,
+    loadError: '', activeFilter: 'all', activeSearch: '',
+    doctorFilter: '', search: '', statPanel: '', missedTab: 'missed', selectedDate: ''
+  };
+
+  /* ---------- pure helpers (harness-tested) ---------- */
+  function startOfDay(d){ var x=new Date(d); x.setHours(0,0,0,0); return x; }
+  function ymd(d){
+    if (typeof d === 'string') {
+      var m = d.match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (m) return m[1]+'-'+m[2]+'-'+m[3];
+      var p = new Date(d); if (!isNaN(p)) return ymd(p);
+      return '';
+    }
+    var x = new Date(d); if (isNaN(x)) return '';
+    return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+  }
+  function addDays(dateStr, n){
+    var d = new Date(dateStr + 'T00:00:00'); d.setDate(d.getDate()+n); return ymd(d);
+  }
+  function diffDays(a, b){ // b - a in days
+    return Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00')) / 86400000);
+  }
+  function normId(v){ return String(v||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,''); }
+  function fmtTime(t){
+    var m = String(t||'').match(/(\d{1,2}):(\d{2})/); if(!m) return String(t||'');
+    var h = +m[1], ap = h >= 12 ? 'PM' : 'AM'; var h12 = h % 12 || 12;
+    return h12 + ':' + m[2] + ' ' + ap;
+  }
+  function fmtDate(ds){
+    var d = new Date(ds + 'T00:00:00'); if (isNaN(d)) return ds;
+    return d.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short', year:'numeric'});
+  }
+  function isSessionRow(r){
+    if (!Array.isArray(r)) return false;
+    var type = String(r[7]||'').trim().toLowerCase();
+    var fee = parseFloat(String(r[9]||'').replace(/[^0-9.\-]/g,'')) || 0;
+    var mode = String(r[13]||'').trim().toLowerCase();
+    if (!type) return false;
+    if (type.indexOf('enrollment') > -1 || type.indexOf('package added') > -1 ||
+        type.indexOf('due payment') > -1 || type.indexOf('wallet topup') > -1 ||
+        type === 'topup' || type.indexOf('bill issued') > -1 ||
+        type.indexOf('case closed') > -1 || type.indexOf('case restarted') > -1) return false;
+    return fee > 0 || mode === 'complimentary' || type.indexOf('session') > -1 || type.indexOf('rehab') > -1;
+  }
+  function sessionLoggedOn(patient, dateStr){
+    if (!patient || !Array.isArray(patient.logs)) return false;
+    return patient.logs.some(function(r){ return isSessionRow(r) && ymd(r[8]) === dateStr; });
+  }
+  function lastSessionDate(patient){
+    var last = '';
+    (patient && patient.logs || []).forEach(function(r){
+      if (!isSessionRow(r)) return;
+      var d = ymd(r[8]); if (d && d > last) last = d;
+    });
+    return last;
+  }
+  /* Auto status: session logged that day => Arrived (even over manual
+     Booked/Missed). Cancelled stays. Manual Arrived stays. Otherwise
+     Booked/Confirmed past time+grace with no log => Missed. */
+  function computeStatus(appt, patient, now){
+    var st = String(appt.status || 'Booked');
+    if (/cancel/i.test(st)) return 'Cancelled';
+    if (sessionLoggedOn(patient, appt.date)) return 'Arrived';
+    if (/arrived|completed/i.test(st)) return 'Arrived';
+    if (/missed/i.test(st)) return 'Missed';
+    var when = new Date(appt.date + 'T' + (appt.time || '09:00') + ':00');
+    if (!isNaN(when) && (now || new Date()).getTime() > when.getTime() + GRACE_MIN*60000) return 'Missed';
+    return /confirm/i.test(st) ? 'Confirmed' : 'Booked';
+  }
+  function buildRepeatDates(dateStr, count, gapDays){
+    var out = [];
+    for (var i=0;i<count;i++) out.push(addDays(dateStr, i*(gapDays||1)));
+    return out;
+  }
+  function packageInfo(patient){
+    if (!patient) return {isPackage:false, remaining:null};
+    var pkgs = (patient.packageBreakdown && Array.isArray(patient.packageBreakdown.packages))
+      ? patient.packageBreakdown.packages : [];
+    var rem = null;
+    if (patient.sessionsRemaining !== undefined && patient.sessionsRemaining !== null &&
+        patient.sessionsRemaining !== '' && !isNaN(Number(patient.sessionsRemaining))) {
+      rem = Math.max(0, Math.floor(Number(patient.sessionsRemaining)));
+    } else if (patient.packageBreakdown && Number(patient.packageBreakdown.totalRemaining) > 0) {
+      rem = Math.floor(Number(patient.packageBreakdown.totalRemaining));
+    }
+    return { isPackage: pkgs.length > 0 || (rem !== null && rem > 0), remaining: rem };
+  }
+  function repeatPlan(patient, startDate){
+    var info = packageInfo(patient);
+    if (info.isPackage) {
+      if (info.remaining === null) return {kind:'package', count:null, dates:[],
+        label:'Repeat same time daily until package finishes (sessions left not available \u2014 enter count)'};
+      return {kind:'package', count:info.remaining,
+        dates: info.remaining > 0 ? buildRepeatDates(startDate, info.remaining, 1) : [],
+        label:'Repeat same time daily until package finishes (' + info.remaining + ' session' +
+          (info.remaining===1?'':'s') + ' left)'};
+    }
+    return {kind:'until-close', count:30, dates:buildRepeatDates(startDate, 30, 1),
+      label:'Repeat same time daily until case closed'};
+  }
+  function slotCount(list, date, time, ignoreId){
+    return (list||[]).filter(function(a){
+      return a.id !== ignoreId && !/cancel/i.test(a.status||'') &&
+        a.date === date && a.time === time;
+    }).length;
+  }
+  function slotConflicts(list, cand, ignoreId){
+    return (list||[]).filter(function(a){
+      return a.id !== ignoreId && !/cancel/i.test(a.status||'') &&
+        a.date === cand.date && a.time === cand.time;
+    });
+  }
+  function validApptTime(t){
+    var m = String(t||'').match(/^(\d{2}):(\d{2})$/); if (!m) return false;
+    var mins = (+m[1])*60 + (+m[2]);
+    return mins >= 7*60 && mins <= 22*60; // 7:00 AM - 10:00 PM
+  }
+  function reassessmentDue(patients, notesByNormId, todayStr){
+    var out = [];
+    (patients||[]).forEach(function(p){
+      if (!p || p.closed) return;
+      var notes = (notesByNormId || {})[normId(p.id)] || [];
+      var dates = notes.map(function(n){ return ymd(n && n.date); }).filter(Boolean).sort();
+      if (!dates.length) return;
+      var last = dates[dates.length-1];
+      var due = addDays(last, 7);
+      var overdue = diffDays(due, todayStr);
+      if (overdue >= -1) out.push({patient:p, lastAssessment:last, dueDate:due, overdueDays:overdue});
+    });
+    return out.sort(function(a,b){ return b.overdueDays - a.overdueDays; });
+  }
+  function inactiveList(patients, todayStr, minDays){
+    var out = [];
+    (patients||[]).forEach(function(p){
+      if (!p || p.closed) return;
+      var last = lastSessionDate(p);
+      if (!last) return;
+      var gap = diffDays(last, todayStr);
+      if (gap >= (minDays||15)) out.push({patient:p, lastSession:last, gapDays:gap});
+    });
+    return out.sort(function(a,b){ return b.gapDays - a.gapDays; });
+  }
+
+
+  function normPhone(v){ var d=String(v||'').replace(/\D/g,''); return d.length>10?d.slice(-10):d; }
+  function logTimeLabel(r, dateStr){
+    var raw = String((r && r[0]) || '');
+    var m = raw.match(/(\d{1,2}):(\d{2})/);
+    if (!m) return '';
+    var h = +m[1];
+    if (h < 0 || h > 23) return '';
+    return String(h).padStart(2,'0') + ':' + m[2];
+  }
+  /* Derived walk-in entries: session logged but no appointment booked.
+     Read-only, computed in browser from session logs already loaded.
+     Nothing is written to the Appointments sheet for these. */
+  function derivedWalkins(patients, appointments, dates){
+    var dateSet = {};
+    (dates||[]).forEach(function(d){ if (d) dateSet[d]=1; });
+    var bookedKey = {};
+    (appointments||[]).forEach(function(a){
+      if (!a || /cancel/i.test(a.status||'')) return;
+      if (a.patientId && String(a.patientId).toUpperCase()!=='NEW') bookedKey['id:'+normId(a.patientId)+'|'+a.date]=1;
+      var ph = normPhone(a.phone); if (ph) bookedKey['ph:'+ph+'|'+a.date]=1;
+    });
+    var out = [], seen = {};
+    (patients||[]).forEach(function(p){
+      if (!p || !Array.isArray(p.logs)) return;
+      p.logs.forEach(function(r){
+        if (!isSessionRow(r)) return;
+        var d = ymd(r[8]); if (!d || !dateSet[d]) return;
+        var key = normId(p.id)+'|'+d;
+        if (seen[key]) return;
+        if (bookedKey['id:'+normId(p.id)+'|'+d]) return;
+        var ph = normPhone(p.phone);
+        if (ph && bookedKey['ph:'+ph+'|'+d]) return;
+        seen[key]=1;
+        var tl = logTimeLabel(r, d);
+        var hour = tl ? Math.min(22, Math.max(7, +tl.slice(0,2))) : 9; /* no log time: place in 9 AM row, never opens early rows */
+        out.push({
+          id:'walkin-'+key, date:d,
+          time:String(hour).padStart(2,'0')+':'+(tl?tl.slice(3,5):'00'),
+          _timeLabel: tl ? fmtTime(tl) : '\u2014',
+          patientId:p.id||'', patientName:p.name||'', phone:ph,
+          doctor:String(r[16]||'').trim() || p.doctor || '',
+          type:'Session', status:'Arrived', notes:'Session Logged',
+          _walkin:true, _sessionLogged:true, _status:'Arrived', _patient:p
+        });
+      });
+    });
+    return out.sort(function(a,b){ return (a.date+a.time).localeCompare(b.date+b.time); });
+  }
+  function activeCasesList(patients, appointments, todayStr){
+    var out = [];
+    (patients||[]).forEach(function(p){
+      if (!p || p.closed || /closed/i.test(String(p.caseStatus||''))) return;
+      var future = (appointments||[]).filter(function(a){
+        if (!a || /cancel/i.test(a.status||'') || a.date < todayStr) return false;
+        if (a.patientId && String(a.patientId).toUpperCase()!=='NEW' && normId(a.patientId)===normId(p.id)) return true;
+        var ph = normPhone(p.phone);
+        return !!(ph && normPhone(a.phone)===ph && String(a.patientId||'').toUpperCase()==='NEW');
+      }).sort(function(a,b){ return (a.date+a.time).localeCompare(b.date+b.time); });
+      var next = future[0] || null;
+      var info = packageInfo(p);
+      var series = future.filter(function(a){ return a.seriesId; })[0] || null;
+      var repeatLabel = '';
+      if (series) repeatLabel = String(series.repeatKind||'')==='package'
+        ? 'Repeat: until package finishes' : 'Repeat: until case closed';
+      out.push({patient:p, next:next, booked:!!next, futureCount:future.length,
+        isPackage:info.isPackage, remaining:info.remaining, repeatLabel:repeatLabel});
+    });
+    return out.sort(function(a,b){
+      if (a.booked !== b.booked) return a.booked ? 1 : -1; // Not Booked first
+      return String(a.patient.name).localeCompare(String(b.patient.name));
+    });
+  }
+
+  var api = { computeStatus:computeStatus, buildRepeatDates:buildRepeatDates,
+    slotConflicts:slotConflicts, reassessmentDue:reassessmentDue,
+    inactiveList:inactiveList, isSessionRow:isSessionRow, ymd:ymd, addDays:addDays,
+    packageInfo:packageInfo, repeatPlan:repeatPlan,
+    derivedWalkins:derivedWalkins, activeCasesList:activeCasesList, visibleCalendarHours:visibleCalendarHours,
+    slotCount:slotCount, validApptTime:validApptTime, SLOT_CAPACITY:SLOT_CAPACITY };
+  if (typeof window !== 'undefined') window.PrismAppointments = api;
+  if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
+  if (typeof document === 'undefined') return;
+
+  /* ---------- data access ---------- */
+  function patients(){
+    var seen = {}, out = [];
+    var src = (typeof patientLookup !== 'undefined' && patientLookup) || window.patientLookup || {};
+    Object.keys(src).forEach(function(k){
+      var p = src[k]; if (!p || !p.name) return;
+      var key = normId(p.id) || String(p.name).toLowerCase();
+      if (seen[key]) return; seen[key] = 1; out.push(p);
+    });
+    return out.sort(function(a,b){ return String(a.name).localeCompare(String(b.name)); });
+  }
+  function patientById(id){
+    var n = normId(id);
+    return patients().filter(function(p){ return normId(p.id) === n; })[0] || null;
+  }
+  function isNewAppt(a){
+    if (!a) return false;
+    var pid = String(a.patientId || '').trim().toUpperCase();
+    return !pid || pid === 'NEW' || /^new patient/i.test(String(a.notes || ''));
+  }
+  function patientByPhone(phone){
+    var d = phone10(phone); if (d.length !== 10) return null;
+    return patients().filter(function(p){ return phone10(p.phone) === d; })[0] || null;
+  }
+  function newProblem(a){
+    var n = String((a && a.notes) || '');
+    var m = n.match(/problem\s*:\s*(.+)$/i);
+    return m ? m[1].trim() : '';
+  }
+  function notesMap(){
+    try { if (typeof progressNotes !== 'undefined' && progressNotes) return progressNotes; } catch(e){}
+    return window.progressNotes || {};
+  }
+  function doctors(){
+    var names = [];
+    (window.doctorsList || []).forEach(function(u){
+      var n = String((u && (u.displayName || u.name || u.username)) || '').trim();
+      if (n && names.indexOf(n) < 0) names.push(n);
+    });
+    patients().forEach(function(p){
+      var n = String(p.doctor||'').trim();
+      if (n && names.indexOf(n) < 0) names.push(n);
+    });
+    if (!names.length) names = ['Dr. Ravi Kumar, PT','Dr. Supriya, PT','Dr. Puja, PT'];
+    return names.slice(0, 8);
+  }
+  function hideFin(){
+    try { return typeof window.shouldHideFinancialsForCurrentUser === 'function' && window.shouldHideFinancialsForCurrentUser(); }
+    catch(e){ return false; }
+  }
+  function toast(msg, type){ if (typeof showToast === 'function') showToast(msg, type || 'info'); }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function phone10(p){ var d = String(p||'').replace(/\D/g,''); return d.length > 10 ? d.slice(-10) : d; }
+  var CLINIC_PHONE = '+91 97080 59081';
+  function autoWaOn(){
+    try { return localStorage.getItem('prismApptAutoWa') !== '0'; } catch(e){ return true; }
+  }
+  function waUrl(phone, text){
+    var d = phone10(phone);
+    return d ? 'https://wa.me/91' + d + '?text=' + encodeURIComponent(text) : '';
+  }
+  function waOpen(phone, text){
+    var url = waUrl(phone, text);
+    if (!url) { toast('Patient mobile number not available.', 'warning'); return null; }
+    /* whatsapp-messages.js overrides window.open: Meta API configured ho
+       toh API-first bhejta hai, warna yehi wa.me link khulta hai. */
+    return window.open(url, '_blank');
+  }
+  /* Popup-blocker safety: booking click ke direct chain me blank tab
+     kholo, backend success par usi tab me WhatsApp load karo. API
+     configured ho toh pehle API se bhejo, tab band kar do. */
+  function waPreOpen(){
+    if (!autoWaOn()) return null;
+    try { return window.open('about:blank', '_blank'); } catch(e){ return null; }
+  }
+  function waAutoSend(tab, phone, text, apptId, markField){
+    var url = waUrl(phone, text);
+    if (!url) { if (tab) try { tab.close(); } catch(e){} return false; }
+    var mark = function(){
+      if (!apptId || !markField) return;
+      var payload = {action:'updateAppointment', id:apptId};
+      payload[markField] = true;
+      backend(payload).then(function(){
+        var row = state.list.filter(function(x){ return x.id === apptId; })[0];
+        if (row) row[markField] = true;
+      }).catch(function(){});
+    };
+    if (typeof window.waApiSend === 'function') {
+      window.waApiSend({phone:'91' + phone10(phone), text:text, useCase:'appointment',
+        params:[String(text).split(',')[0].replace('Hello ','').trim(),
+                fmtDate((state._waDate||'')) || ''],
+        patientName:''}).then(function(res){
+        var data = (res && res.data) ? res.data : res;
+        if (data && data.sent) {
+          if (tab) try { tab.close(); } catch(e){}
+          toast('WhatsApp message sent to patient.', 'success'); mark();
+        } else if (tab) { tab.location.href = url; mark(); }
+        else { waOpen(phone, text); mark(); }
+      }).catch(function(){
+        if (tab) tab.location.href = url; else waOpen(phone, text);
+        mark();
+      });
+      return true;
+    }
+    if (tab) tab.location.href = url; else waOpen(phone, text);
+    mark();
+    return true;
+  }
+  function waText(kind, a, opts){
+    opts = opts || {};
+    var name = String(a.patientName||'').trim();
+    var when = fmtDate(a.date) + ' at ' + fmtTime(a.time);
+    var doc = a.doctor ? ' with ' + a.doctor : '';
+    var sign = '\n\nWarm regards,\nTeam *Prism Physiotherapy*';
+    var help = '\nTo reschedule, please call or WhatsApp us on ' + CLINIC_PHONE + '.';
+    if (kind === 'confirm') {
+      var msg = 'Hello ' + name + ', your appointment is confirmed for ' + when + doc +
+        ' at Prism Physiotherapy.';
+      if (opts.count > 1 && opts.repeatKind === 'package')
+        msg += '\nYour sessions are booked at the same time daily for ' + opts.count +
+          ' sessions, until your package finishes.';
+      else if (opts.count > 1)
+        msg += '\nYour sessions are booked at the same time daily until your case is closed.';
+      msg += '\nPlease arrive 10 minutes early.' + help + sign;
+      return msg;
+    }
+    if (kind === 'reschedule')
+      return 'Hello ' + name + ', your appointment has been rescheduled to ' + when + doc +
+        ' at Prism Physiotherapy.\nPlease arrive 10 minutes early.' + help + sign;
+    if (kind === 'cancel')
+      return 'Hello ' + name + ', your appointment on ' + when +
+        ' at Prism Physiotherapy has been cancelled.\nTo book again, please call or WhatsApp us on ' +
+        CLINIC_PHONE + '.' + sign;
+    if (kind === 'missed')
+      return 'Hello ' + name + ', we missed you at your appointment on ' + when +
+        '. Please reply to book your next session.' + sign;
+    if (kind === 'reassess')
+      return 'Hello ' + name + ', your review assessment is due. Please book your re-assessment session at Prism Physiotherapy.' + sign;
+    return 'Hello ' + name + ', this is a reminder for your appointment on ' + when + doc +
+      ' at Prism Physiotherapy.\nPlease arrive 10 minutes early. Please confirm by replying to this message.' +
+      help + sign;
+  }
+
+  function backend(payload){
+    if (typeof syncToBackend !== 'function') return Promise.reject(new Error('Backend connection not ready'));
+    return syncToBackend(payload);
+  }
+  function load(force){
+    if (state.loading) return Promise.resolve();
+    if (state.loaded && !force) return Promise.resolve();
+    state.loading = true;
+    var today = ymd(new Date());
+    return backend({action:'fetchAppointments', from:addDays(today,-30), to:addDays(today,90)})
+      .then(function(res){
+        var data = (res && res.data) ? res.data : res;
+        state.list = (data && data.appointments) || [];
+        state.loaded = true; state.loadError = '';
+      })
+      .catch(function(err){
+        /* Graceful: only Appointments tab shows the problem.
+           Rest of PMS (overview, log session, billing, wallet/due)
+           keeps working normally. */
+        state.list = state.list || [];
+        state.loaded = false;
+        state.loadError = String((err && err.message) || err || 'Backend unreachable');
+      })
+      .then(function(){ state.loading = false; render(); maintainSeries(); });
+  }
+  function maintainSeries(){
+    if (state.seriesChecked || !state.loaded) return;
+    state.seriesChecked = true;
+    var today = ymd(new Date());
+    var horizon = addDays(today, 29);
+    var groups = {};
+    state.list.forEach(function(a){
+      if (!a.seriesId || /cancel/i.test(a.status||'')) return;
+      (groups[a.seriesId] = groups[a.seriesId] || []).push(a);
+    });
+    Object.keys(groups).forEach(function(sid){
+      var rows = groups[sid].slice().sort(function(x,y){return (x.date+x.time).localeCompare(y.date+y.time);});
+      var first = rows[0];
+      var patient = patientById(first.patientId) || patientByPhone(first.phone);
+      var future = rows.filter(function(a){ return a.date >= today; });
+      if (patient && patient.closed) {
+        if (future.length) {
+          backend({action:'cancelAppointmentSeries', seriesId:sid, fromDate:today})
+            .then(function(){ return load(true); }).catch(function(){});
+        }
+        return;
+      }
+      if (String(first.repeatKind||'') !== 'until-close') return;
+      var last = rows[rows.length-1].date;
+      if (last >= horizon) return;
+      var start = last >= today ? addDays(last,1) : today;
+      var items = [], d = start;
+      while (d <= horizon) {
+        var cand = {date:d, time:first.time, doctor:first.doctor};
+        var patientBusy = state.list.some(function(a){
+          return !/cancel/i.test(a.status||'') && a.date===d &&
+            normId(a.patientId) === normId(first.patientId);
+        });
+        if (!patientBusy && slotCount(state.list, cand.date, cand.time, null) < SLOT_CAPACITY) {
+          items.push({patientId:first.patientId, patientName:first.patientName, phone:first.phone,
+            doctor:first.doctor, type:first.type, time:first.time, status:'Booked',
+            notes:first.notes||'', seriesId:sid, repeatKind:'until-close', date:d});
+        }
+        d = addDays(d,1);
+      }
+      if (items.length) {
+        backend({action:'createAppointment', appointments:items})
+          .then(function(){ return load(true); }).catch(function(){});
+      }
+    });
+  }
+  function enriched(){
+    var now = new Date();
+    var base = state.list.map(function(a){
+      var p = patientById(a.patientId) || (isNewAppt(a) ? patientByPhone(a.phone) : null);
+      var copy = Object.assign({}, a);
+      copy._patient = p;
+      copy._sessionLogged = sessionLoggedOn(p, a.date);
+      copy._status = computeStatus(a, p, now);
+      return copy;
+    });
+    var dates = [], today = ymd(new Date());
+    for (var i=0;i<7;i++) dates.push(addDays(ymd(state.weekStart), i));
+    if (dates.indexOf(today) < 0) dates.push(today);
+    var walkins = [];
+    try { walkins = derivedWalkins(patients(), state.list, dates); } catch(e){ walkins = []; }
+    return base.concat(walkins)
+      .sort(function(a,b){ return (a.date+a.time).localeCompare(b.date+b.time); });
+  }
+
+  /* ---------- styles ---------- */
+  function injectStyles(){
+    if (document.getElementById('appt-styles')) return;
+    var s = document.createElement('style'); s.id = 'appt-styles';
+    s.textContent = [
+      '.appt-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.04em}',
+      '.appt-chip{padding:8px 13px;border-radius:999px;border:1.5px solid #e2e8f0;background:#fff;font-size:12px;font-weight:800;color:#475569;cursor:pointer}',
+      '.appt-chip.on{background:#037fc0;border-color:#037fc0;color:#fff}',
+      '.appt-chip.free{border-color:#34d399;color:#047857}',
+      '.appt-chip.full{opacity:.38;text-decoration:line-through}',
+      '.appt-block{border-radius:12px;padding:6px 8px;font-size:11px;line-height:1.3;cursor:pointer;border-left:4px solid #037fc0;background:#e6f4fb;margin:2px;overflow:hidden;flex:1 1 0;min-width:0;box-shadow:0 1px 3px rgba(15,23,42,.08);transition:transform .12s,box-shadow .12s}',
+      '.appt-block:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(3,127,192,.18)}',
+      '.appt-cell-blocks{display:flex;gap:2px;align-items:stretch}',
+      '.appt-chip{transition:all .12s}.appt-chip:hover:not(:disabled){border-color:#037fc0;color:#037fc0}.appt-chip:disabled{cursor:not-allowed}',
+      '.appt-btn{transition:all .12s}.appt-btn:hover{filter:brightness(1.06)}',
+      '.appt-sheet input:focus,#appt-active-search:focus{border-color:#037fc0!important;box-shadow:0 0 0 3px rgba(3,127,192,.16)}',
+      '#mobile-bottom-nav .mobile-nav-btn[title="Appointments"]:hover{color:#037fc0!important}',
+      '#mobile-bottom-nav .mobile-nav-btn[title="Appointments"].mobile-nav-active{color:#037fc0!important}',
+      '#mobile-bottom-nav .mobile-nav-btn[title="Appointments"].mobile-nav-active svg{color:#037fc0!important}',
+      '.appt-block.assessment{background:#f5f3ff;border-left-color:#8b5cf6}',
+      '.appt-block.reassessment{background:#fdf2f8;border-left-color:#ec4899}',
+      '.appt-block.arrived{background:#ecfdf5;border-left-color:#059669}',
+      '.appt-block.missed{background:#fff1f2;border-left-color:#e11d48}',
+      '.appt-block.cancelled{opacity:.45;text-decoration:line-through}',
+      '.appt-walkin-chip{display:inline-block;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:999px;padding:1px 7px;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;vertical-align:1px}',
+      '.appt-active-grid{display:grid;grid-template-columns:1fr;gap:10px}',
+      '@media(min-width:1024px){.appt-active-grid{grid-template-columns:1fr 1fr}}',
+      '.appt-new-chip{display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #fde68a;border-radius:999px;padding:1px 7px;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;vertical-align:1px}',
+      '.appt-block.appt-highlight{outline:3px solid #037fc0;outline-offset:1px;box-shadow:0 0 0 5px rgba(3,127,192,.25)}',
+      '.appt-cell.appt-highlight{background:#cdeaf7!important}',
+      '.nav-final-pill.active[data-nav-tab="appointments"]{color:#037fc0!important}',
+      '.appt-btn{padding:9px 14px;border-radius:12px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;border:none}',
+      '.appt-grid{display:grid;grid-template-columns:56px repeat(7,minmax(148px,1fr));min-width:1100px}',
+      '.appt-active-card{border:1px solid #e8edf7;border-radius:18px;padding:14px;background:#ffffff;box-shadow:0 1px 4px rgba(15,23,42,.05)}',
+      '.appt-cell{border-top:1px solid #eef2f7;border-left:1px solid #eef2f7;min-height:44px;padding:3px}',
+      '.appt-cell.today{background:#e6f4fb66}',
+      '.appt-cell{position:relative;cursor:pointer}',
+      '.appt-cell:hover{background:#f8fafc}',
+      '.appt-book-hint{position:absolute;top:1px;right:6px;font-size:15px;font-weight:900;line-height:1;color:#7cc3e6;opacity:0;transition:opacity .12s;pointer-events:none}',
+      '.appt-cell:hover .appt-book-hint{opacity:.5}',
+      '@media(hover:none){.appt-book-hint{display:none!important}}',
+      '@media(max-width:1023px){.appt-desktop{display:none!important}}',
+      '@media(min-width:1024px){.appt-mobile{display:none!important}}',
+      '#appt-root .flex,.appt-sheet .flex{display:flex}',
+      '#appt-root .flex-wrap,.appt-sheet .flex-wrap{flex-wrap:wrap}',
+      '#appt-root .items-center,.appt-sheet .items-center{align-items:center}',
+      '#appt-root .items-start,.appt-sheet .items-start{align-items:flex-start}',
+      '#appt-root .justify-between,.appt-sheet .justify-between{justify-content:space-between}',
+      '#appt-root .gap-2,.appt-sheet .gap-2{gap:8px}',
+      '#appt-root .gap-3,.appt-sheet .gap-3{gap:12px}',
+      '#appt-root .grid,.appt-sheet .grid{display:grid}',
+      '#appt-root .grid-cols-2,.appt-sheet .grid-cols-2{grid-template-columns:1fr 1fr}',
+      '@media(min-width:1024px){#appt-root .lg\\:grid-cols-2{grid-template-columns:1fr 1fr}}',
+      '#appt-root .w-full,.appt-sheet .w-full{width:100%}',
+      '#appt-root .flex-1,.appt-sheet .flex-1{flex:1}',
+      '#appt-root .truncate,.appt-sheet .truncate{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '#appt-root h2{font-size:24px;font-weight:900;margin:0}',
+      '#appt-root h3,.appt-sheet h3{font-size:17px;font-weight:900;margin:0}',
+      '.appt-sheet label{display:block}',
+      '.appt-sheet input[type=text],.appt-sheet input:not([type]){box-sizing:border-box}',
+      '.appt-modal{position:fixed;inset:0;z-index:400;background:rgba(15,23,42,.6);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;padding:0}',
+      '@media(min-width:640px){.appt-modal{align-items:center;padding:20px}}',
+      '.appt-sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:26px 26px 0 0;padding:22px}',
+      '@media(min-width:640px){.appt-sheet{border-radius:26px}}',
+      '.a2-stat-modal{z-index:390}',
+      '.a2-stat-sheet{max-width:680px;min-height:220px;padding:0;display:flex;flex-direction:column;overflow:hidden;max-height:90vh;background:#fff}',
+      '.a2-stat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 20px 12px;border-bottom:1px solid #eef2f7;flex:none}',
+      '.a2-stat-scroll{overflow-y:auto;padding:16px 20px 20px;-webkit-overflow-scrolling:touch}',
+      '.a2-panel-title{font-size:18px;font-weight:900;color:#0f172a}',
+      '.a2-empty-state{text-align:center;padding:30px 18px 34px}',
+      '.a2-empty-icon{width:58px;height:58px;margin:0 auto 13px;border-radius:50%;background:#ecfdf5;color:#059669;display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:900}',
+      '.a2-empty-title{font-size:16px;font-weight:900;color:#1e293b}',
+      '.a2-empty-sub{font-size:12px;font-weight:700;color:#94a3b8;margin-top:5px}',
+      '@media(max-width:639px){.a2-stat-sheet{max-height:88vh;border-radius:26px 26px 0 0}.a2-stat-head{padding:16px 16px 10px}.a2-stat-scroll{padding:14px 16px 18px}}'
+    ].join('\n');
+    document.head.appendChild(s);
+  }
+
+  /* ---------- render ---------- */
+  function statusChip(st){
+    var map = {Arrived:'background:#ecfdf5;color:#047857',Missed:'background:#fff1f2;color:#be123c',
+      Confirmed:'background:#e6f4fb;color:#037fc0',Booked:'background:#e6f4fb;color:#037fc0',
+      Cancelled:'background:#f1f5f9;color:#64748b'};
+    var label = st === 'Arrived' ? 'Arrived ✓ Auto' : st === 'Missed' ? 'Missed ✕ Auto' : st;
+    return '<span class="appt-pill" style="' + (map[st]||map.Booked) + '">' + esc(label) + '</span>';
+  }
+  function typeClass(t){
+    t = String(t||'').toLowerCase();
+    return t.indexOf('re-') > -1 || t.indexOf('reassess') > -1 ? 'reassessment'
+      : t.indexOf('assess') > -1 ? 'assessment' : '';
+  }
+  /* ---------- v2 interactive helpers ---------- */
+  function docKey(v){
+    var s = String(v||'').toLowerCase();
+    if (s.indexOf('ravi') > -1) return 'ravi';
+    if (s.indexOf('supriya') > -1) return 'supriya';
+    if (s.indexOf('puja') > -1) return 'puja';
+    return s.replace(/[^a-z]/g,'');
+  }
+  function docMatch(a){
+    if (!state.doctorFilter) return true;
+    return docKey(a && a.doctor) === state.doctorFilter;
+  }
+  function searchMatch(a){
+    var q = String(state.search||'').trim().toLowerCase();
+    if (!q) return true;
+    var hay = (String(a.patientName||'')+' '+String(a.patientId||'')+' '+
+      String(a.phone||'')+' '+String(a.doctor||'')+' '+
+      String((a._patient && a._patient.diag)||'')).toLowerCase();
+    return hay.indexOf(q) > -1;
+  }
+  function capDots(date, time){
+    var n = Math.min(SLOT_CAPACITY, slotCount(state.list, date, time, null));
+    var out = '<span class="a2-dots" title="' + n + ' of ' + SLOT_CAPACITY + ' filled">';
+    for (var i=0;i<SLOT_CAPACITY;i++)
+      out += '<i class="' + (i<n?'on':'') + '"></i>';
+    return out + '</span>';
+  }
+  function subInfo(a){
+    if (a._walkin) return 'Walk-in \u00b7 Session Logged';
+    if (isNewAppt(a)) return 'Assessment \u00b7 New Patient' + (a.doctor ? ' \u00b7 ' + a.doctor : '');
+    var info = packageInfo(a._patient);
+    var base = info.isPackage
+      ? 'Package' + (info.remaining!==null ? ' \u00b7 ' + info.remaining + ' sessions left' : '')
+      : (a.seriesId ? 'Regular \u00b7 Until case close' : 'Regular');
+    return base + (a.doctor ? ' \u00b7 ' + a.doctor : '');
+  }
+  function statusPill2(a){
+    if (a._walkin) return '<span class="a2-pill" style="background:#0f766e">ARRIVED \u2713</span>';
+    var map = {Arrived:'#059669',Missed:'#e11d48',Booked:'#037fc0',Confirmed:'#037fc0',Cancelled:'#64748b'};
+    var label = isNewAppt(a) && (a._status==='Booked'||a._status==='Confirmed')
+      ? 'NEW' : a._status.toUpperCase() + (a._status==='Arrived'?' \u2713':a._status==='Missed'?' \u2715':'');
+    var bg = (label==='NEW') ? '#9333ea' : (map[a._status]||'#037fc0');
+    return '<span class="a2-pill" style="background:' + bg + '">' + esc(label) + '</span>';
+  }
+  function barColor(a){
+    if (a._walkin) return '#0d9488';
+    if (a._status==='Arrived') return '#059669';
+    if (a._status==='Missed') return '#e11d48';
+    if (isNewAppt(a)) return '#9333ea';
+    return '#037fc0';
+  }
+  function rowActions(a, kind){
+    var call = '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="event.stopPropagation();PrismAppt.callPatient(\'' + esc(a.phone||'') + '\')">Call</button>';
+    if (kind === 'tomorrow') {
+      var wa = a.reminderSent
+        ? '<span class="appt-pill" style="background:#ecfdf5;color:#047857">\u2713 Reminder Sent</span>'
+          + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="event.stopPropagation();PrismAppt.sendReminder(\'' + esc(a.id) + '\')">Resend</button>'
+        : '<button class="appt-btn" style="background:#22c55e;color:#fff" onclick="event.stopPropagation();PrismAppt.sendReminder(\'' + esc(a.id) + '\')">WhatsApp Reminder</button>';
+      return call + wa;
+    }
+    if (kind === 'missed') {
+      return call
+        + '<button class="appt-btn" style="background:#22c55e;color:#fff" onclick="event.stopPropagation();PrismAppt.waMissed(\'' + esc(a.id) + '\')">WhatsApp</button>'
+        + '<button class="appt-btn" style="background:#037fc0;color:#fff" onclick="event.stopPropagation();PrismAppt.bookNext(\'' + esc(a.id) + '\')">Rebook</button>';
+    }
+    var waBtn = a._walkin
+      ? '<button class="appt-btn" style="background:#22c55e;color:#fff" onclick="event.stopPropagation();PrismAppt.waActive(\'' + esc(a.patientId) + '\')">WhatsApp</button>'
+      : '<button class="appt-btn" style="background:#22c55e;color:#fff" onclick="event.stopPropagation();PrismAppt.waAppt(\'' + esc(a.id) + '\')">WhatsApp</button>';
+    return call + waBtn
+      + '<button class="appt-btn" style="background:#037fc0;color:#fff" onclick="event.stopPropagation();PrismAppt.bookNext(\'' + esc(a.id) + '\')">Book Next</button>';
+  }
+  function panelRow(a, kind){
+    return '<div class="a2-row" style="border-left:5px solid ' + barColor(a) + '" onclick="PrismAppt.openDetail(\'' + esc(a.id) + '\')">'
+      + '<div style="flex:1;min-width:190px"><div class="a2-row-time" style="color:' + barColor(a) + '">'
+      + esc(fmtDate(a.date)) + ' \u00b7 ' + esc(a._walkin ? (a._timeLabel||'\u2014') : fmtTime(a.time)) + '</div>'
+      + '<div class="a2-row-name">' + esc(a.patientName)
+      + (a._walkin ? ' <span class="appt-walkin-chip">Walk-in</span>' : isNewAppt(a) ? ' <span class="appt-new-chip">New Patient</span>' : '')
+      + ' <span style="color:#94a3b8;font-size:11px">' + esc(a._walkin||isNewAppt(a)?'':(a.patientId||'')) + '</span></div>'
+      + '<div class="a2-row-sub">' + esc(subInfo(a)) + (a.phone ? ' \u00b7 ' + esc(a.phone) : '') + '</div></div>'
+      + statusPill2(a)
+      + '<div class="a2-row-btns">' + rowActions(a, kind) + '</div></div>';
+  }
+  function emptyState(title, sub){
+    return '<div class="a2-empty-state"><div class="a2-empty-icon">\u2713</div>'
+      + '<div class="a2-empty-title">' + esc(title) + '</div>'
+      + (sub ? '<div class="a2-empty-sub">' + esc(sub) + '</div>' : '') + '</div>';
+  }
+  function statPanelHtml(all, today){
+    var kind = state.statPanel;
+    if (!kind) return '';
+    var titles = {today:'Today Booked', arrived:'Arrived Today', remaining:'Remaining Today',
+      missed:'Missed', tomorrow:'Tomorrow \u2014 Reminders'};
+    var list = all.filter(function(a){ return docMatch(a) && searchMatch(a) && a._status!=='Cancelled'; });
+    var body = '';
+    if (kind === 'missed') {
+      var tab = state.missedTab || 'missed';
+      var tabs = [['missed','Missed Today'],['inactive','Inactive Restart'],['reassess','Re-assessment Due']]
+        .map(function(x){
+          return '<button class="appt-chip ' + (tab===x[0]?'on':'') + '" onclick="PrismAppt.setMissedTab(\'' + x[0] + '\')">' + x[1] + '</button>';
+        }).join('');
+      body += '<div class="flex flex-wrap gap-2" style="margin-bottom:12px">' + tabs + '</div>';
+      if (tab === 'missed') {
+        var mt = list.filter(function(a){ return a.date===today && a._status==='Missed'; });
+        var earlier = list.filter(function(a){
+          return a.date!==today && a._status==='Missed' && diffDays(a.date, today) >= 0 && diffDays(a.date, today) <= 30;
+        }).slice(-10).reverse();
+        body += mt.length ? mt.map(function(a){ return panelRow(a,'missed'); }).join('')
+          : emptyState('No missed appointments', 'Every booked patient for today has arrived or is still to come.');
+        if (earlier.length) {
+          body += '<p class="a2-panel-sub" style="margin:14px 0 8px">Earlier missed (last 30 days)</p>'
+            + earlier.map(function(a){ return panelRow(a,'missed'); }).join('');
+        }
+      } else if (tab === 'inactive') {
+        var inact = inactiveList(patients(), today, 15).slice(0, 15);
+        var hf = hideFin();
+        body += inact.length ? inact.map(function(x){
+          var p = x.patient, extra = '';
+          if (!hf && Number(p.outstandingDue) > 0) extra += ' \u00b7 Due \u20b9' + Math.round(Number(p.outstandingDue)).toLocaleString('en-IN');
+          if (Number(p.sessionsRemaining) > 0) extra += ' \u00b7 ' + p.sessionsRemaining + ' session(s) left';
+          return '<div class="a2-row" style="border-left:5px solid #d97706"><div style="flex:1;min-width:190px">'
+            + '<div class="a2-row-name">' + esc(p.name) + ' <span style="color:#94a3b8;font-size:11px">' + esc(p.id||'') + '</span></div>'
+            + '<div class="a2-row-sub">No session for ' + x.gapDays + ' days \u00b7 Last ' + esc(fmtDate(x.lastSession)) + esc(extra) + '</div></div>'
+            + '<div class="a2-row-btns">'
+            + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="PrismAppt.callPatient(\'' + esc(p.phone||'') + '\')">Call</button>'
+            + '<button class="appt-btn" style="background:#22c55e;color:#fff" onclick="PrismAppt.waInactive(\'' + esc(p.id) + '\')">WhatsApp</button>'
+            + '<button class="appt-btn" style="background:#037fc0;color:#fff" onclick="PrismAppt.openQuickBook(\'' + esc(p.id) + '\')">Rebook</button>'
+            + '</div></div>';
+        }).join('') : emptyState('No inactive patients', 'No active patient has been away for 15 days or more.');
+      } else {
+        var reDue = reassessmentDue(patients(), notesMap(), today);
+        body += reDue.length ? reDue.slice(0,15).map(function(x){
+          var p = x.patient;
+          return '<div class="a2-row" style="border-left:5px solid #ec4899"><div style="flex:1;min-width:190px">'
+            + '<div class="a2-row-name">' + esc(p.name) + ' <span style="color:#94a3b8;font-size:11px">' + esc(p.id||'') + '</span></div>'
+            + '<div class="a2-row-sub" style="color:' + (x.overdueDays>0?'#e11d48':'#b45309') + '">'
+            + (x.overdueDays>0 ? x.overdueDays+' day(s) overdue' : x.overdueDays===0 ? 'Due today' : 'Due tomorrow')
+            + ' \u00b7 Last assessment ' + esc(fmtDate(x.lastAssessment)) + '</div></div>'
+            + '<div class="a2-row-btns">'
+            + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="PrismAppt.callPatient(\'' + esc(p.phone||'') + '\')">Call</button>'
+            + '<button class="appt-btn" style="background:#22c55e;color:#fff" onclick="PrismAppt.waReassess(\'' + esc(p.id) + '\')">WhatsApp</button>'
+            + '<button class="appt-btn" style="background:#037fc0;color:#fff" onclick="PrismAppt.openQuickBook(\'' + esc(p.id) + '\',null,null,\'Re-assessment\')">Book</button>'
+            + '</div></div>';
+        }).join('') : emptyState('No re-assessment due', 'No patient is due for re-assessment this week.');
+      }
+    } else {
+      var rows;
+      if (kind === 'today') rows = list.filter(function(a){ return a.date===today; });
+      else if (kind === 'arrived') rows = list.filter(function(a){ return a.date===today && a._status==='Arrived'; });
+      else if (kind === 'remaining') rows = list.filter(function(a){
+        return a.date===today && (a._status==='Booked'||a._status==='Confirmed'); });
+      else rows = list.filter(function(a){
+        return a.date===addDays(today,1) && !a._walkin && (a._status==='Booked'||a._status==='Confirmed'); });
+      var empty = {today:['No appointments booked today','Tap + Book Appointment to book the first patient.'],
+        arrived:['No arrivals yet','Patients will appear here when their session is logged.'],
+        remaining:['No remaining appointments today','All appointments for today are completed.'],
+        tomorrow:['No appointments tomorrow','There are no reminders to send for tomorrow.']};
+      body += rows.length ? rows.map(function(a){ return panelRow(a, kind); }).join('')
+        : emptyState(empty[kind][0], empty[kind][1]);
+    }
+    return '<div class="appt-modal a2-stat-modal" id="appt-stat-panel" onclick="if(event.target===this)PrismAppt.closeStat()">'
+      + '<div class="appt-sheet a2-stat-sheet" role="dialog" aria-modal="true" aria-label="' + esc(titles[kind]) + '">'
+      + '<div class="a2-stat-head"><h3 class="a2-panel-title">' + esc(titles[kind]) + '</h3>'
+      + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="PrismAppt.closeStat()" aria-label="Close">\u2715</button></div>'
+      + '<div class="a2-stat-scroll">' + body + '</div></div></div>';
+  }
+
+  function render(){
+    var root = document.getElementById('appt-root');
+    if (!root) return;
+    injectStyles();
+    var today = ymd(new Date());
+    if (!state.selectedDate) state.selectedDate = today;
+    var all = enriched();
+    var docAll = all.filter(docMatch);
+    var todays = docAll.filter(function(a){ return a.date === today && a._status !== 'Cancelled'; });
+    var arrivedList = todays.filter(function(a){ return a._status === 'Arrived'; });
+    var missedList = todays.filter(function(a){ return a._status === 'Missed'; });
+    var remainingList = todays.filter(function(a){ return a._status === 'Booked' || a._status === 'Confirmed'; });
+    var tomorrowList = docAll.filter(function(a){
+      return a.date === addDays(today,1) && !a._walkin && a._status !== 'Cancelled'; });
+    var remSent = tomorrowList.filter(function(a){ return a.reminderSent; }).length;
+    var walkinCount = arrivedList.filter(function(a){ return a._walkin; }).length;
+    var nextRem = remainingList[0];
+    var weekDays = [];
+    for (var i=0;i<7;i++) weekDays.push(addDays(ymd(state.weekStart), i));
+    var shown = all.filter(function(a){ return docMatch(a) && searchMatch(a); });
+    /* APPT9: calendar rows from doctor-filtered week data (search does not
+       collapse rows); row height shrinks as extra rows appear. */
+    var calHours = visibleCalendarHours(docAll, weekDays);
+    var calRowH = calHours.length <= 12 ? 52 : calHours.length === 13 ? 48 : calHours.length === 14 ? 44 : calHours.length === 15 ? 41 : 38;
+    var selList = shown.filter(function(a){ return a.date === state.selectedDate && a._status !== 'Cancelled'; });
+    var todayShown = shown.filter(function(a){ return a.date === today && a._status !== 'Cancelled'; });
+
+    var css = '<style>'
+      + '.a2-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px}'
+      + '.a2-title{font-size:28px;font-weight:900;color:#037fc0;line-height:1.1}'
+      + '.a2-sub{font-size:12px;font-weight:700;color:#64748b;margin-top:3px}'
+      + '.a2-search{flex:1;min-width:210px;max-width:380px;margin-left:auto;padding:12px 16px;border:1.5px solid #e2e8f0;border-radius:999px;background:#fff;font-weight:700;color:#1e293b;outline:none;box-sizing:border-box}'
+      + '.a2-search:focus{border-color:#037fc0}'
+      + '.a2-wa{display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border-radius:999px;border:1.5px solid #a7f3d0;background:#ecfdf5;color:#065f46;font-size:12px;font-weight:900;cursor:pointer;white-space:nowrap}'
+      + '.a2-wa i{width:9px;height:9px;border-radius:50%;background:#059669;display:inline-block}'
+      + '.a2-wa.off{border-color:#e2e8f0;background:#f8fafc;color:#64748b}.a2-wa.off i{background:#94a3b8}'
+      + '.a2-book{padding:13px 20px;border-radius:16px;border:none;background:#037fc0;color:#fff;font-size:13px;font-weight:900;letter-spacing:.03em;cursor:pointer;white-space:nowrap;box-shadow:0 6px 16px rgba(3,127,192,.28)}'
+      + '.a2-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px}'
+      + '.a2-legend{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:#64748b;margin-left:6px}'
+      + '.a2-legend i{width:10px;height:10px;border-radius:50%;display:inline-block}'
+      + '.a2-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}'
+      + '.a2-stat{text-align:left;background:#fff;border:1px solid #e8edf7;border-left:6px solid #037fc0;border-radius:18px;padding:14px 16px;cursor:pointer;box-shadow:0 2px 8px rgba(15,23,42,.05);transition:all .12s;font-family:inherit}'
+      + '.a2-stat:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(15,23,42,.10)}'
+      + '.a2-stat.on{outline:3px solid #037fc0;outline-offset:1px}'
+      + '.a2-stat-label{font-size:10px;font-weight:900;letter-spacing:.07em;color:#64748b;text-transform:uppercase}'
+      + '.a2-stat-num{font-size:34px;font-weight:900;color:#0f172a;line-height:1.15;display:inline-block;margin-right:8px}'
+      + '.a2-stat-note{font-size:11px;font-weight:800}'
+      + '.a2-stat-modal{z-index:390}'
+      + '.a2-stat-sheet{max-width:680px;min-height:220px;padding:0;display:flex;flex-direction:column;overflow:hidden;max-height:90vh;background:#fff}'
+      + '.a2-stat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 20px 12px;border-bottom:1px solid #eef2f7}'
+      + '.a2-stat-scroll{overflow-y:auto;padding:16px 20px 20px;-webkit-overflow-scrolling:touch}'
+      + '@media(max-width:639px){.a2-stat-sheet{max-height:88vh;border-radius:26px 26px 0 0}.a2-stat-head{padding:16px 16px 10px}.a2-stat-scroll{padding:14px 16px 18px}}'
+      + '.a2-panel-title{font-size:18px;font-weight:900;color:#0f172a}'
+      + '.a2-panel-sub{font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#64748b}'
+      + '.a2-empty{font-size:13px;font-weight:700;color:#94a3b8;padding:14px 4px}'
+      + '.a2-empty-state{text-align:center;padding:30px 18px 34px}'
+      + '.a2-empty-icon{width:58px;height:58px;margin:0 auto 13px;border-radius:50%;background:#ecfdf5;color:#059669;display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:900}'
+      + '.a2-empty-title{font-size:16px;font-weight:900;color:#1e293b}'
+      + '.a2-empty-sub{font-size:12px;font-weight:700;color:#94a3b8;margin-top:5px}'
+      + '.a2-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#f8fafc;border:1px solid #eef2f7;border-radius:16px;padding:11px 14px;margin-bottom:9px;cursor:pointer}'
+      + '.a2-row-time{font-size:12px;font-weight:900}'
+      + '.a2-row-name{font-size:15px;font-weight:900;color:#0f172a}'
+      + '.a2-row-sub{font-size:11px;font-weight:700;color:#64748b;margin-top:1px}'
+      + '.a2-row-btns{display:flex;flex-wrap:wrap;gap:7px;margin-left:auto}'
+      + '.a2-pill{color:#fff;border-radius:999px;padding:5px 12px;font-size:10px;font-weight:900;letter-spacing:.05em;white-space:nowrap}'
+      + '.a2-main{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(300px,1fr);gap:16px;align-items:start;margin-bottom:4px}'
+      + '.a2-card{background:#fff;border:1px solid #e8edf7;border-radius:24px;padding:18px;box-shadow:0 2px 10px rgba(15,23,42,.05)}'
+      + '.a2-card-title{font-size:19px;font-weight:900;color:#0f172a}'
+      + '.a2-card-sub{font-size:11px;font-weight:700;color:#94a3b8;margin-top:2px}'
+      + '.a2-dots{display:inline-flex;gap:3px;vertical-align:middle}'
+      + '.a2-dots i{width:9px;height:9px;border-radius:50%;background:#e2e8f0;display:inline-block}'
+      + '.a2-dots i.on{background:#037fc0}'
+      + '.a2-tl-row{display:flex;gap:10px;align-items:center;background:#f8fafc;border:1px solid #eef2f7;border-radius:16px;padding:11px 13px;margin-bottom:9px;cursor:pointer}'
+      + '.a2-remind{background:#e6f4fb;border:1.5px solid #bfe3f5;border-radius:18px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}'
+      + '.a2-datestrip{display:none}'
+      + '.a2-cal .appt-grid{grid-template-columns:48px repeat(7,minmax(94px,1fr));min-width:720px}'
+      + '.a2-cal .appt-cell{height:var(--appt-row-h,46px);min-height:0;padding:2px;overflow:hidden}'
+      + '.a2-cal .appt-cell-blocks{height:100%}'
+      + '.a2-cal .appt-block{padding:3px 7px;margin:1px;font-size:10.5px;line-height:1.2}'
+      + '.a2-cal .appt-grid.appt-compact .appt-block{font-size:10px;line-height:1.2}'
+      + '.a2-cal .appt-grid.appt-compact .appt-block-mid{display:none}'
+      + '.a2-cal .appt-block-mid{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '@media(max-width:1023px){.a2-main{grid-template-columns:1fr}.a2-cal{display:none!important}'
+      + '.a2-stats{grid-template-columns:repeat(4,1fr);gap:8px}.a2-stat{padding:10px 8px;border-left-width:0;text-align:center}'
+      + '.a2-stat-num{font-size:24px;margin:0}.a2-stat-note{display:none}.a2-stat.remaining{display:none}'
+      + '.a2-title{font-size:23px}.a2-search{order:5;max-width:none;margin-left:0}'
+      + '.a2-datestrip{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-bottom:14px}'
+      + '.a2-datebtn{background:#fff;border:1.5px solid #e8edf7;border-radius:14px;padding:8px 2px;cursor:pointer;font-family:inherit}'
+      + '.a2-datebtn.on{background:#037fc0;border-color:#037fc0;color:#fff}'
+      + '.a2-datebtn small{display:block;font-size:10px;font-weight:900;color:#94a3b8}'
+      + '.a2-datebtn.on small{color:#cdeaf7}'
+      + '.a2-datebtn b{font-size:16px;font-weight:900}'
+      + '}'
+      + '</style>';
+
+    var html = css;
+    html += '<div class="a2-head"><div><div class="a2-title">Appointments</div>'
+      + '<div class="a2-sub">' + esc(fmtDate(today)) + ' \u00b7 Week view \u00b7 9:00 AM \u2013 8:00 PM \u00b7 Early / late rows appear when booked</div></div>'
+      + '<input id="appt-search" class="a2-search" value="' + esc(state.search||'') + '" placeholder="Search patient, mobile or ID\u2026" oninput="PrismAppt.apptSearch(this.value)">'
+      + '<button class="a2-wa' + (autoWaOn()?'':' off') + '" onclick="PrismAppt.setAutoWa(' + (autoWaOn()?'false':'true') + ')" title="On booking, WhatsApp opens ready to send for the patient"><i></i>Auto WhatsApp: ' + (autoWaOn()?'ON':'OFF') + '</button>'
+      + '<button class="a2-book" onclick="PrismAppt.openQuickBook()">+ BOOK APPOINTMENT</button></div>';
+
+    var docChips = [['','All Doctors'],['ravi','Dr. Ravi'],['supriya','Dr. Supriya'],['puja','Dr. Puja']]
+      .map(function(x){
+        return '<button class="appt-chip ' + ((state.doctorFilter||'')===x[0]?'on':'') + '" onclick="PrismAppt.setDoctorFilter(\'' + x[0] + '\')">' + x[1] + '</button>';
+      }).join('');
+    html += '<div class="a2-filters">' + docChips
+      + '<span class="a2-legend"><i style="background:#059669"></i>Arrived</span>'
+      + '<span class="a2-legend"><i style="background:#037fc0"></i>Booked</span>'
+      + '<span class="a2-legend"><i style="background:#0d9488"></i>Walk-in</span>'
+      + '<span class="a2-legend"><i style="background:#e11d48"></i>Missed</span>'
+      + '<span class="a2-legend"><i style="background:#9333ea"></i>New Patient</span>'
+      + '<span style="margin-left:auto;font-size:11px;font-weight:800;color:#94a3b8">Max 3 patients per time slot \u00b7 Click a card to see the list</span></div>';
+
+    function statCard(kind, label, num, note, color, noteColor, extraCls){
+      return '<button class="a2-stat ' + (extraCls||'') + (state.statPanel===kind?' on':'') + '" style="border-left-color:' + color + '" onclick="PrismAppt.openStat(\'' + kind + '\')">'
+        + '<div class="a2-stat-label">' + label + '</div>'
+        + '<span class="a2-stat-num">' + num + '</span>'
+        + '<span class="a2-stat-note" style="color:' + noteColor + '">' + note + '</span></button>';
+    }
+    html += '<div class="a2-stats">'
+      + statCard('today','Today Booked', todays.length, 'Tap for list', '#037fc0', '#037fc0')
+      + statCard('arrived','Arrived \u2713', arrivedList.length, walkinCount + ' walk-in auto', '#059669', '#059669')
+      + statCard('remaining','Remaining', remainingList.length, nextRem ? 'Next: ' + fmtTime(nextRem.time) : 'All done', '#037fc0', '#037fc0', 'remaining')
+      + statCard('missed','Missed \u2715', missedList.length, 'Follow-up ready', '#e11d48', '#e11d48')
+      + statCard('tomorrow','Tomorrow', tomorrowList.length, 'Reminders: ' + remSent + ' sent', '#037fc0', '#037fc0')
+      + '</div>';
+
+
+    if (state.loadError) {
+      html += '<div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 mb-4">'
+        + '<p class="text-sm font-black text-rose-700">Appointments could not load from backend.</p>'
+        + '<p class="text-xs font-bold text-rose-600 mt-1">Deploy the new backend version, then retry. '
+        + 'Rest of PMS \u2014 Overview, Log Session, Billing, Wallet/Due \u2014 is working normally.</p>'
+        + '<button class="appt-btn mt-2.5" style="background:#e11d48;color:#fff" onclick="PrismAppt.retryLoad()">Retry</button></div>';
+    }
+
+    /* mobile date strip */
+    html += '<div class="a2-datestrip">' + weekDays.map(function(d){
+      var dt = new Date(d+'T00:00:00');
+      return '<button class="a2-datebtn' + (state.selectedDate===d?' on':'') + '" onclick="PrismAppt.setSelectedDate(\'' + d + '\')">'
+        + '<small>' + dt.toLocaleDateString('en-IN',{weekday:'short'}) + '</small><b>' + dt.getDate() + '</b></button>';
+    }).join('') + '</div>';
+
+    html += '<div class="a2-main">';
+
+    /* week calendar (desktop) */
+    html += '<div class="a2-card a2-cal"><div class="flex flex-wrap items-center justify-between gap-2">'
+      + '<div><div class="a2-card-title">Week Calendar</div>'
+      + '<div class="a2-card-sub">9:00 AM \u2013 8:00 PM \u00b7 Tap any empty slot to book \u00b7 ' + capDots(today,'10:00') + ' dots = filled of 3 per slot</div></div>'
+      + '<div class="flex gap-2">'
+      + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="PrismAppt.shiftWeek(-7)">\u2039 Prev</button>'
+      + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="PrismAppt.goToday()">Today</button>'
+      + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="PrismAppt.shiftWeek(7)">Next \u203a</button>'
+      + '</div></div>'
+      + '<div style="overflow-x:auto;margin-top:8px"><div class="appt-grid' + (calHours.length>13?' appt-compact':'') + '" style="--appt-row-h:' + calRowH + 'px">';
+    html += '<div></div>' + weekDays.map(function(d){
+      var count = docAll.filter(function(a){ return a.date===d && a._status!=='Cancelled'; }).length;
+      var dt = new Date(d+'T00:00:00');
+      return '<div class="text-center" style="padding:3px 0;' + (d===today?'background:#e6f4fb;border-radius:14px':'') + '">'
+        + '<div class="text-[11px] font-black" style="color:' + (d===today?'#037fc0':'#64748b') + '">'
+        + dt.toLocaleDateString('en-IN',{weekday:'short'}) + '</div>'
+        + '<div class="text-xl font-black" style="color:' + (d===today?'#037fc0':'#0f172a') + '">' + dt.getDate() + '</div>'
+        + '<div class="text-[10px] font-bold text-slate-400">' + count + ' booked</div></div>';
+    }).join('');
+    calHours.forEach(function(h){
+      var t = String(h).padStart(2,'0') + ':00';
+      html += '<div class="text-[10px] font-black text-slate-400 text-right pr-2 pt-2">' + esc(fmtTime(t)) + '</div>';
+      weekDays.forEach(function(d){
+        var cell = shown.filter(function(a){ return a.date===d && String(a.time).slice(0,2)===String(h).padStart(2,'0'); });
+        html += '<div class="appt-cell ' + (d===today?'today':'') + (state.highlightDate===d?' appt-highlight':'') + '" onclick="PrismAppt.openQuickBook(null,\'' + d + '\',\'' + t + '\')" title="Tap to book">';
+        if (!cell.length) html += '<span class="appt-book-hint" aria-hidden="true">+</span>';
+        if (cell.length) html += '<div class="appt-cell-blocks">';
+        cell.forEach(function(a){
+          var dispName = cell.length > 1
+            ? String(a.patientName||'').replace(/^(Mr|Mrs|Miss|Ms|Dr)\.?\s+/i,'').split(/\s+/)[0]
+            : a.patientName;
+          html += '<div title="' + esc(a.patientName) + '" class="appt-block ' + typeClass(a.type) + ' ' + a._status.toLowerCase() + (state.highlightId===a.id?' appt-highlight':'') + '" '
+            + 'style="border-left-color:' + barColor(a) + '" '
+            + 'onclick="event.stopPropagation();PrismAppt.openDetail(\'' + esc(a.id) + '\')">'
+            + '<div class="font-black text-slate-800 truncate">' + esc(dispName) + (a._walkin ? ' <span class="appt-walkin-chip">Walk-in</span>' : isNewAppt(a) ? ' <span class="appt-new-chip">New</span>' : '') + '</div>'
+            + (cell.length > 2 ? '' : '<div class="appt-block-mid text-slate-500 font-bold">' + esc(a._walkin ? (a._timeLabel || '\u2014') : fmtTime(a.time)) + ' \u00b7 ' + esc(a._walkin ? 'Walk-in' : (a.type||'Session')) + '</div>')
+            + '<div class="font-black" style="color:' + barColor(a) + '">'
+            + (a._status==='Arrived'?'\u2713 Arrived':a._status==='Missed'?'\u2715 Missed':esc(a._status)) + '</div></div>';
+        });
+        if (cell.length) html += '</div>';
+        html += '</div>';
+      });
+    });
+    html += '</div></div></div>';
+
+    /* today timeline */
+    var tlDate = state.selectedDate, tlList = selList;
+    var tlTitle = tlDate === today ? 'Today Timeline' : 'Timeline \u00b7 ' + fmtDate(tlDate);
+    html += '<div class="a2-card"><div class="flex flex-wrap items-center justify-between gap-2">'
+      + '<div><div class="a2-card-title">' + esc(tlTitle) + '</div>'
+      + '<div class="a2-card-sub">Session log = Arrived auto \u00b7 No log = Missed auto</div></div>'
+      + '<span class="a2-pill" style="background:#059669">LIVE</span></div>'
+      + '<div style="margin-top:12px">'
+      + (tlList.length ? tlList.map(function(a){
+          return '<div class="a2-tl-row" style="border-left:5px solid ' + barColor(a) + '" onclick="PrismAppt.openDetail(\'' + esc(a.id) + '\')">'
+            + '<div style="flex:1;min-width:0"><div class="a2-row-time" style="color:' + barColor(a) + '">'
+            + esc(a._walkin ? (a._timeLabel||'\u2014') : fmtTime(a.time)) + '</div>'
+            + '<div class="a2-row-name">' + esc(a.patientName) + '</div>'
+            + '<div class="a2-row-sub">' + esc(subInfo(a)) + '</div></div>'
+            + '<div style="text-align:right">' + capDots(a.date, a.time)
+            + '<div style="margin-top:5px">' + statusPill2(a) + '</div></div></div>';
+        }).join('')
+        : emptyState('No appointments on this day', 'Tap + Book Appointment to book a patient.'))
+      + '</div>'
+      + '<div class="a2-remind"><div style="flex:1;min-width:170px">'
+      + '<div style="font-size:14px;font-weight:900;color:#037fc0">Tomorrow\'s Reminders</div>'
+      + '<div style="font-size:11px;font-weight:700;color:#077ea0">'
+      + (tomorrowList.length ? tomorrowList.length + ' patients \u00b7 ' + remSent + ' sent \u00b7 ' + (tomorrowList.length-remSent) + ' pending'
+                             : 'No appointments tomorrow') + '</div></div>'
+      + '<button class="appt-btn" style="background:#22c55e;color:#fff;padding:12px 18px" onclick="PrismAppt.openStat(\'tomorrow\')">WhatsApp \u203a</button></div>'
+      + '</div>';
+
+    html += '</div>'; /* a2-main */
+
+    html += activeSectionHtml();
+    html += statPanelHtml(all, today);
+    /* APPT8: popup must live at body level. Inside #appt-root (animated /
+       transformed section) position:fixed is trapped in that section, so an
+       empty popup rendered off-screen and only the faded backdrop showed. */
+    var oldPanel = document.getElementById('appt-stat-panel');
+    if (oldPanel && oldPanel.parentElement === document.body) oldPanel.remove();
+    root.innerHTML = html;
+    var statPanel = root.querySelector('#appt-stat-panel');
+    if (statPanel) document.body.appendChild(statPanel);
+    if (window.lucide) try { lucide.createIcons({root: root}); } catch(e){}
+  }
+
+
+  /* ---------- Active Cases (all active patients) ---------- */
+  function activeCases(){ return activeCasesList(patients(), state.list, ymd(new Date())); }
+  function activeListHtml(cases){
+    var q = String(state.activeSearch||'').trim().toLowerCase();
+    var f = state.activeFilter || 'all';
+    var rows = cases.filter(function(c){
+      if (f==='booked' && !c.booked) return false;
+      if (f==='notbooked' && c.booked) return false;
+      if (f==='package' && !c.isPackage) return false;
+      if (f==='regular' && c.isPackage) return false;
+      if (q) {
+        var p=c.patient;
+        var hay=(String(p.name||'')+' '+String(p.id||'')+' '+String(p.phone||'')+' '+String(p.diag||'')).toLowerCase();
+        if (hay.indexOf(q)<0) return false;
+      }
+      return true;
+    });
+    if (!rows.length) return emptyState('No active patients found',
+      q ? 'No patient matches this search. Try another name, ID or mobile number.'
+        : 'No active patient is in this filter.');
+    return '<div class="appt-active-grid">' + rows.map(function(c){
+      var p=c.patient;
+      var pkg = c.isPackage
+        ? '<span class="appt-pill" style="background:#e6f4fb;color:#037fc0">Package' + (c.remaining!==null ? ' \u00b7 ' + c.remaining + ' left' : '') + '</span>'
+        : '<span class="appt-pill" style="background:#e6f4fb;color:#037fc0">Regular</span>';
+      var next = c.next
+        ? '<span class="font-black text-emerald-600">Next: ' + esc(fmtDate(c.next.date)) + ' ' + esc(fmtTime(c.next.time)) + '</span>'
+          + (c.futureCount>1 ? ' <span class="text-slate-400">(' + c.futureCount + ' booked)</span>' : '')
+        : '<span class="font-black text-rose-600">Not Booked</span>';
+      return '<div class="appt-active-card">'
+        + '<div class="flex flex-wrap items-center gap-2"><span class="font-black text-sm text-slate-900 dark:text-white flex-1 min-w-[150px]">' + esc(p.name)
+        + ' <span class="text-slate-400 text-[11px]">' + esc(p.id||'') + '</span></span>' + pkg + '</div>'
+        + '<div class="text-[11px] font-bold text-slate-500 mt-1">' + esc(p.phone||'\u2014')
+        + (p.diag ? ' \u00b7 ' + esc(p.diag) : '') + (p.doctor ? ' \u00b7 ' + esc(p.doctor) : '') + '</div>'
+        + '<div class="text-[11px] font-bold mt-1.5">' + next
+        + (c.repeatLabel ? ' <span style="color:#037fc0">\u00b7 ' + esc(c.repeatLabel) + '</span>' : '') + '</div>'
+        + '<div class="flex flex-wrap gap-2 mt-2.5">'
+        + '<button class="appt-btn" style="background:#037fc0;color:#fff" onclick="PrismAppt.bookActive(\'' + esc(p.id) + '\')">Book</button>'
+        + '<button class="appt-btn" style="background:#22c55e;color:#fff" onclick="PrismAppt.waActive(\'' + esc(p.id) + '\')">WhatsApp</button>'
+        + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="PrismAppt.callPatient(\'' + esc(p.phone||'') + '\')">Call</button>'
+        + '</div></div>';
+    }).join('') + '</div>';
+  }
+  function activeSectionHtml(){
+    var cases = activeCases();
+    var booked = cases.filter(function(c){return c.booked;}).length;
+    var pkg = cases.filter(function(c){return c.isPackage;}).length;
+    var chips = [['all','All '+cases.length],['booked','Booked '+booked],
+      ['notbooked','Not Booked '+(cases.length-booked)],['package','Package '+pkg],
+      ['regular','Regular '+(cases.length-pkg)]].map(function(x){
+        return '<button class="appt-chip ' + (state.activeFilter===x[0]?'on':'') + '" onclick="PrismAppt.setActiveFilter(\'' + x[0] + '\')">' + x[1] + '</button>';
+      }).join('');
+    return '<div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-4 shadow-sm mt-4">'
+      + '<div class="flex flex-wrap items-center justify-between gap-2 mb-1">'
+      + '<h3 class="font-black text-slate-900 dark:text-white">Active Cases</h3>'
+      + '<span class="appt-pill" style="background:#e6f4fb;color:#037fc0">' + cases.length + ' Active \u00b7 ' + booked + ' Booked \u00b7 ' + (cases.length-booked) + ' Not Booked</span></div>'
+      + '<p class="text-[11px] font-bold text-slate-400 mb-3">All active patients \u2014 book next appointment in one click. Closed cases are not shown.</p>'
+      + '<input id="appt-active-search" value="' + esc(state.activeSearch) + '" placeholder="Search name, ID, mobile or diagnosis\u2026" oninput="PrismAppt.activeSearch(this.value)" style="width:100%;box-sizing:border-box;padding:12px 14px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;font-weight:700;color:#1e293b;outline:none;margin-bottom:10px">'
+      + '<div class="flex flex-wrap gap-2 mb-3">' + chips + '</div>'
+      + '<div id="appt-active-list">' + activeListHtml(cases) + '</div></div>';
+  }
+
+  /* ---------- Quick Book ---------- */
+  function closeModal(id){ var el = document.getElementById(id); if (el) el.remove(); }
+  function openQuickBook(patientId, date, time, type, existingId, newPrefill){
+    injectStyles();
+    var p = patientId ? patientById(patientId) : null;
+    var ex = existingId ? state.list.filter(function(a){ return a.id===existingId; })[0] : null;
+    if (ex && !p && !isNewAppt(ex)) p = patientById(ex.patientId);
+    var isNew = !!(newPrefill || (ex && isNewAppt(ex)));
+    state.qb = {
+      mode: isNew ? 'new' : 'existing',
+      patient: p || null,
+      newName: (newPrefill && newPrefill.name) || (ex && isNew ? ex.patientName : '') || '',
+      newPhone: (newPrefill && newPrefill.phone) || (ex && isNew ? phone10(ex.phone) : '') || '',
+      newProblem: (newPrefill && newPrefill.problem) || (ex && isNew ? newProblem(ex) : '') || '',
+      date: date || (ex && ex.date) || ymd(new Date()),
+      time: time || (ex && ex.time) || '10:00',
+      doctor: (ex && ex.doctor) || (p && p.doctor) || doctors()[0],
+      type: type || (ex && ex.type) || (isNew ? 'Assessment' : 'Session'),
+      repeat: false, repeatCount: '', seriesReschedule: false, existingId: existingId || null, query: p ? p.name : ''
+    };
+    renderQuickBook();
+  }
+  function bookNext(id){
+    var w = enriched().filter(function(x){ return x.id === id && x._walkin; })[0];
+    if (w) { openQuickBook(w.patientId); return; }
+    var a = state.list.filter(function(x){ return x.id === id; })[0];
+    if (!a) { openQuickBook(); return; }
+    if (isNewAppt(a) && !patientByPhone(a.phone)) {
+      openQuickBook(null, null, null, 'Assessment', null,
+        {name: a.patientName, phone: phone10(a.phone), problem: newProblem(a)});
+    } else {
+      var p = patientById(a.patientId) || patientByPhone(a.phone);
+      openQuickBook(p ? p.id : a.patientId);
+    }
+  }
+  function qbSlotCount(time){
+    var q = state.qb;
+    return slotCount(state.list, q.date, time, q.existingId);
+  }
+  function renderQuickBook(){
+    closeModal('appt-qb-modal');
+    var q = state.qb; if (!q) return;
+    var today = ymd(new Date());
+    var dayChips = [0,1,2,3].map(function(n){
+      var d = addDays(today, n);
+      var label = n===0 ? 'Today ' : n===1 ? 'Tomorrow ' : '';
+      return '<button class="appt-chip ' + (q.date===d?'on':'') + '" onclick="PrismAppt.qbSet(\'date\',\'' + d + '\')">'
+        + label + new Date(d+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric'}) + '</button>';
+    }).join('');
+    var timeChips = HOURS.map(function(h){
+      var t = String(h).padStart(2,'0')+':00';
+      var n = qbSlotCount(t);
+      var full = n >= SLOT_CAPACITY;
+      return '<button class="appt-chip ' + (q.time===t?'on':full?'full':'free') + '" ' + (full && q.time!==t ? 'disabled title="Slot full (3/3)"' : '')
+        + ' onclick="PrismAppt.qbSet(\'time\',\'' + t + '\')">'
+        + esc(fmtTime(t)) + (n ? ' <span style="opacity:.75;font-size:10px">' + n + '/3' + (full?' Full':'') + '</span>' : '') + '</button>';
+    }).join('');
+    var docChips = doctors().map(function(d){
+      return '<button class="appt-chip ' + (q.doctor===d?'on':'') + '" onclick="PrismAppt.qbSet(\'doctor\',this.dataset.v)" data-v="' + esc(d) + '">' + esc(d) + '</button>';
+    }).join('');
+    var typeChips = ['Session','Assessment','Re-assessment'].map(function(t){
+      return '<button class="appt-chip ' + (q.type===t?'on':'') + '" onclick="PrismAppt.qbSet(\'type\',\'' + t + '\')">' + t + '</button>';
+    }).join('');
+    var matches = [];
+    if (q.query && q.query.trim().length >= 2 && (!q.patient || q.patient.name !== q.query)) {
+      var needle = q.query.trim().toLowerCase();
+      matches = patients().filter(function(p){
+        return String(p.name).toLowerCase().indexOf(needle) > -1 ||
+               String(p.id||'').toLowerCase().indexOf(needle) > -1 ||
+               phone10(p.phone).indexOf(needle.replace(/\D/g,'')) > -1 && needle.replace(/\D/g,'').length >= 4;
+      }).slice(0, 6);
+    }
+    var plan = (q.mode !== 'new' && q.patient) ? repeatPlan(q.patient, q.date) : null;
+    var el = document.createElement('div');
+    el.id = 'appt-qb-modal'; el.className = 'appt-modal';
+    el.onclick = function(e){ if (e.target === el) closeModal('appt-qb-modal'); };
+    el.innerHTML = '<div class="appt-sheet">'
+      + '<div class="flex items-start justify-between mb-1"><div>'
+      + '<h3 class="text-lg font-black text-slate-900">' + (q.existingId ? 'Reschedule Appointment' : 'Quick Book') + '</h3>'
+      + '<p class="text-xs font-bold text-slate-400">One tap — patient, day, time. Done.</p></div>'
+      + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="PrismAppt.closeQuickBook()">✕</button></div>'
+      + (q.existingId ? '' : '<div class="flex gap-2 mb-3">'
+          + '<button class="appt-chip ' + (q.mode!=='new'?'on':'') + '" style="flex:1;padding:11px" onclick="PrismAppt.qbMode(\'existing\')">Existing Patient</button>'
+          + '<button class="appt-chip ' + (q.mode==='new'?'on':'') + '" style="flex:1;padding:11px" onclick="PrismAppt.qbMode(\'new\')">+ New Patient</button></div>')
+      + (q.mode === 'new'
+        ? '<label class="text-[10px] font-black uppercase tracking-widest text-slate-400">New Patient Name *</label>'
+          + '<input id="appt-qb-new-name" value="' + esc(q.newName) + '" placeholder="Patient full name" oninput="PrismAppt.qbNew(\'newName\',this.value)" style="width:100%;box-sizing:border-box;margin:4px 0 10px;padding:14px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:16px;font-weight:700;color:#1e293b;outline:none">'
+          + '<label class="text-[10px] font-black uppercase tracking-widest text-slate-400">Mobile Number *</label>'
+          + '<input id="appt-qb-new-phone" value="' + esc(q.newPhone) + '" placeholder="10-digit mobile number" inputmode="numeric" maxlength="13" oninput="PrismAppt.qbNew(\'newPhone\',this.value)" style="width:100%;box-sizing:border-box;margin:4px 0 10px;padding:14px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:16px;font-weight:700;color:#1e293b;outline:none">'
+          + '<label class="text-[10px] font-black uppercase tracking-widest text-slate-400">Problem / Diagnosis (optional)</label>'
+          + '<input id="appt-qb-new-problem" value="' + esc(q.newProblem) + '" placeholder="e.g. Knee pain, back pain" oninput="PrismAppt.qbNew(\'newProblem\',this.value)" style="width:100%;box-sizing:border-box;margin:4px 0 12px;padding:14px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:16px;font-weight:700;color:#1e293b;outline:none">'
+        : '<label class="text-[10px] font-black uppercase tracking-widest text-slate-400">Patient</label>')
+      + (q.mode === 'new' ? '' : '<input id="appt-qb-search" value="' + esc(q.query) + '" placeholder="Search name, ID or mobile…" '
+      + 'oninput="PrismAppt.qbSearch(this.value)" style="width:100%;box-sizing:border-box;margin:4px 0 8px;padding:14px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:16px;font-weight:700;color:#1e293b;outline:none">')
+      + (q.mode !== 'new' && matches.length ? '<div class="mb-2 border border-slate-100 rounded-2xl overflow-hidden">' + matches.map(function(p){
+          return '<button class="w-full text-left px-3.5 py-2.5 hover:bg-sky-50 font-bold text-sm text-slate-800" '
+            + 'onclick="PrismAppt.qbPick(\'' + esc(p.id) + '\')">' + esc(p.name)
+            + ' <span class="text-slate-400 text-xs">' + esc(p.id||'') + ' · ' + esc(p.phone||'') + '</span></button>';
+        }).join('') + '</div>' : '')
+      + (q.mode !== 'new' && q.patient ? '<div class="rounded-2xl p-3 mb-3 text-sm" style="background:#e6f4fb;border:1px solid #bfe3f5">'
+          + '<span class="font-black text-slate-900">' + esc(q.patient.name) + '</span> '
+          + '<span class="text-slate-500 font-bold">' + esc(q.patient.id||'') + ' · ' + esc(q.patient.phone||'') + '</span>'
+          + '<div class="text-xs font-bold text-slate-500">' + esc(q.patient.diag||'') + '</div></div>' : '')
+      + '<label class="text-[10px] font-black uppercase tracking-widest text-slate-400">Day</label>'
+      + '<div class="flex flex-wrap gap-2 mt-1.5 mb-3">' + dayChips
+      + '<input type="date" value="' + esc(q.date) + '" onchange="PrismAppt.qbSet(\'date\',this.value)" class="appt-chip" style="padding:6px 10px"></div>'
+      + '<label class="text-[10px] font-black uppercase tracking-widest text-slate-400">Time (green = free \u00b7 max 3 patients per slot)</label>'
+      + '<div class="flex flex-wrap gap-2 mt-1.5 mb-2">' + timeChips + '</div>'
+      + '<div class="flex flex-wrap items-center gap-2 mb-3">'
+      + '<label class="text-[10px] font-black uppercase tracking-widest text-slate-400">Custom time</label>'
+      + '<input type="time" min="07:00" max="22:00" step="300" value="' + esc(q.time) + '" onchange="PrismAppt.qbCustomTime(this.value)" class="appt-chip" style="padding:8px 12px">'
+      + '<span class="text-[11px] font-bold text-slate-400">7:00 AM \u2013 10:00 PM \u00b7 e.g. 10:30 \u00b7 this slot ' + qbSlotCount(q.time) + '/3 booked</span></div>'
+      + '<label class="text-[10px] font-black uppercase tracking-widest text-slate-400">Doctor</label>'
+      + '<div class="flex flex-wrap gap-2 mt-1.5 mb-3">' + docChips + '</div>'
+      + '<label class="text-[10px] font-black uppercase tracking-widest text-slate-400">Type</label>'
+      + '<div class="flex flex-wrap gap-2 mt-1.5 mb-3">' + typeChips + '</div>'
+      + (q.existingId || q.mode === 'new' ? '' : '<label class="flex items-center justify-between gap-3 bg-slate-50 rounded-2xl p-3.5 mb-3 cursor-pointer">'
+          + '<span class="text-sm font-black text-slate-800">' + esc(plan ? plan.label : 'Repeat same time daily') + '</span>'
+          + '<input type="checkbox" ' + (q.repeat?'checked':'') + ' onchange="PrismAppt.qbSet(\'repeat\',this.checked)" class="w-5 h-5" style="accent-color:#037fc0"></label>')
+      + (q.repeat && plan && plan.kind==='package' && plan.count===null
+          ? '<label class="text-[10px] font-black uppercase tracking-widest text-slate-400">Sessions left in package</label>'
+            + '<input id="appt-qb-repeat-count" type="number" min="1" max="60" value="' + esc(q.repeatCount) + '" placeholder="e.g. 6" oninput="PrismAppt.qbNew(\'repeatCount\',this.value)" style="width:100%;box-sizing:border-box;margin:4px 0 12px;padding:12px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:16px;font-weight:700;color:#1e293b;outline:none">'
+          : '')
+      + (plan && plan.kind==='package' && plan.count===0 && q.mode!=='new'
+          ? '<p class="text-[11px] font-black text-rose-600 mb-3">Package sessions finished \u2014 repeat not available. Single booking only.</p>' : '')
+      + '<button id="appt-qb-book-btn" class="w-full" style="width:100%;padding:16px;border:none;border-radius:16px;background:#037fc0;color:#fff;font-weight:900;text-transform:uppercase;font-size:13px;letter-spacing:.04em;cursor:pointer;box-shadow:0 10px 24px rgba(3,127,192,.35)" '
+      + 'onclick="PrismAppt.qbBook()">' + (q.existingId ? 'Save New Time' : 'Book Appointment') + ' · ' + esc(fmtDate(q.date)) + ' ' + esc(fmtTime(q.time)) + '</button>'
+      + '<p class="text-center text-[11px] font-black text-emerald-600 mt-2.5">' + (autoWaOn() ? 'One click \u2014 WhatsApp confirmation opens automatically' : 'Auto WhatsApp is OFF (turn it on from the Appointments header)') + '</p>'
+      + '</div>';
+    document.body.appendChild(el);
+    var inp = document.getElementById('appt-qb-search');
+    if (inp && q.mode !== 'new' && document.activeElement !== inp && !q.patient) inp.focus();
+  }
+  function showBookedSuccess(appt, count, skipped, autoOpened){
+    closeModal('appt-qb-modal');
+    var el = document.createElement('div');
+    el.id = 'appt-success-modal'; el.className = 'appt-modal';
+    el.onclick = function(e){ if (e.target === el) closeModal('appt-success-modal'); };
+    el.innerHTML = '<div class="appt-sheet" style="text-align:center">'
+      + '<div style="font-size:44px;line-height:1">\u2705</div>'
+      + '<h3 class="text-lg font-black text-slate-900" style="margin:10px 0 4px">Appointment Booked</h3>'
+      + '<p class="text-sm font-bold text-slate-600">' + esc(appt.patientName)
+      + (isNewAppt(appt) ? ' <span class="appt-new-chip">New Patient</span>' : '')
+      + '<br>' + esc(fmtDate(appt.date)) + ' at ' + esc(fmtTime(appt.time))
+      + (appt.doctor ? ' \u00b7 ' + esc(appt.doctor) : '')
+      + (count > 1 ? '<br>' + count + ' sessions booked (repeat)' : '')
+      + (skipped && skipped.length ? '<br><span style="color:#be123c">Skipped (already booked): ' +
+          esc(skipped.map(function(d){ return fmtDate(d); }).join(', ')) + '</span>' : '') + '</p>'
+      + '<div class="grid grid-cols-2 gap-2" style="margin-top:16px">'
+      + '<button class="appt-btn" style="background:#037fc0;color:#fff;padding:14px" onclick="PrismAppt.viewBooked(\'' + esc(appt.date) + '\',\'' + esc(appt.id || '') + '\')">View Appointments</button>'
+      + '<button class="appt-btn" style="background:#22c55e;color:#fff;padding:14px" onclick="PrismAppt.waConfirm(\'' + esc(appt.id || '') + '\')">WhatsApp Confirmation</button>'
+      + '</div>'
+      + (autoOpened ? '<p class="text-xs font-black text-emerald-700" style="margin-top:12px">WhatsApp confirmation opened \u2014 patient ko bhejne ke liye waha Send dabao.</p>' : '')
+      + '<button class="appt-btn" style="background:#f1f5f9;color:#334155;margin-top:10px" onclick="PrismAppt.closeSuccess()">Close</button>'
+      + '</div>';
+    document.body.appendChild(el);
+  }
+  function qbBook(){
+    var q = state.qb;
+    if (!q) return;
+    var isNew = q.mode === 'new';
+    var patName, patId, patPhone, notes = '';
+    if (isNew) {
+      patName = String(q.newName || '').trim();
+      patPhone = phone10(q.newPhone);
+      if (!patName) { toast('Enter new patient name.', 'warning'); var n1=document.getElementById('appt-qb-new-name'); if(n1)n1.focus(); return; }
+      if (patPhone.length !== 10) { toast('Enter correct 10-digit mobile number.', 'warning'); var n2=document.getElementById('appt-qb-new-phone'); if(n2)n2.focus(); return; }
+      patId = 'NEW';
+      notes = 'New Patient' + (String(q.newProblem||'').trim() ? ' \u00b7 Problem: ' + String(q.newProblem).trim() : '');
+    } else {
+      if (!q.patient) { toast('Select a patient first.', 'warning'); return; }
+      patName = q.patient.name; patId = q.patient.id || ''; patPhone = phone10(q.patient.phone);
+    }
+    if (!validApptTime(q.time)) { toast('Time must be between 7:00 AM and 10:00 PM.', 'warning'); return; }
+    if (slotCount(state.list, q.date, q.time, q.existingId) >= SLOT_CAPACITY) {
+      toast('Slot full (3/3) at ' + fmtTime(q.time) + '. Choose another time.', 'warning'); return;
+    }
+    var dup = state.list.some(function(a){
+      if (a.id === q.existingId || /cancel/i.test(a.status||'') || a.date !== q.date || a.time !== q.time) return false;
+      return isNew ? phone10(a.phone) === patPhone
+                   : normId(a.patientId) === normId(patId);
+    });
+    if (dup) { toast('This patient already has an appointment at this time.', 'warning'); return; }
+    var btn = document.getElementById('appt-qb-book-btn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Booking\u2026'; }
+    var waTab = waPreOpen(); /* click chain me kholo, popup block nahi hoga */
+    var base = {
+      patientId: patId, patientName: patName,
+      phone: patPhone, doctor: q.doctor, type: q.type,
+      time: q.time, status: 'Booked', notes: notes
+    };
+    var done = function(firstAppt, count, msgKind, repeatKind){
+      toast(msgKind === 'reschedule' ? 'Appointment rescheduled.' :
+            'Appointment booked for ' + base.patientName + '.', 'success');
+      var booked = firstAppt || Object.assign({}, base, {date:q.date});
+      state._waDate = booked.date;
+      var autoOpened = false;
+      if (autoWaOn()) {
+        autoOpened = waAutoSend(waTab, patPhone,
+          waText(msgKind || 'confirm', booked, {count:count || 1, repeatKind:repeatKind}),
+          booked.id || null, 'confirmSent');
+      } else if (waTab) { try { waTab.close(); } catch(e){} }
+      load(true).then(function(){
+        if (!booked.id) {
+          var found = state.list.filter(function(a){
+            return a.date === booked.date && a.time === booked.time &&
+              (isNew ? phone10(a.phone) === patPhone : normId(a.patientId) === normId(patId));
+          })[0];
+          if (found) booked = found;
+        }
+        showBookedSuccess(booked, count || 1, q._skipped || [], autoOpened);
+      });
+    };
+    var fail = function(err){
+      if (waTab) { try { waTab.close(); } catch(e){} }
+      if (btn) { btn.disabled = false; }
+      toast('Booking failed: ' + (err.message || err), 'error');
+      renderQuickBook();
+    };
+    if (q.existingId && q.seriesReschedule) {
+      var exRow = state.list.filter(function(a){ return a.id===q.existingId; })[0];
+      backend({action:'updateAppointmentSeries', seriesId:exRow ? exRow.seriesId : '',
+               fromDate:ymd(new Date()), date:q.date, time:q.time,
+               doctor:q.doctor, type:q.type})
+        .then(function(){ done(Object.assign({}, base, {id:q.existingId, date:q.date}), 1, 'reschedule'); }).catch(fail);
+      return;
+    }
+    if (q.existingId) {
+      backend({action:'updateAppointment', id:q.existingId, date:q.date, time:q.time,
+               doctor:q.doctor, type:q.type, status:'Booked',
+               patientName:patName, phone:patPhone, notes:notes})
+        .then(function(){ done(Object.assign({}, base, {id:q.existingId, date:q.date}), 1, 'reschedule'); }).catch(fail);
+      return;
+    }
+    var plan = (!isNew && q.repeat) ? repeatPlan(q.patient, q.date) : null;
+    var dates = [q.date], skipped = [];
+    if (plan) {
+      if (plan.kind === 'package' && plan.count === null) {
+        var manual = parseInt(q.repeatCount, 10);
+        if (!manual || manual < 1) { toast('Enter sessions left in package.', 'warning');
+          if (waTab) { try { waTab.close(); } catch(e){} }
+          if (btn) btn.disabled = false; renderQuickBook(); return; }
+        plan.count = Math.min(manual, 60);
+        plan.dates = buildRepeatDates(q.date, plan.count, 1);
+      }
+      if (plan.kind === 'package' && plan.count === 0) {
+        toast('Package sessions finished. Booking single appointment only.', 'warning');
+        plan = null;
+      } else {
+        dates = plan.dates;
+      }
+    }
+    var seriesId = plan ? ('SER' + Date.now().toString(36).toUpperCase() +
+      Math.floor(Math.random()*1296).toString(36).toUpperCase()) : '';
+    var items = [];
+    dates.forEach(function(d){
+      var cand = {date:d, time:q.time, doctor:q.doctor};
+      var patientBusy = state.list.some(function(a){
+        return !/cancel/i.test(a.status||'') && a.date===d &&
+          normId(a.patientId) === normId(patId);
+      });
+      if (plan && (patientBusy || slotCount(state.list, cand.date, cand.time, null) >= SLOT_CAPACITY)) {
+        skipped.push(d); return;
+      }
+      items.push(Object.assign({}, base, {date:d, seriesId:seriesId,
+        repeatKind: plan ? plan.kind : ''}));
+    });
+    if (!items.length) {
+      toast('All repeat dates are already booked. Nothing booked.', 'warning');
+      if (waTab) { try { waTab.close(); } catch(e){} }
+      if (btn) btn.disabled = false; renderQuickBook(); return;
+    }
+    q._skipped = skipped;
+    backend({action:'createAppointment', appointments:items})
+      .then(function(res){
+        var data = (res && res.data) ? res.data : res;
+        done((data && data.appointments && data.appointments[0]) || items[0], items.length,
+             'confirm', plan ? plan.kind : '');
+      }).catch(fail);
+  }
+
+  /* ---------- detail ---------- */
+  function openDetail(id){
+    var a = enriched().filter(function(x){ return x.id === id; })[0];
+    if (!a) return;
+    state.detailId = id;
+    closeModal('appt-detail-modal');
+    if (a._walkin) {
+      var wel = document.createElement('div');
+      wel.id = 'appt-detail-modal'; wel.className = 'appt-modal';
+      wel.onclick = function(e){ if (e.target === wel) closeModal('appt-detail-modal'); };
+      wel.innerHTML = '<div class="appt-sheet">'
+        + '<div class="flex items-start justify-between mb-3"><div>'
+        + '<h3 class="text-lg font-black text-slate-900">' + esc(a.patientName) + ' <span class="appt-walkin-chip">Walk-in</span></h3>'
+        + '<div class="flex gap-2 mt-1.5"><span class="appt-pill" style="background:#ecfdf5;color:#047857">Session Logged</span>' + statusChip('Arrived') + '</div></div>'
+        + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="PrismAppt.closeDetail()">\u2715</button></div>'
+        + '<div class="space-y-1.5 text-sm font-bold text-slate-600 mb-4">'
+        + '<div>Patient ID: <span class="text-slate-900">' + esc(a.patientId||'\u2014') + '</span></div>'
+        + '<div>Phone: <span class="text-slate-900">' + esc(a.phone||'\u2014') + '</span></div>'
+        + '<div>Doctor: <span class="text-slate-900">' + esc(a.doctor||'\u2014') + '</span></div>'
+        + '<div>Session: <span class="text-slate-900">' + esc(fmtDate(a.date)) + (a._timeLabel && a._timeLabel!=='\u2014' ? ', ' + esc(a._timeLabel) : '') + '</span></div>'
+        + '<div class="text-[11px] text-slate-400">No appointment was booked \u2014 session log se automatic dikh raha hai. Ye entry sheet me save nahi hoti.</div></div>'
+        + '<div class="grid grid-cols-2 gap-2">'
+        + '<button class="appt-btn" style="background:#037fc0;color:#fff" onclick="PrismAppt.closeDetail();PrismAppt.bookNext(\'' + esc(a.id) + '\')">Book Next</button>'
+        + '<button class="appt-btn" style="background:#22c55e;color:#fff" onclick="PrismAppt.waActive(\'' + esc(a.patientId) + '\')">WhatsApp</button>'
+        + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="PrismAppt.callPatient(\'' + esc(a.phone||'') + '\')">Call</button>'
+        + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="PrismAppt.closeDetail()">Close</button>'
+        + '</div></div>';
+      document.body.appendChild(wel);
+      return;
+    }
+    var el = document.createElement('div');
+    el.id = 'appt-detail-modal'; el.className = 'appt-modal';
+    el.onclick = function(e){ if (e.target === el) closeModal('appt-detail-modal'); };
+    el.innerHTML = '<div class="appt-sheet">'
+      + '<div class="flex items-start justify-between mb-3"><div>'
+      + '<h3 class="text-lg font-black text-slate-900">' + esc(a.patientName) + (isNewAppt(a) ? ' <span class="appt-new-chip">New Patient</span>' : '') + '</h3>'
+      + '<div class="flex gap-2 mt-1.5"><span class="appt-pill" style="background:#e6f4fb;color:#037fc0">' + esc(a.type||'Session') + '</span>' + statusChip(a._status) + '</div></div>'
+      + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="PrismAppt.closeDetail()">✕</button></div>'
+      + '<div class="space-y-1.5 text-sm font-bold text-slate-600 mb-4">'
+      + '<div>Patient ID: <span class="text-slate-900">' + esc(isNewAppt(a) ? 'New Patient (not enrolled yet)' : (a.patientId||'\u2014')) + '</span></div>'
+      + '<div>Phone: <span class="text-slate-900">' + esc(a.phone||'—') + '</span></div>'
+      + '<div>' + (isNewAppt(a) ? 'Problem' : 'Diagnosis') + ': <span class="text-slate-900">' + esc((a._patient && a._patient.diag) || newProblem(a) || '\u2014') + '</span></div>'
+      + '<div>Doctor: <span class="text-slate-900">' + esc(a.doctor||'—') + '</span></div>'
+      + '<div>Time: <span class="text-slate-900">' + esc(fmtDate(a.date)) + ', ' + esc(fmtTime(a.time)) + ' (45 min)</span></div>'
+      + '<div class="text-[11px] text-slate-400">Arrived ✓ auto when session is logged · Missed ✕ auto if no log after time</div></div>'
+      + '<div class="grid grid-cols-2 gap-2">'
+      + '<button class="appt-btn" style="background:#22c55e;color:#fff" onclick="PrismAppt.sendReminder(\'' + esc(a.id) + '\')">WhatsApp Reminder</button>'
+      + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="PrismAppt.callPatient(\'' + esc(a.phone||'') + '\')">Call</button>'
+      + '<button class="appt-btn" style="background:#059669;color:#fff" onclick="PrismAppt.markArrived(\'' + esc(a.id) + '\')">Mark Arrived</button>'
+      + '<button class="appt-btn" style="background:#e6f4fb;color:#037fc0" onclick="PrismAppt.reschedule(\'' + esc(a.id) + '\')">Reschedule</button>'
+      + '<button class="appt-btn" style="background:#037fc0;color:#fff" onclick="PrismAppt.closeDetail();PrismAppt.bookNext(\'' + esc(a.id) + '\')">Book Next</button>'
+      + '<button class="appt-btn" style="background:#fff1f2;color:#be123c" onclick="PrismAppt.cancelAppt(\'' + esc(a.id) + '\')">Cancel</button>'
+      + (a.seriesId
+          ? '<button class="appt-btn" style="background:#fef3c7;color:#92400e" onclick="PrismAppt.stopRepeat(\'' + esc(a.seriesId) + '\')">Stop Repeat</button>'
+            + '<button class="appt-btn" style="background:#cdeaf7;color:#037fc0" onclick="PrismAppt.rescheduleSeries(\'' + esc(a.id) + '\')">Reschedule Series</button>'
+          : '')
+      + '</div></div>';
+    document.body.appendChild(el);
+  }
+  function updateStatus(id, status){
+    return backend({action:'updateAppointment', id:id, status:status})
+      .then(function(){ closeModal('appt-detail-modal'); return load(true); })
+      .catch(function(err){ toast('Update failed: ' + (err.message||err), 'error'); });
+  }
+
+  /* ---------- public actions ---------- */
+  window.PrismAppt = {
+    openQuickBook: openQuickBook,
+    closeQuickBook: function(){ closeModal('appt-qb-modal'); },
+    openDetail: openDetail,
+    closeDetail: function(){ closeModal('appt-detail-modal'); },
+    shiftWeek: function(n){ state.weekStart = new Date(addDays(ymd(state.weekStart), n) + 'T00:00:00'); render(); },
+    goToday: function(){ state.weekStart = startOfDay(new Date()); render(); },
+    qbSet: function(k, v){
+      if (k==='time' && !validApptTime(v)) { toast('Time must be between 7:00 AM and 10:00 PM.', 'warning'); return; }
+      state.qb[k] = v; renderQuickBook();
+      var inp = document.getElementById('appt-qb-search'); if (inp) inp.value = state.qb.query; },
+    qbSearch: function(v){
+      state.qb.query = v;
+      if (state.qb.patient && state.qb.patient.name !== v) state.qb.patient = null;
+      var pos = null, inp = document.getElementById('appt-qb-search');
+      if (inp) pos = inp.selectionStart;
+      renderQuickBook();
+      inp = document.getElementById('appt-qb-search');
+      if (inp) { inp.focus(); if (pos != null) try { inp.setSelectionRange(pos, pos); } catch(e){} }
+    },
+    qbPick: function(id){
+      var p = patientById(id); if (!p) return;
+      state.qb.patient = p; state.qb.query = p.name;
+      if (p.doctor) state.qb.doctor = p.doctor;
+      renderQuickBook();
+    },
+    qbCustomTime: function(v){
+      if (!validApptTime(v)) { toast('Time must be between 7:00 AM and 10:00 PM.', 'warning'); renderQuickBook(); return; }
+      state.qb.time = v; renderQuickBook();
+    },
+    qbBook: qbBook,
+    bookNext: bookNext,
+    qbMode: function(m){
+      state.qb.mode = m;
+      if (m === 'new' && !state.qb.existingId) { state.qb.type = 'Assessment'; state.qb.repeat = false; }
+      renderQuickBook();
+    },
+    qbNew: function(k, v){ state.qb[k] = v; },
+    closeSuccess: function(){ closeModal('appt-success-modal'); },
+    setAutoWa: function(on){
+      try { localStorage.setItem('prismApptAutoWa', on ? '1' : '0'); } catch(e){}
+      toast(on ? 'Auto WhatsApp on booking: ON' : 'Auto WhatsApp on booking: OFF', 'info');
+      render();
+    },
+    waConfirm: function(id){
+      var a = state.list.filter(function(x){ return x.id === id; })[0];
+      if (!a) return;
+      var series = a.seriesId ? state.list.filter(function(x){
+        return x.seriesId === a.seriesId && !/cancel/i.test(x.status||''); }).length : 1;
+      waOpen(a.phone, waText('confirm', a, {count:series, repeatKind:a.repeatKind}));
+      backend({action:'updateAppointment', id:id, confirmSent:true})
+        .then(function(){ a.confirmSent = true; }).catch(function(){});
+    },
+    viewBooked: function(date, id){
+      closeModal('appt-success-modal');
+      state.highlightDate = date || null;
+      state.highlightId = id || null;
+      if (date) state.weekStart = new Date(date + 'T00:00:00');
+      if (typeof switchTab === 'function') switchTab('appointments');
+      render();
+      setTimeout(function(){
+        var el = document.querySelector('.appt-block.appt-highlight') ||
+                 document.querySelector('.appt-cell.appt-highlight');
+        if (el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'center'});
+      }, 350);
+    },
+    markArrived: function(id){ updateStatus(id, 'Arrived'); },
+    cancelAppt: function(id){
+      if (!window.confirm('Cancel this appointment?')) return;
+      var a = state.list.filter(function(x){ return x.id === id; })[0];
+      var waTab = waPreOpen();
+      backend({action:'updateAppointment', id:id, status:'Cancelled'})
+        .then(function(){
+          closeModal('appt-detail-modal');
+          if (a && autoWaOn()) {
+            state._waDate = a.date;
+            waAutoSend(waTab, a.phone, waText('cancel', a), null, null);
+          } else if (waTab) { try { waTab.close(); } catch(e){} }
+          toast('Appointment cancelled.', 'success');
+          return load(true);
+        })
+        .catch(function(err){
+          if (waTab) { try { waTab.close(); } catch(e){} }
+          toast('Cancel failed: ' + (err.message||err), 'error');
+        });
+    },
+    reschedule: function(id){ closeModal('appt-detail-modal'); openQuickBook(null, null, null, null, id); },
+    stopRepeat: function(seriesId){
+      if (!window.confirm('Stop repeat? Future appointments in this series will be cancelled.')) return;
+      backend({action:'cancelAppointmentSeries', seriesId:seriesId, fromDate:ymd(new Date())})
+        .then(function(){ closeModal('appt-detail-modal'); toast('Repeat stopped. Future appointments cancelled.', 'success'); return load(true); })
+        .catch(function(err){ toast('Stop repeat failed: ' + (err.message||err), 'error'); });
+    },
+    rescheduleSeries: function(id){
+      closeModal('appt-detail-modal');
+      openQuickBook(null, null, null, null, id);
+      if (state.qb) state.qb.seriesReschedule = true;
+      renderQuickBook();
+    },
+    callPatient: function(phone){
+      var d = phone10(phone); if (!d) { toast('Mobile number not available.', 'warning'); return; }
+      window.location.href = 'tel:' + d;
+    },
+    sendReminder: function(id){
+      var a = state.list.filter(function(x){ return x.id===id; })[0]; if (!a) return;
+      waOpen(a.phone, waText('reminder', a));
+      backend({action:'updateAppointment', id:id, reminderSent:true})
+        .then(function(){ a.reminderSent = true; render(); }).catch(function(){});
+    },
+    waMissed: function(id){
+      var a = state.list.filter(function(x){ return x.id===id; })[0];
+      if (a) waOpen(a.phone, waText('missed', a));
+    },
+    waReassess: function(pid){
+      var p = patientById(pid); if (p) waOpen(p.phone, waText('reassess', {patientName:p.name}));
+    },
+    waInactive: function(pid){
+      var p = patientById(pid);
+      if (p) waOpen(p.phone, 'Hello ' + p.name + ', we have not seen you for some days. Please reply to book your next physiotherapy session at Prism Physiotherapy.\n\nWarm regards,\nTeam *Prism Physiotherapy*');
+    },
+    retryLoad: function(){ state.loaded=false; state.loadError=''; load(true); },
+    setActiveFilter: function(f){ state.activeFilter=f; render();
+      var sec=document.getElementById('appt-active-list');
+      if (sec && sec.scrollIntoView) sec.scrollIntoView({block:'nearest'}); },
+    activeSearch: function(v){ state.activeSearch=v;
+      var el=document.getElementById('appt-active-list');
+      if (el) el.innerHTML = activeListHtml(activeCases()); },
+    bookActive: function(pid){
+      openQuickBook(pid);
+      if (state.qb && state.qb.patient) {
+        var info = packageInfo(state.qb.patient);
+        if (!info.isPackage || (info.remaining!==null && info.remaining>0)) state.qb.repeat = true;
+        renderQuickBook();
+      }
+    },
+    waActive: function(pid){
+      var p = patientById(pid); if (!p) return;
+      waOpen(p.phone, 'Hello ' + p.name + ', please book your next physiotherapy session at Prism Physiotherapy. Reply to confirm your time.\n\nWarm regards,\nTeam *Prism Physiotherapy*');
+    },
+    setDoctorFilter: function(f){ state.doctorFilter=f; render(); },
+    apptSearch: function(v){
+      state.search=v;
+      var pos=null, inp=document.getElementById('appt-search');
+      if (inp) pos=inp.selectionStart;
+      render();
+      inp=document.getElementById('appt-search');
+      if (inp){ inp.focus(); if (pos!=null) try{ inp.setSelectionRange(pos,pos); }catch(e){} }
+    },
+    openStat: function(k){
+      state.statPanel = k;
+      if (k==='missed') state.missedTab='missed';
+      if (!window.__apptStatEsc) {
+        window.__apptStatEsc = true;
+        document.addEventListener('keydown', function(e){
+          if (e.key === 'Escape' && state.statPanel) { state.statPanel=''; render(); }
+        });
+      }
+      render();
+    },
+    closeStat: function(){ state.statPanel=''; render(); },
+    setMissedTab: function(t){ state.missedTab=t; render(); },
+    setSelectedDate: function(d){ state.selectedDate=d; render(); },
+    waAppt: function(id){
+      var a = state.list.filter(function(x){ return x.id===id; })[0];
+      if (a) waOpen(a.phone, waText('reminder', a));
+    },
+    render: render, load: load
+  };
+
+  /* ---------- Overview + Book Appointment button beside New Patient / Log Session ---------- */
+  function injectOverviewButton(){
+    var existing = document.getElementById('dash-book-appt-btn');
+    var logBtn = document.getElementById('dash-log-session-btn');
+    var quick = document.getElementById('dash-quick-actions');
+    if (existing && quick) {
+      if (existing.parentElement !== quick) quick.appendChild(existing);
+      return true;
+    }
+    if (existing) return false;
+    if (logBtn && quick) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.id = 'dash-book-appt-btn';
+      b.className = logBtn.className;
+      b.style.background = '#037fc0';
+      b.style.color = '#fff';
+      b.innerHTML = '<span style="font-weight:900">+ Book Appointment</span>';
+      b.addEventListener('click', function(){ openQuickBook(); });
+      quick.appendChild(b);
+      return true;
+    }
+    return false;
+  }
+  var tries = 0;
+  var iv = setInterval(function(){
+    tries++;
+    if (injectOverviewButton() || tries > 40) {
+      clearInterval(iv);
+      if (false && !document.getElementById('dash-book-appt-btn')) {
+        var greet = document.getElementById('overview-greeting-card');
+        if (greet) {
+          var b2 = document.createElement('button');
+          b2.type = 'button'; b2.id = 'dash-book-appt-btn';
+          b2.className = 'appt-btn';
+          b2.style.cssText = 'background:#037fc0;color:#fff;margin-left:auto';
+          b2.textContent = '+ Book Appointment';
+          b2.addEventListener('click', function(){ openQuickBook(); });
+          greet.appendChild(b2);
+        }
+      }
+    }
+  }, 500);
+
+  /* ---------- top navigation pill (nav-final.js builds the pill bar) ---------- */
+  function injectTopNavPill(){
+    var menu = document.querySelector('.nav-final-pill-menu');
+    if (!menu) return false;
+    if (menu.querySelector('[data-nav-tab="appointments"]')) return true;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'nav-btn nav-final-pill';
+    btn.setAttribute('data-nav-tab', 'appointments');
+    btn.innerHTML = '<span aria-hidden="true">\uD83D\uDCC5</span>Appointments';
+    btn.addEventListener('click', function(){
+      if (typeof switchTab === 'function') switchTab('appointments', btn);
+    });
+    var inquiry = menu.querySelector('[data-nav-tab="inquiry"]');
+    if (inquiry && inquiry.nextSibling) menu.insertBefore(btn, inquiry.nextSibling);
+    else menu.appendChild(btn);
+    return true;
+  }
+  var navTries = 0;
+  var navIv = setInterval(function(){
+    navTries++;
+    if (injectTopNavPill() || navTries > 60) clearInterval(navIv);
+  }, 500);
+
+  /* ---------- switchTab hook ---------- */
+  function hookSwitchTab(){
+    if (typeof window.switchTab !== 'function' || window.switchTab._apptHooked) return;
+    var orig = window.switchTab;
+    var wrapped = function(id, btn, isBack){
+      if (String(id).replace(/^tab-/, '') !== 'appointments' && state.statPanel) {
+        state.statPanel = '';
+        var openPanel = document.getElementById('appt-stat-panel');
+        if (openPanel) openPanel.remove();
+      }
+      var r = orig.apply(this, arguments);
+      if (String(id).replace(/^tab-/, '') === 'appointments') {
+        try {
+          var t = document.getElementById('tab-title');
+          if (t) t.innerText = 'APPOINTMENTS';
+          document.title = 'Prism ClinioSphere | Appointments';
+          render();
+          load(false);
+        } catch(e) {
+          var root = document.getElementById('appt-root');
+          if (root) root.innerHTML = '<div class="rounded-2xl border border-rose-200 bg-rose-50 p-4"><p class="text-sm font-black text-rose-700">Appointments could not open. Rest of PMS is working normally.</p></div>';
+        }
+      }
+      return r;
+    };
+    wrapped._apptHooked = true;
+    window.switchTab = wrapped;
+  }
+  hookSwitchTab();
+  setTimeout(hookSwitchTab, 1500);
+  setTimeout(hookSwitchTab, 4000);
+  document.addEventListener('DOMContentLoaded', function(){ injectStyles(); hookSwitchTab(); });
+})();
+
+</script>
 <div id="today-patient-modal" class="today-patient-modal" role="dialog" aria-modal="true" aria-labelledby="today-patient-title" aria-hidden="true">
   <div class="today-patient-card">
     <div class="today-patient-head">
