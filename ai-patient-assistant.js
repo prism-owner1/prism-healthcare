@@ -3038,7 +3038,7 @@
 
                 const title = isHi ? `📅 सेशन उपस्थिति रिकॉर्ड (${attendedCount} सत्र)` : `📅 Session Attendance History (${attendedCount} Sessions)`;
                 const text = isHi
-                    ? `📅 **${ctx.name} जी, आपके क्लिनिकल सेशन उपस्थिति का आधिकारिक विवरण (Google Sheet Records):**\n\n` +
+                    ? `📅 **${ctx.name} जी, आपके क्लिनिकल सेशन उपस्थिति का आधिकारिक विवरण (क्लिनिक डेटाबेस रिकॉर्ड):**\n\n` +
                       `• **कुल पूरे किए गए सेशन:** **${attendedCount} सेशन**\n` +
                       `• **केस स्थिति:** **${status}**\n` +
                       `• **प्रथम सेशन (शुरुआत):** **${firstDate}**\n` +
@@ -3047,7 +3047,7 @@
                       `• **प्रति सेशन शुल्क दर:** **${rate}**\n\n` +
                       `📝 **हाल ही के उपस्थित सेशन की तिथियां:**\n` + listStr + `\n\n` +
                       `*प्रत्येक सेशन की विस्तृत रसीद और कटौती देखने के लिए पासबुक टैब खोलें।*`
-                    : `📅 **${ctx.name}, official session attendance history verified from Google Sheet:**\n\n` +
+                    : `📅 **${ctx.name}, official session attendance history verified from clinic database:**\n\n` +
                       `• **Total Attended Sessions:** **${attendedCount} Sessions**\n` +
                       `• **Rehabilitation Status:** **${status}**\n` +
                       `• **First Session (Enrollment):** **${firstDate}**\n` +
@@ -3087,7 +3087,7 @@
 
                 const title = isHi ? "💳 वॉलेट एवं खाता स्थिति" : "💳 Wallet & Account Balance Ledger";
                 const text = isHi
-                    ? `💳 **${ctx.name} जी, आपके खाते की वित्तीय स्थिति (Google Sheet Ledger):**\n\n` +
+                    ? `💳 **${ctx.name} जी, आपके खाते की वित्तीय स्थिति (क्लिनिक डेटाबेस रिकॉर्ड):**\n\n` +
                       `• **सक्रिय वॉलेट बैलेंस (Wallet Balance):** **${bal}**\n` +
                       `• **बकाया राशि (Outstanding Due):** **${due}**\n` +
                       `• **कवर किए गए शेष सेशन:** **${rem}**\n` +
@@ -3095,7 +3095,7 @@
                       `• **उपचारक डॉक्टर:** **${ctx.doctor}**\n\n` +
                       `💵 **अग्रिम भुगतान एवं डिपॉजिट रिकॉर्ड:**\n` + payListStr + `\n\n` +
                       `💡 *प्रिज्म हेल्थकेयर में प्रत्येक क्लिनिकल सेशन के बाद सेशन शुल्क वॉलेट से पारदर्शी रूप से घटाया जाता है।*`
-                    : `💳 **${ctx.name}, live account financial balance verified from Google Sheet:**\n\n` +
+                    : `💳 **${ctx.name}, live account financial balance verified from clinic database:**\n\n` +
                       `• **Active Wallet Balance:** **${bal}**\n` +
                       `• **Outstanding Pending Due:** **${due}**\n` +
                       `• **Covered Sessions in Wallet:** **${rem}**\n` +
@@ -3175,7 +3175,7 @@
                     }).join('\n\n');
 
                     const intro = isHi
-                        ? `🏋️ **${ctx.name} जी, आपके शीट चार्ट पर दर्ज आधिकारिक होम-व्यायाम (${exList.length} व्यायाम):**\n\n`
+                        ? `🏋️ **${ctx.name} जी, आपके क्लिनिक डेटाबेस रिकॉर्ड में दर्ज आधिकारिक होम-व्यायाम (${exList.length} व्यायाम):**\n\n`
                         : `🏋️ **${ctx.name}, official prescribed exercises recorded on your chart (${exList.length} Exercises):**\n\n`;
 
                     const clinicalAdvice = isHi
@@ -3227,7 +3227,7 @@
                     }).join('\n\n');
 
                     text = isHi
-                        ? `📝 **${ctx.name} जी, आपके उपचारक विशेषज्ञ ${ctx.doctor} द्वारा शीट पर दर्ज आधिकारिक निर्देश (${instList.length} निर्देश):**\n\n` + instFormatted +
+                        ? `📝 **${ctx.name} जी, आपके उपचारक विशेषज्ञ ${ctx.doctor} द्वारा डेटाबेस में दर्ज आधिकारिक निर्देश (${instList.length} निर्देश):**\n\n` + instFormatted +
                           `\n\n💡 *इन निर्देशों का सख्ती से पालन करने से दोबारा चोट लगने का जोखिम खत्म होता है और रिकवरी दोगुनी गति से होती है।*`
                         : `📝 **${ctx.name}, official clinical directives prescribed by ${ctx.doctor} (${instList.length} Directives):**\n\n` + instFormatted +
                           `\n\n💡 *Strict adherence to these directives prevents aggravating tissue strain and speeds functional recovery.*`;
@@ -3262,8 +3262,8 @@
                 };
             }
 
-            // 3F. Complete Master Sheet Dossier (Comprehensive Google Sheet Record)
-            if (/(sheet data|sheet record|my record|mera record|sheet details|pura record|all data|dossier|full profile|sabhi record|complete record|data from sheet|master record)/i.test(q)) {
+            // 3F. Complete Clinic Record (Comprehensive Clinic Database Record)
+            if (/(sheet data|sheet record|clinic database|database record|complete clinic record|my record|mera record|sheet details|pura record|all data|dossier|full profile|sabhi record|complete record|data from sheet|master record)/i.test(q)) {
                 const attendedCount = ctx.attendedCount || 0;
                 const status = ctx.caseStatus || "Active Rehabilitation";
                 const firstDate = ctx.firstVisitDate || "N/A";
@@ -3276,9 +3276,9 @@
                 const exCount = (ctx.exercises || []).length;
                 const billCount = (ctx.bills || []).length;
 
-                const title = isHi ? `📄 संपूर्ण मरीज रिकॉर्ड: ${ctx.name}` : `📄 Master Sheet Dossier: ${ctx.name}`;
+                const title = isHi ? `📄 संपूर्ण मरीज रिकॉर्ड: ${ctx.name}` : `📄 Complete Clinic Record: ${ctx.name}`;
                 const text = isHi
-                    ? `📋 **${ctx.name} जी, आपके गूगल शीट का संपूर्ण क्लिनिकल प्रोफाइल रिकॉर्ड:**\n\n` +
+                    ? `📋 **${ctx.name} जी, आपके क्लिनिक डेटाबेस का संपूर्ण क्लिनिकल प्रोफाइल रिकॉर्ड:**\n\n` +
                       `👤 **मरीज पहचान एवं व्यक्तिगत विवरण:**\n` +
                       `• **पेशेंट आईडी:** **${ctx.id}**\n` +
                       `• **नाम:** **${ctx.name}**\n` +
@@ -3298,12 +3298,12 @@
                       `• **वॉलेट बैलेंस:** **${bal}**\n` +
                       `• **बकाया राशि:** **${due}**\n` +
                       `• **प्रति सत्र दर:** **${rate}**\n\n` +
-                      `📝 **शीट पर दर्ज प्रिस्क्रिप्शन:**\n` +
+                      `📝 **डेटाबेस में दर्ज प्रिस्क्रिप्शन:**\n` +
                       `• **डॉक्टर निर्देश:** **${instCount} निर्देश दर्ज**\n` +
                       `• **होम-व्यायाम:** **${exCount} व्यायाम दर्ज**\n` +
                       `• **जारी बिल:** **${billCount} इनवॉइस दर्ज**\n\n` +
-                      `*यह सभी आंकड़े आपके क्लिनिक के लाइव Google Sheet से सीधे सत्यापित हैं।*`
-                    : `📋 **${ctx.name}, your complete clinical master record verified from Google Sheet:**\n\n` +
+                      `*यह सभी आंकड़े आपके क्लिनिक डेटाबेस से सीधे सत्यापित हैं।*`
+                    : `📋 **${ctx.name}, your complete clinical record verified from clinic database:**\n\n` +
                       `👤 **Demographics & Profile:**\n` +
                       `• **Patient ID:** **${ctx.id}**\n` +
                       `• **Name:** **${ctx.name}**\n` +
@@ -3323,11 +3323,11 @@
                       `• **Active Wallet Balance:** **${bal}**\n` +
                       `• **Outstanding Due:** **${due}**\n` +
                       `• **Per-Session Rate:** **${rate}**\n\n` +
-                      `📝 **Active Sheet Prescriptions:**\n` +
+                      `📝 **Active Prescriptions on Record:**\n` +
                       `• **Doctor Directives:** **${instCount} Directives on file**\n` +
                       `• **Prescribed Exercises:** **${exCount} Exercises on file**\n` +
                       `• **Official Bills:** **${billCount} Statements on file**\n\n` +
-                      `*All data points are synchronized live with your clinic's Google Sheet database.*`;
+                      `*All data points are synchronized live with your clinic database.*`;
 
                 return {
                     title,
@@ -3361,7 +3361,7 @@
 
                 // Append custom directives from sheet
                 if (ctx.instructions && ctx.instructions.length > 0) {
-                    text += isHi ? `\n\n📝 **आपके शीट चार्ट पर दर्ज डॉक्टर निर्देश (${ctx.instructions.length}):**\n` : `\n\n📝 **Doctor Directives Prescribed on Your Chart (${ctx.instructions.length}):**\n`;
+                    text += isHi ? `\n\n📝 **आपके क्लिनिक डेटाबेस रिकॉर्ड में दर्ज डॉक्टर निर्देश (${ctx.instructions.length}):**\n` : `\n\n📝 **Doctor Directives Prescribed on Your Chart (${ctx.instructions.length}):**\n`;
                     ctx.instructions.forEach((inst, i) => {
                         const title = inst[2] || `Instruction #${i+1}`;
                         const note = inst[4] || '';
@@ -4286,7 +4286,7 @@ STRICT GUIDELINES:
         ["🧘 Prescribed Exercises","🧘 निर्धारित व्यायाम"],["🧘 My Exercises","🧘 मेरे व्यायाम"],["🏋️ My Exercises","🏋️ मेरे व्यायाम"],
         ["📋 Doctor Directives","📋 डॉक्टर निर्देश"],["📋 Directives","📋 डॉक्टर निर्देश"],
         ["📅 Attendance","📅 उपस्थिति"],["💳 Wallet & Balance","💳 वॉलेट और बैलेंस"],["💳 Wallet","💳 वॉलेट"],
-        ["🧾 Official Bills","🧾 आधिकारिक बिल"],["📄 Master Sheet Dossier","📄 पूरा रिकॉर्ड"],
+        ["🧾 Official Bills","🧾 आधिकारिक बिल"],["📄 Complete Record","📄 पूरा रिकॉर्ड"],
         ["🛣️ Treatment Roadmap","🛣️ उपचार की योजना"],["❄️ Ice or Heat?","❄️ गरम या ठंडा सेंक?"],["❄️ Ice or Heat","❄️ गरम या ठंडा सेंक"],
         ["🛌 Sleeping Posture","🛌 सोने की स्थिति"],["🥗 Healing Diet","🥗 रिकवरी के लिए खाना"],["⚠️ Red Flag Symptoms","⚠️ खतरे के लक्षण"],
         ["👨‍⚕️ Know Your Doctor","👨‍⚕️ अपने डॉक्टर को जानें"],["👨‍⚕️ View Doctor Profile","👨‍⚕️ डॉक्टर का विवरण देखें"],
@@ -4398,7 +4398,7 @@ STRICT GUIDELINES:
                 { label: L(`📅 Attendance (${attCount} Sessions)`, `📅 उपस्थिति (${attCount} सेशन)`), prompt: "Show my session attendance history" },
                 { label: L(`💳 Wallet & Balance (${balStr})`, `💳 वॉलेट और बैलेंस (${balStr})`), prompt: "What is my wallet balance and billing status?" },
                 { label: L(`🧾 Official Bills (${billCount})`, `🧾 आधिकारिक बिल (${billCount})`), prompt: "Show my official bills and receipts" },
-                { label: L("📄 Master Sheet Dossier", "📄 पूरा रिकॉर्ड"), prompt: "Show my complete sheet record and dossier" },
+                { label: L("📄 Complete Record", "📄 पूरा रिकॉर्ड"), prompt: "Show my complete clinic record" },
                 { label: L("🛣️ Treatment Roadmap", "🛣️ उपचार की योजना"), prompt: "Explain my full treatment and recovery roadmap" },
                 { label: L("❄️ Ice or Heat?", "❄️ गरम या ठंडा सेंक?"), prompt: "When to use ice vs warm water bag?" },
                 { label: L("🛌 Sleeping Posture", "🛌 सोने की स्थिति"), prompt: "What is the best sleeping posture for my pain?" },
@@ -4644,7 +4644,7 @@ STRICT GUIDELINES:
                         const remStr = ctx.remainingSessions || "Regular";
 
                         appendMessage('bot', `Namaste ${ctx.name}!`,
-                            `Welcome to your **Prism Clinical Portal**. I have loaded your live rehabilitation record from Google Sheet:\n\n` +
+                            `Welcome to your **Prism Clinical Portal**. I have loaded your live rehabilitation record from clinic database:\n\n` +
                             `• **Registered Diagnosis:** **${ctx.diagnosis}**\n` +
                             `• **Treating Lead Consultant:** **${ctx.doctor}** (${ctx.doctorRegNo})\n` +
                             `• **Rehabilitation Status:** **${ctx.caseStatus}**\n` +
@@ -4724,7 +4724,7 @@ STRICT GUIDELINES:
                     const remStr = ctx.remainingSessions || "Regular";
 
                     appendMessage('bot', `Namaste ${ctx.name}!`,
-                        `Your conversation has been reset. I am synchronized with your live Google Sheet file:\n\n` +
+                        `Your conversation has been reset. I am synchronized with your live clinic database record:\n\n` +
                         `• **Diagnosis:** **${ctx.diagnosis}**\n` +
                         `• **Doctor:** **${ctx.doctor}** (${ctx.doctorRegNo})\n` +
                         `• **Sessions Attended:** **${attCount}** (${ctx.caseStatus})\n` +
