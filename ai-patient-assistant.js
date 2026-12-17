@@ -2429,16 +2429,17 @@
         const two = structured.length > 1 && initial !== latest;
         const d = (latest && latest.data) || {}, di = (initial && initial.data) || {};
         const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isNaN(n) ? null : n; };
+        const isDone = v => v != null && !['', 'nd', 'n/d', 'not done', 'not-done', 'notdone', 'not tested', 'nt', 'na', 'n/a', '—', '-', 'none'].includes(String(v).trim().toLowerCase()); // UIFIX51: patient never sees not-done tests/items
         const fmtD = s => { const dt = new Date(s); return (!s || isNaN(dt.getTime())) ? String(s || '').slice(0, 10)
             : dt.toLocaleDateString(isHi ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
         const lines = [];
         const diag = d.diagnosis || ctx.diagnosis || '';
-        if (diag) lines.push(L(`**Condition:** ${diag}${d.side ? ' (' + d.side + ')' : ''}`, `**स्थिति:** ${diag}${d.side ? ' (' + d.side + ')' : ''}`));
+        if (isDone(diag)) lines.push(L(`**Condition:** ${diag}${d.side ? ' (' + d.side + ')' : ''}`, `**स्थिति:** ${diag}${d.side ? ' (' + d.side + ')' : ''}`));
         const chief = (extras && extras.chiefComplaint) || (latest && latest.subjective && latest.subjective !== diag ? latest.subjective : '');
-        if (chief) lines.push(L(`**Chief complaint:** ${chief}`, `**मुख्य शिकायत:** ${chief}`));
+        if (isDone(chief)) lines.push(L(`**Chief complaint:** ${chief}`, `**मुख्य शिकायत:** ${chief}`));
         if (latest) lines.push(L(`**Assessment date:** ${fmtD(latest.date)}${two ? ' (first: ' + fmtD(initial.date) + ')' : ''}`,
                                  `**असेसमेंट तिथि:** ${fmtD(latest.date)}${two ? ' (पहला: ' + fmtD(initial.date) + ')' : ''}`));
-        const vasOf = data => { const sc = (data && data.scales) || {}; const k = Object.keys(sc).find(x => /vas/i.test(x) && sc[x] !== '' && sc[x] != null); return k ? sc[k] : null; };
+        const vasOf = data => { const sc = (data && data.scales) || {}; const k = Object.keys(sc).find(x => /vas/i.test(x) && isDone(sc[x])); return k ? sc[k] : null; };
         const vL = vasOf(d), vI = two ? vasOf(di) : null;
         if (vL != null) {
             let s = L(`**Pain (VAS):** ${vI != null ? vI + '/10 → ' : ''}${vL}/10`, `**दर्द (VAS):** ${vI != null ? vI + '/10 → ' : ''}${vL}/10`);
@@ -2452,39 +2453,39 @@
         const romKeys = Array.from(new Set([].concat(Object.keys(di.rom || {}), Object.keys(d.rom || {}))));
         const romLines = romKeys.map(k => {
             const A = (di.rom || {})[k] || {}, B = (d.rom || {})[k] || {};
-            const cell = o => [o.arom ? 'AROM ' + o.arom + '°' : '', o.prom ? 'PROM ' + o.prom + '°' : ''].filter(Boolean).join(', ');
-            if (!cell(A) && !cell(B)) return '';
+            const cell = o => [isDone(o.arom) ? 'AROM ' + o.arom + '°' : '', isDone(o.prom) ? 'PROM ' + o.prom + '°' : ''].filter(Boolean).join(', ');
+            if (!cell(B)) return ''; // UIFIX51: latest not done -> hide
             const gain = (two && num(A.arom) != null && num(B.arom) != null) ? num(B.arom) - num(A.arom) : null;
-            return `• ${k}: ${two && cell(A) ? cell(A) + ' → ' : ''}${cell(B) || '—'}${gain ? ` (${gain > 0 ? '+' : ''}${gain}°)` : ''}`;
+            return `• ${k}: ${two && cell(A) ? cell(A) + ' → ' : ''}${cell(B)}${gain ? ` (${gain > 0 ? '+' : ''}${gain}°)` : ''}`;
         }).filter(Boolean);
         if (romLines.length) lines.push(L('**Movement (ROM):**\n', '**मूवमेंट (ROM):**\n') + romLines.join('\n'));
         const testLines = [];
         ['tests', 'lengthTests'].forEach(g => {
             Array.from(new Set([].concat(Object.keys(di[g] || {}), Object.keys(d[g] || {})))).forEach(k => {
                 const A = (di[g] || {})[k], B = (d[g] || {})[k];
-                if (!A && !B) return;
+                if (!isDone(B)) return; // UIFIX51: latest not done -> patient never sees this test
                 let note = '';
                 if (two && /pos/i.test(String(A || '')) && /neg/i.test(String(B || ''))) note = L(' — improved ✅', ' — सुधार हुआ ✅');
-                testLines.push(`• ${k}: ${two && A ? A + ' → ' : ''}${B || '—'}${note}`);
+                testLines.push(`• ${k}: ${two && isDone(A) ? A + ' → ' : ''}${B}${note}`);
             });
         });
         if (testLines.length) lines.push(L('**Special tests:**\n', '**स्पेशल टेस्ट:**\n') + testLines.join('\n'));
         const kv = (titleEn, titleHi, oI, oL, skip) => {
             const keys = Array.from(new Set([].concat(Object.keys(oI || {}), Object.keys(oL || {}))))
-                .filter(k => !(skip && skip.test(k)) && (((oL || {})[k] !== '' && (oL || {})[k] != null) || ((oI || {})[k] !== '' && (oI || {})[k] != null)));
+                .filter(k => !(skip && skip.test(k)) && isDone((oL || {})[k])); // UIFIX51: latest not done -> hide item
             if (!keys.length) return;
             const pretty = k => String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
             lines.push(L(`**${titleEn}:**\n`, `**${titleHi}:**\n`) + keys.map(k => {
                 const A = (oI || {})[k], B = (oL || {})[k];
-                return `• ${pretty(k)}: ${two && A != null && A !== '' && String(A) !== String(B) ? A + ' → ' : ''}${(B == null || B === '') ? A : B}`;
+                return `• ${pretty(k)}: ${two && isDone(A) && String(A) !== String(B) ? A + ' → ' : ''}${B}`;
             }).join('\n'));
         };
         kv('Muscle strength (MMT)', 'मांसपेशी ताकत (MMT)', di.mmt, d.mmt, null);
         kv('Functional scales', 'कार्यात्मक स्केल', di.scales, d.scales, /vas/i);
         kv('Other details', 'अन्य विवरण', di.fields, d.fields, null);
-        if (d.goals) lines.push(L(`**Your goals:** ${d.goals}`, `**आपके लक्ष्य:** ${d.goals}`));
-        if (d.precautions) lines.push(L(`**Precautions:** ${d.precautions}`, `**सावधानियाँ:** ${d.precautions}`));
-        if (d.notes) lines.push(L(`**Assessment notes:** ${d.notes}`, `**असेसमेंट नोट्स:** ${d.notes}`));
+        if (isDone(d.goals)) lines.push(L(`**Your goals:** ${d.goals}`, `**आपके लक्ष्य:** ${d.goals}`));
+        if (isDone(d.precautions)) lines.push(L(`**Precautions:** ${d.precautions}`, `**सावधानियाँ:** ${d.precautions}`));
+        if (isDone(d.notes)) lines.push(L(`**Assessment notes:** ${d.notes}`, `**असेसमेंट नोट्स:** ${d.notes}`));
         lines.push(L('**Next step:** Continue your prescribed exercises and clinic sessions. Review after 2 weeks, or sooner if pain increases.\n\n**Clinic Contact:** +91 97080 59081',
                      '**अगला कदम:** अपने निर्धारित व्यायाम और क्लिनिक सेशन जारी रखें। 2 सप्ताह बाद रिव्यू करें, या दर्द बढ़े तो उससे पहले आएं।\n\n**क्लिनिक संपर्क:** +91 97080 59081'));
         return { title: L('📋 My Assessment Summary', '📋 मेरे असेसमेंट का सारांश'), text: lines.join('\n\n'), actions };
