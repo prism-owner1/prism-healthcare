@@ -1461,6 +1461,33 @@
         return cautions.slice(0, 3);
     }
     function jsArg(s) { return "'" + String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n') + "'"; }
+
+    // Inline video inside card (no popup/redirect, one at a time)
+    window.toggleExInlineVideo = function(btn){
+        var card = btn.closest('.ex-card, .glass-card') || btn.parentElement;
+        var box = card ? card.querySelector('.ex-inline-video') : null;
+        if(!box){
+            box = document.createElement('div'); box.className='ex-inline-video hidden';
+            box.style.marginTop='10px';
+            (card||btn.parentElement).appendChild(box);
+        }
+        var isOpen = !box.classList.contains('hidden') && box.innerHTML;
+        document.querySelectorAll('.ex-inline-video').forEach(function(b){
+            var v=b.querySelector('video'); if(v){ try{v.pause();}catch(e){} }
+            b.innerHTML=''; b.classList.add('hidden');
+        });
+        document.querySelectorAll('[data-video]').forEach(function(b){
+            if(b!==btn && /Hide Video/.test(b.textContent)) b.innerHTML = b.innerHTML.replace('Hide Video','Watch Video');
+        });
+        if(isOpen){ btn.innerHTML = btn.innerHTML.replace('Hide Video','Watch Video'); return; }
+        var src = btn.getAttribute('data-video') || '';
+        if(!src) return;
+        box.innerHTML = '<video controls controlsList="nodownload" disablepictureinpicture playsinline oncontextmenu="return false" preload="metadata" style="width:100%;aspect-ratio:16/9;border-radius:14px;background:#000" src="'+src.replace(/"/g,'&quot;')+'"></video>';
+        box.classList.remove('hidden');
+        btn.innerHTML = btn.innerHTML.replace('Watch Video','Hide Video').replace('▶ Watch','▶ Hide');
+        var vid = box.querySelector('video'); if(vid){ vid.play().catch(function(){}); }
+    };
+
     function simpleCardHtml(ex, isAdded, addCall, removeCall) {
         injectExCss();
         const lvlCls = ex.difficulty === 'Easy' ? 'ex-easy' : (ex.difficulty === 'Medium' ? 'ex-med' : 'ex-adv');
@@ -1470,9 +1497,9 @@
             '<h5 class="ex-name">' + escapeHtml(ex.name) + '</h5>' +
             '<p class="ex-why">Benefit: ' + escapeHtml(ex.whySimple) + '</p>' +
             '<p class="ex-steps">' + escapeHtml(ex.steps) + '</p>' +
-            (ex.video ? '<a class="ex-video" href="' + escapeHtml(ex.video) + '" target="_blank" rel="noopener">\u25b6 Watch Video</a>' : '') +
+            (ex.video ? '<button type="button" class="ex-video" data-video="' + escapeHtml(ex.video) + '" onclick="toggleExInlineVideo(this)">\u25b6 Watch Video</button><div class="ex-inline-video hidden"></div>' : '') +
             (isAdded && !removeCall
-                ? '<span class="ex-assigned">\u2713 Assigned</span>'
+                ? '<span class="ex-assigned">\u2713 Selected</span>'
                 : isAdded
                 ? '<button type="button" onclick="' + removeCall + '" class="ex-add ex-on">\u2713 Added \u2014 tap to remove</button>'
                 : '<button type="button" onclick="' + addCall + '" class="ex-add">+ Add</button>') + '</div>';
@@ -1669,7 +1696,7 @@
             '<div class="ex-grid">' + suggestions.map(ex => {
                 const isAssigned = assignedSet.has(normalizeStr(ex.name));
                 const addCall = 'assignLibExerciseToPatient(' + [ex.region, ex.category, ex.name].map(jsArg).join(',') + ')';
-                return simpleCardHtml(ex, isAssigned, addCall, null);
+                return simpleCardHtml(ex, isAssigned, addCall, 'removeLibExerciseByName(' + jsArg(ex.name) + ')');
             }).join('') + '</div>' +
             (all.length > 6 ? '<button type="button" onclick="ClinicalExerciseRecommender.toggleTabExpanded(' + jsArg(p.name || patientName) + ')" class="ex-more">' + (tabExpanded ? 'Show Fewer Exercises' : 'Show More Exercises (' + (all.length - 6) + ' more)') + '</button>' : '') +
             '</div>';
