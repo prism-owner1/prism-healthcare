@@ -1561,6 +1561,7 @@ function searchEnrollHepExercises(query) {
                         : `<span class="px-2.5 py-1 rounded-lg text-[9px] font-black uppercase bg-amber-500 text-white hover:bg-amber-600 shadow-xs">+ Add</span>`
                     }
                 </div>
+                <div class="ex-inline-video hidden mt-3"></div>
             </div>
         `;
     }).join('');
@@ -19461,6 +19462,61 @@ window.clearExLibSearch = function() {
     renderExLibraryGrid();
 };
 
+
+// ===== Exercises tab one-click select (UIFIX44) =====
+window.normExKey = function(name){ return String(name||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(); };
+window.getAssignedPlansForExTab = function(){
+    const select=document.getElementById('ex-tab-patient-select');
+    const patientName=select?select.value:'';
+    const p=(patientLookup&&patientName)?patientLookup[patientName]:null;
+    if(!p) return {patientName:'',p:null,pid:'',plans:[]};
+    const pid=normId(p.id);
+    const plans=(window.exercisePlans&&window.exercisePlans[pid])?window.exercisePlans[pid]:((typeof exercisePlans!=='undefined'&&exercisePlans[pid])?exercisePlans[pid]:[]);
+    return {patientName,p,pid,plans};
+};
+window.refreshExTabSelectionUI = function(patientName){
+    renderExTabPatientExercises(patientName);
+    if(window.ClinicalExerciseRecommender&&ClinicalExerciseRecommender.renderTabExSuggestions){
+        try{ ClinicalExerciseRecommender.renderTabExSuggestions(patientName); }catch(e){}
+    }
+};
+window.renderExSelectedStrip = function(){
+    const grid=document.getElementById('ex-lib-grid'); if(!grid||!grid.parentNode) return;
+    let strip=document.getElementById('ex-selected-strip');
+    if(!strip){ strip=document.createElement('div'); strip.id='ex-selected-strip'; grid.parentNode.insertBefore(strip,grid); }
+    const {patientName,p,plans}=getAssignedPlansForExTab();
+    const seen=new Set(), unique=[];
+    (plans||[]).forEach(it=>{ const k=normExKey(it.name); if(k&&!seen.has(k)){seen.add(k);unique.push(it);} });
+    if(!p){ strip.innerHTML=''; return; }
+    strip.innerHTML = `<div class="mb-4 p-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 flex flex-wrap items-center gap-2">
+      <span class="text-[11px] font-black uppercase tracking-wider text-emerald-800">Selected (${unique.length})</span>
+      ${unique.length?unique.map(it=>`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-emerald-200 text-[11px] font-bold text-slate-700">${escapeExHtml(it.name)}<button type="button" title="Remove" data-ex-name="${escapeExHtml(it.name)}" onclick="removeLibExerciseByName(this.dataset.exName)" class="text-rose-500 font-black px-1">×</button></span>`).join(''):'<span class="text-[11px] font-semibold text-slate-500">Tap Add on any exercise to select it in one click.</span>'}
+      <span class="flex-1"></span>
+      ${unique.length?`<button type="button" onclick="deleteAllPatientExercises()" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-[10px] font-black uppercase text-slate-600">Clear</button>
+      <button type="button" onclick="showToast('Prescription is saved automatically on every selection','success')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-[10px] font-black uppercase">✓ Save Prescription</button>`:''}
+    </div>`;
+};
+window.removeLibExerciseByName = async function(exName){
+    const {patientName,p,pid,plans}=getAssignedPlansForExTab(); if(!p) return;
+    const key=normExKey(exName);
+    const before=plans.length;
+    const kept=plans.filter(it=>normExKey(it.name)!==key);
+    if(kept.length===before){ showToast('Exercise not found in routine','warning'); return; }
+    if(window.exercisePlans) window.exercisePlans[pid]=kept;
+    if(typeof exercisePlans!=='undefined') exercisePlans[pid]=kept;
+    refreshExTabSelectionUI(patientName);
+    showToast(`Removed "${exName}"`,'info');
+    try{ await syncToBackend({action:"deleteExercise",id:pid,exerciseName:exName}); }
+    catch(e){ console.warn('Delete exercise cloud error:',e); showToast('Removed locally; Sheet delete pending: '+e.message,'warning'); }
+};
+window.toggleLibExerciseSelection = function(region,category,exName){
+    const {plans}=getAssignedPlansForExTab();
+    if((plans||[]).some(it=>normExKey(it.name)===normExKey(exName))){
+        return removeLibExerciseByName(exName);
+    }
+    return assignLibExerciseToPatient(region,category,exName);
+};
+
 // Render Exercise Cards Grid from exercises.js
 window.renderExLibraryGrid = function() {
     const grid = document.getElementById('ex-lib-grid');
@@ -19486,7 +19542,8 @@ window.renderExLibraryGrid = function() {
     const p = (patientLookup && patientName) ? patientLookup[patientName] : null;
     const pid = p ? normId(p.id) : '';
     const assignedPlans = (pid && window.exercisePlans && window.exercisePlans[pid]) ? window.exercisePlans[pid] : ((pid && typeof exercisePlans !== 'undefined' && exercisePlans[pid]) ? exercisePlans[pid] : []);
-    const assignedNamesSet = new Set(assignedPlans.map(item => (item.name || '').trim().toLowerCase()));
+    const assignedNamesSet = new Set(assignedPlans.map(item => normExKey(item.name)));
+    if (typeof renderExSelectedStrip === 'function') renderExSelectedStrip();
 
     // Filter exercises
     const matched = [];
@@ -19529,6 +19586,7 @@ window.renderExLibraryGrid = function() {
         }
     }
 
+    { const seenKeys=new Set(); for(let i=matched.length-1;i>=0;i--){ const k=normExKey(matched[i].name); if(seenKeys.has(k)) matched.splice(i,1); else seenKeys.add(k); } }
     if (countLabel) {
         let label = `Showing ${Math.min(matched.length, currentLibDisplayLimit)} of ${matched.length} Exercises`;
         if (currentLibRegion === 'Suggested') {
@@ -19563,7 +19621,7 @@ window.renderExLibraryGrid = function() {
     const visibleItems = matched.slice(0, currentLibDisplayLimit);
 
     grid.innerHTML = visibleItems.map(ex => {
-        const isAssigned = assignedNamesSet.has(ex.name.trim().toLowerCase());
+        const isAssigned = assignedNamesSet.has(normExKey(ex.name));
         const cardBorderClass = isAssigned ? 'border-emerald-200 bg-emerald-50/20 shadow-sm' : 'border-slate-100 bg-white shadow-sm hover:shadow-md hover:border-indigo-100';
 
         let formattedSteps = (ex.steps || '').trim();
@@ -19592,22 +19650,19 @@ window.renderExLibraryGrid = function() {
                 <!-- Footer Actions -->
                 <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                     ${ex.video ? `
-                        <a href="${escapeExHtml(ex.video)}" target="_blank" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-[10px] font-black uppercase flex items-center gap-1 transition-all" title="Demonstration Video">
-                            <i data-lucide="play" class="w-3 h-3"></i> Video
-                        </a>
+                        <button type="button" data-video="${escapeExHtml(ex.video)}" onclick="toggleExInlineVideo(this)" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-[10px] font-black uppercase flex items-center gap-1 transition-all" title="Watch video in this card">
+                            <i data-lucide="play" class="w-3 h-3"></i> Watch Video
+                        </button>
                     ` : `<span class="text-[9px] font-bold text-slate-300">Standard HEP</span>`}
 
                     <div class="flex items-center gap-1.5">
                         ${isAssigned ? `
-                            <span class="px-2.5 py-1.5 bg-emerald-100 text-emerald-800 rounded-xl text-[10px] font-black uppercase flex items-center gap-1 shadow-sm">
-                                <i data-lucide="check" class="w-3 h-3 text-emerald-600"></i> Prescribed
-                            </span>
-                            <button data-ex-pid="${escapeExHtml(pid)}" data-ex-name="${escapeExHtml(ex.name)}" data-ex-patient="${escapeExHtml(patientName)}" onclick="handleRemoveBtnClick(this)" class="px-2 py-1.5 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white rounded-xl text-[10px] font-black uppercase transition-all" title="Remove from this patient">
-                                <i data-lucide="trash-2" class="w-3 h-3"></i>
+                            <button data-ex-region="${escapeExHtml(ex.region)}" data-ex-cat="${escapeExHtml(ex.category)}" data-ex-name="${escapeExHtml(ex.name)}" onclick="handleAssignBtnClick(this)" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-all" title="Tap to remove">
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i> ✓ Selected — tap to remove
                             </button>
                         ` : `
                             <button data-ex-region="${escapeExHtml(ex.region)}" data-ex-cat="${escapeExHtml(ex.category)}" data-ex-name="${escapeExHtml(ex.name)}" onclick="handleAssignBtnClick(this)" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-all">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Assign
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add
                             </button>
                         `}
                     </div>
@@ -19639,7 +19694,7 @@ window.handleAssignBtnClick = function(btn) {
     const region = btn.dataset.exRegion;
     const cat = btn.dataset.exCat;
     const name = btn.dataset.exName;
-    assignLibExerciseToPatient(region, cat, name);
+    toggleLibExerciseSelection(region, cat, name);
 };
 
 window.handleRemoveBtnClick = function(btn) {
@@ -19667,6 +19722,14 @@ window.assignLibExerciseToPatient = async function(region, category, exName) {
     const pid = normId(p.id);
     const displayName = stripSalutation(p.name || patientName);
 
+    // Duplicate guard: one exercise can be selected only once
+    const existingPlans = (window.exercisePlans && window.exercisePlans[pid]) ? window.exercisePlans[pid] : ((typeof exercisePlans !== 'undefined' && exercisePlans[pid]) ? exercisePlans[pid] : []);
+    if (existingPlans.some(item => normExKey(item.name) === normExKey(exName))) {
+        showToast(`"${exName}" is already selected`, 'info');
+        refreshExTabSelectionUI(patientName);
+        return;
+    }
+
     // Find exercise details in EXERCISE_LIBRARY
     const lib = getExerciseLibrary();
     let exObj = null;
@@ -19693,16 +19756,15 @@ window.assignLibExerciseToPatient = async function(region, category, exName) {
     };
 
     if (!window.exercisePlans) window.exercisePlans = {};
-    if (typeof exercisePlans !== 'undefined' && exercisePlans !== window.exercisePlans) {
-        if (!exercisePlans[pid]) exercisePlans[pid] = [];
-        exercisePlans[pid].push(newEx);
-    }
     if (!window.exercisePlans[pid]) window.exercisePlans[pid] = [];
     window.exercisePlans[pid].push(newEx);
+    if (typeof exercisePlans !== 'undefined' && exercisePlans !== window.exercisePlans) {
+        exercisePlans[pid] = window.exercisePlans[pid];
+    }
 
-    // Update UI immediately
-    renderExTabPatientExercises(patientName);
-    showToast(`"${exName}" prescribed for ${displayName}`, 'success');
+    // Update UI immediately (grid + suggested sync)
+    refreshExTabSelectionUI(patientName);
+    showToast(`"${exName}" selected for ${displayName}`, 'success');
 
     // Cloud background sync
     try {
@@ -19751,7 +19813,7 @@ window.deleteExTabExercise = async function(pid, index, exName, patientName) {
         exercisePlans[pid].splice(index, 1);
     }
 
-    renderExTabPatientExercises(patientName);
+    refreshExTabSelectionUI(patientName);
     showToast(`Deleted "${exName}"`, 'info');
 
     try {
