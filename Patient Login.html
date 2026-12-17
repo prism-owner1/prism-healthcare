@@ -420,7 +420,7 @@
             #portal-bottom-nav #portal-nav-ai.portal-nav-active{background:#eef2ff !important}
         }
 
-        /* UIFIX50: greeting strip above hero, laptop + mobile (approved
+        /* UIFIX51: greeting strip above hero, laptop + mobile (approved
            sample portal-sample-greeting-blue). flex class on strip keeps
            icon beside text against data-pages display rules. */
         #app-content main > #portal-greeting-strip{margin-bottom:0;display:flex !important;align-items:center !important}
@@ -645,7 +645,7 @@
         </header>
 
         <main class="max-w-4xl mx-auto p-4 sm:p-6 space-y-6 md:space-y-8">
-            <!-- UIFIX50: greeting blue strip above hero (approved sample) -->
+            <!-- UIFIX51: greeting blue strip above hero (approved sample) -->
             <div id="portal-greeting-strip" data-pages="profile" class="flex" style="background:linear-gradient(90deg,#4338ca 0%,#4f46e5 55%,#2563eb 100%);border-radius:1.5rem;padding:14px 24px;box-shadow:0 10px 24px rgba(79,70,229,.28);display:flex;align-items:center;gap:10px;">
                 <i data-lucide="sun" style="width:20px;height:20px;color:#fde68a;flex:0 0 auto;"></i>
                 <p id="p-greeting" style="color:#ffffff;font-weight:900;font-size:17px;line-height:1.2;margin:0;letter-spacing:.01em;">Good Morning</p>
@@ -910,7 +910,7 @@
             if (!window.__prismAiReloadTried) {
                 window.__prismAiReloadTried = true;
                 var sc = document.createElement('script');
-                sc.src = 'ai-patient-assistant.js?v=UIFIX50-20261217';
+                sc.src = 'ai-patient-assistant.js?v=UIFIX51-20261217';
                 sc.onload = function () { if (!showPanel()) window.portalOpenAI(); };
                 sc.onerror = function () { window.__prismAiReloadTried = false; showAiMsg(); };
                 document.body.appendChild(sc);
@@ -2686,21 +2686,22 @@ Thank you!`;
             }
             const d = (latest && latest.data) || {};
             const di = (initial && initial.data) || {};
+            const isDone = v => v != null && !['', 'nd', 'n/d', 'not done', 'not-done', 'notdone', 'not tested', 'nt', 'na', 'n/a', '—', '-', 'none'].includes(String(v).trim().toLowerCase()); // UIFIX51: patient never sees not-done tests/items
             const diag = d.diagnosis || loggedInPatient.diag || '';
             const chief = (extras && extras.chiefComplaint) || (latest && latest.subjective && latest.subjective !== diag ? latest.subjective : '');
             mount.classList.remove('hidden');
             let html = head;
             html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">`;
-            if (diag) html += `<div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-3.5"><p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">${L('Diagnosis', 'निदान')}</p><p class="font-black text-slate-800 text-sm">${esc(diag)}${d.side ? ' (' + esc(d.side) + ')' : ''}</p></div>`;
+            if (isDone(diag)) html += `<div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-3.5"><p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">${L('Diagnosis', 'निदान')}</p><p class="font-black text-slate-800 text-sm">${esc(diag)}${d.side ? ' (' + esc(d.side) + ')' : ''}</p></div>`;
             if (latest) html += `<div class="bg-slate-50 border border-slate-100 rounded-2xl p-3.5"><p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">${L('Assessment Date', 'असेसमेंट तिथि')}</p><p class="font-black text-slate-800 text-sm">${esc(fmtD(latest.date))}${two ? ' <span class="text-slate-400 font-bold text-[11px]">(' + L('First', 'पहला') + ': ' + esc(fmtD(initial.date)) + ')</span>' : ''}</p></div>`;
-            if (chief) html += `<div class="bg-slate-50 border border-slate-100 rounded-2xl p-3.5 sm:col-span-2"><p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">${L('Chief Complaint', 'मुख्य शिकायत')}</p><p class="text-sm text-slate-700 leading-relaxed">${esc(chief)}</p></div>`;
+            if (isDone(chief)) html += `<div class="bg-slate-50 border border-slate-100 rounded-2xl p-3.5 sm:col-span-2"><p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">${L('Chief Complaint', 'मुख्य शिकायत')}</p><p class="text-sm text-slate-700 leading-relaxed">${esc(chief)}</p></div>`;
             html += `</div>`;
             const sec = t => `<p class="text-[10px] font-black text-indigo-600 uppercase tracking-widest mt-5 mb-2">${t}</p>`;
             const num = v => { const n = parseFloat(String(v).replace(/[^0-9.\-]/g, '')); return isNaN(n) ? null : n; };
             // Pain VAS initial vs latest
             const vasOf = data => {
                 const sc = (data && data.scales) || {};
-                const k = Object.keys(sc).find(x => /vas/i.test(x) && sc[x] !== '' && sc[x] != null);
+                const k = Object.keys(sc).find(x => /vas/i.test(x) && isDone(sc[x]));
                 return k ? { label: k, value: sc[k] } : null;
             };
             const vL = vasOf(d), vI = two ? vasOf(di) : null;
@@ -2717,12 +2718,12 @@ Thank you!`;
             const romKeys = Array.from(new Set([].concat(Object.keys(di.rom || {}), Object.keys(d.rom || {}))));
             const romRows = romKeys.map(k => {
                 const a = (di.rom || {})[k] || {}, b = (d.rom || {})[k] || {};
-                const cell = o => [o.arom ? 'AROM ' + o.arom + '°' : '', o.prom ? 'PROM ' + o.prom + '°' : '', o.endPain ? '(' + L('pain at end range', 'अंत में दर्द') + ')' : ''].filter(Boolean).join(' · ');
-                if (!cell(a) && !cell(b)) return '';
+                const cell = o => [isDone(o.arom) ? 'AROM ' + o.arom + '°' : '', isDone(o.prom) ? 'PROM ' + o.prom + '°' : '', (o.endPain && isDone(o.endPain)) ? '(' + L('pain at end range', 'अंत में दर्द') + ')' : ''].filter(Boolean).join(' · ');
+                if (!cell(b)) return ''; // UIFIX51: latest not done -> hide row entirely
                 const gain = (two && num(a.arom) != null && num(b.arom) != null) ? (num(b.arom) - num(a.arom)) : null;
                 return `<tr class="border-t border-slate-100"><td class="py-2 pr-2 font-bold text-slate-700 text-xs">${esc(k)}</td>
-                    ${two ? `<td class="py-2 px-2 text-xs text-slate-500">${esc(cell(a) || '—')}</td>` : ''}
-                    <td class="py-2 px-2 text-xs font-black text-slate-800">${esc(cell(b) || '—')}${gain != null && gain !== 0 ? ` <span class="${gain > 0 ? 'text-emerald-600' : 'text-rose-500'}">(${gain > 0 ? '+' : ''}${gain}°)</span>` : ''}</td></tr>`;
+                    ${two ? `<td class="py-2 px-2 text-xs text-slate-500">${esc(cell(a))}</td>` : ''}
+                    <td class="py-2 px-2 text-xs font-black text-slate-800">${esc(cell(b))}${gain != null && gain !== 0 ? ` <span class="${gain > 0 ? 'text-emerald-600' : 'text-rose-500'}">(${gain > 0 ? '+' : ''}${gain}°)</span>` : ''}</td></tr>`;
             }).filter(Boolean);
             if (romRows.length) {
                 html += sec(L('Range of Motion (ROM)', 'गति की सीमा (ROM)')) +
@@ -2734,14 +2735,14 @@ Thank you!`;
                 const keys = Array.from(new Set([].concat(Object.keys(di[group] || {}), Object.keys(d[group] || {}))));
                 keys.forEach(k => {
                     const a = (di[group] || {})[k], b = (d[group] || {})[k];
-                    if (!a && !b) return;
+                    if (!isDone(b)) return; // UIFIX51: latest not done -> patient never sees this test
                     const badge = v => {
-                        if (!v) return '<span class="text-slate-300">—</span>';
+                        if (!isDone(v)) return ''; // UIFIX51: blank, never ND/dash
                         const pos = /pos/i.test(String(v));
                         const neg = /neg/i.test(String(v));
                         return `<span class="inline-block text-[10px] font-black px-2 py-0.5 rounded-full ${pos ? 'bg-rose-50 text-rose-600 border border-rose-200' : neg ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-slate-50 text-slate-600 border border-slate-200'}">${esc(v)}</span>`;
                     };
-                    const note = (d.testNotes || {})[k];
+                    const note = isDone((d.testNotes || {})[k]) ? (d.testNotes || {})[k] : '';
                     testRows.push(`<tr class="border-t border-slate-100"><td class="py-2 pr-2 font-bold text-slate-700 text-xs">${esc(k)}${note ? `<span class="block font-normal text-slate-400">${esc(note)}</span>` : ''}</td>${two ? `<td class="py-2 px-2">${badge(a)}</td>` : ''}<td class="py-2 px-2">${badge(b)}</td></tr>`);
                 });
             });
@@ -2752,21 +2753,21 @@ Thank you!`;
             // Generic key-value groups: MMT, scales (non-VAS), fields
             const kvGroup = (titleEn, titleHi, objI, objL, skipRe) => {
                 const keys = Array.from(new Set([].concat(Object.keys(objI || {}), Object.keys(objL || {}))))
-                    .filter(k => !(skipRe && skipRe.test(k)) && ((objL || {})[k] !== '' && (objL || {})[k] != null || (objI || {})[k] !== '' && (objI || {})[k] != null));
+                    .filter(k => !(skipRe && skipRe.test(k)) && isDone((objL || {})[k])); // UIFIX51: latest not done -> hide item
                 if (!keys.length) return '';
                 const pretty = k => String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
                 return sec(L(titleEn, titleHi)) + `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">` + keys.map(k => {
                     const a = (objI || {})[k], b = (objL || {})[k];
-                    const val = two && a != null && a !== '' && String(a) !== String(b)
-                        ? `${esc(a)} <span class="text-slate-300">→</span> <span class="text-indigo-600">${esc(b == null || b === '' ? '—' : b)}</span>`
-                        : esc(b == null || b === '' ? a : b);
+                    const val = two && isDone(a) && String(a) !== String(b)
+                        ? `${esc(a)} <span class="text-slate-300">→</span> <span class="text-indigo-600">${esc(b)}</span>`
+                        : esc(b);
                     return `<div class="flex items-center justify-between gap-3 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2"><span class="text-xs font-bold text-slate-600">${esc(pretty(k))}</span><span class="text-xs font-black text-slate-800 text-right">${val}</span></div>`;
                 }).join('') + `</div>`;
             };
             html += kvGroup('Muscle Strength (MMT)', 'मांसपेशी ताकत (MMT)', di.mmt, d.mmt, null);
             html += kvGroup('Functional Scales', 'कार्यात्मक स्केल', di.scales, d.scales, /vas/i);
             html += kvGroup('Other Details', 'अन्य विवरण', di.fields, d.fields, null);
-            const noteBlock = (titleEn, titleHi, text) => text
+            const noteBlock = (titleEn, titleHi, text) => isDone(text)
                 ? sec(L(titleEn, titleHi)) + `<p class="text-sm text-slate-700 leading-relaxed bg-slate-50 border border-slate-100 rounded-2xl p-3.5">${esc(text)}</p>` : '';
             html += noteBlock('Your Goals', 'आपके लक्ष्य', d.goals);
             html += noteBlock('Precautions', 'सावधानियाँ', d.precautions);
@@ -2911,7 +2912,7 @@ Thank you!`;
         }
         window.portalIsRegularPatient = portalIsRegularPatient;
 
-        /* UIFIX50: time greeting in blue strip above hero card (same
+        /* UIFIX51: time greeting in blue strip above hero card (same
            on laptop and mobile since UIFIX49). */
         function updateHeroGreeting() {
             try {
@@ -4800,6 +4801,6 @@ Thank you!`;
       document.addEventListener('DOMContentLoaded', payCards);
     })();
     </script>
-    <script src="ai-patient-assistant.js?v=UIFIX50-20261217"></script>
+    <script src="ai-patient-assistant.js?v=UIFIX51-20261217"></script>
 </body>
 </html>
