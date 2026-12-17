@@ -208,6 +208,85 @@
            only attend-session message; portal itself stays accessible */
         body.portal-plan-inactive #home-instructions-section,
         body.portal-plan-inactive #portal-precaution-fallback { display: none !important; }
+        /* UIFIX43 FINAL mobile-only: v9 profile redesign + inline video.
+           Laptop/tablet (>=768px) layout unchanged. */
+        #portal-mobile-profile { display: none; }
+        .portal-inline-video { display: none; }
+        @media (max-width: 767px) {
+            #app-content main { padding: 0 14px 118px; }
+            #app-content main > [data-pages="profile"]:not(#portal-mobile-profile) { display: none !important; }
+            #portal-mobile-profile { display: block; }
+            .mp-header { margin: 0 -14px; padding: 26px 20px 64px; text-align: center; color: #fff;
+                background: linear-gradient(150deg,#312e81 0%,#4f46e5 55%,#2563eb 100%);
+                border-radius: 0 0 50% 50% / 0 0 34px 34px; }
+            .mp-greet { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+            .mp-avatar { width: 76px; height: 76px; margin: 14px auto 10px; border-radius: 50%;
+                background: rgba(255,255,255,.16); border: 3px solid rgba(255,255,255,.75);
+                display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 900; }
+            .mp-name { font-size: 22px; font-weight: 900; line-height: 1.2; }
+            .mp-diag { font-size: 13px; font-weight: 700; opacity: .92; margin-top: 4px; }
+            .mp-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
+            .mp-chip { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35);
+                padding: 5px 11px; border-radius: 999px; font-size: 10px; font-weight: 900; letter-spacing: .06em; }
+            .mp-chip.active { background: #059669; border-color: #059669; }
+            .mp-sheet { background: #fff; border: 1px solid #eef2ff; border-radius: 26px;
+                box-shadow: 0 14px 34px rgba(49,46,129,.13); padding: 18px; margin-top: -42px; position: relative; }
+            .mp-card { background: #fff; border: 1px solid #eef2ff; border-radius: 24px;
+                box-shadow: 0 8px 24px rgba(15,23,42,.06); padding: 18px; margin-top: 14px; }
+            .mp-h { font-size: 11px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: #4f46e5; margin-bottom: 12px; }
+            .mp-journey { display: flex; align-items: center; gap: 16px; }
+            .mp-ring { width: 78px; height: 78px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                font-weight: 900; color: #312e81; font-size: 16px; }
+            .mp-ring-in { width: 60px; height: 60px; background: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+            .mp-strip { height: 9px; background: #e0e7ff; border-radius: 999px; overflow: hidden; margin-top: 10px; }
+            .mp-strip > div { height: 100%; background: linear-gradient(90deg,#4f46e5,#2563eb); border-radius: 999px; }
+            .mp-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 14px 2px 2px; scrollbar-width: none; }
+            .mp-tabs button { flex: none; border: 1px solid #e0e7ff; background: #fff; color: #475569;
+                padding: 9px 15px; border-radius: 999px; font-size: 11px; font-weight: 900; cursor: pointer; }
+            .mp-tabs button:first-child { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+            .mp-tl { position: relative; padding-left: 26px; }
+            .mp-tl:before { content: ""; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 3px;
+                border-radius: 3px; background: linear-gradient(#4f46e5,#059669); }
+            .mp-tl-item { position: relative; padding: 4px 0 16px; }
+            .mp-tl-item:last-child { padding-bottom: 2px; }
+            .mp-dot { position: absolute; left: -26px; top: 4px; width: 19px; height: 19px; border-radius: 50%;
+                background: #fff; border: 5px solid #4f46e5; box-sizing: border-box; }
+            .mp-tl-item.latest .mp-dot { border-color: #059669; }
+            .mp-tl-title { font-weight: 900; color: #0f172a; font-size: 14px; }
+            .mp-tl-sub { font-size: 12px; color: #64748b; font-weight: 700; margin-top: 3px; line-height: 1.55; }
+            .mp-badge { display: inline-block; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;
+                font-size: 10px; font-weight: 900; padding: 4px 10px; border-radius: 999px; margin-top: 8px; }
+            .mp-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid #f1f5f9; }
+            .mp-row:first-of-type { border-top: none; }
+            .mp-ico { width: 38px; height: 38px; flex: none; border-radius: 13px; background: #eef2ff; color: #4f46e5;
+                display: flex; align-items: center; justify-content: center; font-weight: 900; }
+            .mp-row-lab { font-size: 10px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: #94a3b8; }
+            .mp-row-val { font-size: 14px; font-weight: 900; color: #0f172a; margin-top: 1px; word-break: break-word; }
+            .mp-pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+            .mp-pill { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 12px 17px; border-radius: 999px;
+                font-size: 11px; font-weight: 900; text-transform: uppercase; text-decoration: none;
+                background: #fff; color: #334155; border: 1px solid #e2e8f0; }
+            .mp-pill.primary { background: linear-gradient(135deg,#4f46e5,#2563eb); color: #fff; border: none; }
+            .mp-review { display: block; margin-top: 12px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+                border-radius: 18px; padding: 13px 15px; font-size: 12px; font-weight: 900; text-decoration: none; text-align: center; }
+            .mp-acct { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: none;
+                border: none; border-top: 1px solid #f1f5f9; padding: 14px 0; cursor: pointer; font-family: inherit; }
+            .mp-acct:first-of-type { border-top: none; }
+            .mp-acct .mp-ico.rose { background: #fff1f2; color: #e11d48; }
+            .mp-acct-sub { font-size: 11px; color: #94a3b8; font-weight: 700; }
+            .mp-chev { margin-left: auto; color: #cbd5e1; font-weight: 900; }
+            /* floating bottom nav, mobile only */
+            #portal-bottom-nav { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
+                border-radius: 26px; border: 1px solid #e2e8f0; padding: 7px 6px;
+                box-shadow: 0 16px 38px rgba(15,23,42,.18); }
+            #portal-bottom-nav #portal-nav-ai { transform: translateY(-12px); border-radius: 20px;
+                box-shadow: 0 12px 24px rgba(37,99,235,.5); }
+            /* inline exercise video, mobile only */
+            .portal-inline-video.open { display: block; margin-top: 12px; border-radius: 18px; overflow: hidden;
+                background: #000; aspect-ratio: 16/9; }
+            .portal-inline-video video { width: 100%; height: 100%; display: block; background: #000; }
+        }
+
     </style>
 </head>
 <body class="antialiased selection:bg-indigo-500 selection:text-white" data-portal-page="profile">
@@ -389,6 +468,8 @@
         <main class="max-w-4xl mx-auto p-4 sm:p-6 space-y-6 md:space-y-8">
             <!-- UIFIX42: greeting + next step at top of Profile (first) page -->
             <div id="portal-greeting-next" data-pages="profile" class="space-y-3 md:space-y-4"></div>
+            <!-- UIFIX43: mobile-only v9 profile (laptop profile unchanged) -->
+            <div id="portal-mobile-profile" data-pages="profile"></div>
 
             <!-- Hero Patient Card -->
             <div id="portal-profile-section" data-pages="profile" class="hero-gradient rounded-[2.5rem] md:rounded-[3rem] p-6 sm:p-10 shadow-xl relative overflow-hidden border border-slate-100">
@@ -656,7 +737,7 @@
             if (!window.__prismAiReloadTried) {
                 window.__prismAiReloadTried = true;
                 var sc = document.createElement('script');
-                sc.src = 'ai-patient-assistant.js?v=UIFIX42-20261216';
+                sc.src = 'ai-patient-assistant.js?v=UIFIX43-20261216';
                 sc.onload = function () { if (!showPanel()) window.portalOpenAI(); };
                 sc.onerror = function () { window.__prismAiReloadTried = false; showAiMsg(); };
                 document.body.appendChild(sc);
@@ -1440,6 +1521,7 @@
             if (loggedInPatient && typeof renderVasSection === 'function') renderVasSection();
             if (loggedInPatient && typeof renderMyAssessment === 'function') renderMyAssessment();
             if (loggedInPatient && typeof renderGreetingNextStep === 'function') renderGreetingNextStep();
+            if (loggedInPatient && typeof renderMobileProfile === 'function') renderMobileProfile();
             applyPortalLanguage(target);
             updatePortalLangButtons(target);
             // UIFIX40: AI buttons/chips/header follow portal language immediately
@@ -1716,7 +1798,7 @@ Thank you!`;
                                 ${ex[8] ? `<span class="bg-amber-50 text-amber-800 px-3 py-1.5 rounded-lg border border-amber-200">${isHi ? 'समीक्षा' : 'Review'}: ${formatDate(ex[8])}</span>` : ''}
                             </div>
                         </div>
-                        ${exerciseVideoUrl(ex) ? `<button type="button" onclick="openPortalVideo('${exerciseVideoUrl(ex)}', this.dataset.title)" data-title="${String(rawName).replace(/"/g,'&quot;')}" class="w-full inline-flex items-center justify-center gap-2 text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 py-3 rounded-2xl transition-colors shadow-sm"><i data-lucide="play-circle" class="w-4 h-4"></i> ${isHi ? 'वीडियो गाइड देखें' : 'Watch Video'}</button>` : ''}
+                        ${exerciseVideoUrl(ex) ? `<button type="button" onclick="openPortalVideo('${exerciseVideoUrl(ex)}', this.dataset.title, this)" data-title="${String(rawName).replace(/"/g,'&quot;')}" data-video-url="${exerciseVideoUrl(ex)}" class="portal-watch-btn w-full inline-flex items-center justify-center gap-2 text-xs font-black text-indigo-600 bg-indigo-50 hover:bg-indigo-100 py-3 rounded-2xl transition-colors shadow-sm"><i data-lucide="play-circle" class="w-4 h-4"></i> <span>${isHi ? 'वीडियो गाइड देखें' : 'Watch Video'}</span></button><div class="portal-inline-video"></div>` : ''}
                     </div>
                     `;
                 }).join('');
@@ -1760,6 +1842,7 @@ Thank you!`;
                     const hasInst = inst && !inst.classList.contains('hidden');
                     if (fallback) fallback.classList.toggle('hidden', !!hasInst);
                 }
+                if (typeof closeInlinePortalVideos === 'function') closeInlinePortalVideos(null);
                 window.scrollTo({ top: 0, behavior: 'auto' });
                 if (window.lucide) lucide.createIcons();
             } catch (e) {}
@@ -1767,28 +1850,63 @@ Thank you!`;
 
         // UIFIX26: portalOpenAI defined early, right after bottom nav.
 
-        // UIFIX24: exercise video plays in-page (modal), no redirect/download.
-        function openPortalVideo(url, title) {
+        // UIFIX43: mobile = video plays inline inside the exercise card
+        // (no popup); laptop/tablet keeps the in-page modal as before.
+        // No redirect, no download in both.
+        function closeInlinePortalVideos(except) {
+            document.querySelectorAll('.portal-inline-video.open').forEach(function (box) {
+                if (box === except) return;
+                var v = box.querySelector('video');
+                if (v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }
+                box.classList.remove('open'); box.innerHTML = '';
+                var btn = box.parentElement ? box.parentElement.querySelector('.portal-watch-btn span') : null;
+                if (btn) btn.textContent = (typeof currentExerciseLang !== 'undefined' && currentExerciseLang === 'hi') ? 'वीडियो गाइड देखें' : 'Watch Video';
+            });
+        }
+        function openPortalVideo(url, title, btn) {
             try {
+                if (!url) return;
+                if (window.innerWidth <= 767 && btn) {
+                    var box = btn.parentElement ? btn.parentElement.querySelector('.portal-inline-video') : null;
+                    if (box) {
+                        var label = btn.querySelector('span');
+                        var isHi = (typeof currentExerciseLang !== 'undefined' && currentExerciseLang === 'hi');
+                        if (box.classList.contains('open')) {
+                            closeInlinePortalVideos(null);
+                            if (label) label.textContent = isHi ? 'वीडियो गाइड देखें' : 'Watch Video';
+                            return;
+                        }
+                        closeInlinePortalVideos(box);
+                        box.innerHTML = '<video controls controlsList="nodownload" disablepictureinpicture playsinline preload="metadata" oncontextmenu="return false" src="' + url + '"></video>';
+                        box.classList.add('open');
+                        if (label) label.textContent = isHi ? 'वीडियो छिपाएँ' : 'Hide Video';
+                        var v = box.querySelector('video');
+                        if (v) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
+                        setTimeout(function () { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
+                        return;
+                    }
+                }
                 var modal = document.getElementById('portal-video-modal');
                 var el = document.getElementById('portal-video-el');
                 var nameEl = document.getElementById('portal-video-name');
-                if (!modal || !el || !url) return;
+                if (!modal || !el) return;
                 if (nameEl) nameEl.textContent = title || 'Exercise Video';
                 el.src = url;
                 modal.classList.add('open');
-                var pr = el.play();
-                if (pr && pr.catch) pr.catch(function () {});
+                var pr2 = el.play();
+                if (pr2 && pr2.catch) pr2.catch(function () {});
             } catch (e) {}
         }
         function closePortalVideo() {
             try {
+                closeInlinePortalVideos(null);
                 var modal = document.getElementById('portal-video-modal');
                 var el = document.getElementById('portal-video-el');
                 if (el) { el.pause(); el.removeAttribute('src'); el.load(); }
                 if (modal) modal.classList.remove('open');
             } catch (e) {}
         }
+        window.closeInlinePortalVideos = closeInlinePortalVideos;
         window.openPortalVideo = openPortalVideo;
         window.closePortalVideo = closePortalVideo;
         document.addEventListener('keydown', function (e) {
@@ -2540,6 +2658,136 @@ Thank you!`;
             } catch (e) { return false; }
         }
 
+
+        /* UIFIX43 FINAL: mobile-only v9 profile redesign. Rendered from the
+           same real patient data; laptop profile DOM/layout untouched.
+           No Next Step card on mobile; greeting integrated in header. */
+        function renderMobileProfile() {
+            try {
+                var mount = document.getElementById('portal-mobile-profile');
+                if (!mount || !loggedInPatient) return;
+                var isHi = (typeof portalLang === 'function' ? portalLang() : currentExerciseLang) === 'hi';
+                var L = function (en, hi) { return isHi ? hi : en; };
+                var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+                var txt = function (id) { var e = document.getElementById(id); return e ? String(e.textContent || '').trim() : ''; };
+                var hour = new Date().getHours();
+                var greet = isHi ? (hour < 12 ? 'शुभ प्रभात' : (hour < 17 ? 'नमस्ते' : 'शुभ संध्या'))
+                                 : (hour < 12 ? 'Good morning' : (hour < 17 ? 'Good afternoon' : 'Good evening'));
+                var name = String(loggedInPatient.name || '').trim();
+                var initial = (name.replace(/^(mr|mrs|miss|ms|dr)\.?\s+/i, '').charAt(0) || 'P').toUpperCase();
+                var attended = parseInt(txt('p-attended'), 10); if (isNaN(attended)) attended = 0;
+                var remRaw = txt('p-rem-sessions');
+                var rem = parseInt(remRaw, 10);
+                var total = (!isNaN(rem) && (attended + rem) > 0) ? attended + rem : null;
+                var pct = total ? Math.min(100, Math.round(attended / total * 100)) : 0;
+                var due = (patientBalance && typeof patientBalance.storedDue === 'number') ? patientBalance.storedDue
+                        : ((patientBalance && typeof patientBalance.outstandingDue === 'number') ? patientBalance.outstandingDue : 0);
+                var closed = (typeof portalCaseIsClosed === 'function') && portalCaseIsClosed();
+                var bookHref = (document.getElementById('book-btn') || {}).href || 'https://wa.me/919708059081';
+                var waHref = (document.getElementById('wa-btn') || {}).href || 'https://wa.me/919708059081';
+                var reviewCard = document.getElementById('portal-review-card');
+                var showReview = reviewCard && !reviewCard.classList.contains('hidden');
+                // Assessment timeline from real assessment rows
+                var normId = function (v) { return String(v || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+                var myId = normId(loggedInPatient.id);
+                var rows = (typeof assessmentDataRows !== 'undefined' ? assessmentDataRows : [])
+                    .filter(function (r) { return Array.isArray(r) && normId(r[0]) === myId; })
+                    .map(function (r) { var d = null; try { d = r[8] ? JSON.parse(r[8]) : null; } catch (e) {} return { date: String(r[1] || ''), data: d }; })
+                    .filter(function (r) { return r.data && typeof r.data === 'object'; })
+                    .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+                var fmtD = function (d) { var dt = new Date(d); return isNaN(dt.getTime()) ? String(d).slice(0, 10)
+                    : dt.toLocaleDateString(isHi ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
+                var vasOf = function (data) { var sc = (data && data.scales) || {}; var k = Object.keys(sc).find(function (x) { return /vas/i.test(x) && sc[x] !== '' && sc[x] != null; }); return k ? sc[k] : null; };
+                var romOf = function (data) { var rom = (data && data.rom) || {}; var k = Object.keys(rom).find(function (x) { return rom[x] && rom[x].arom; });
+                    return k ? { name: k, arom: rom[k].arom } : null; };
+                var testOf = function (data) { var t = (data && data.tests) || {}; var k = Object.keys(t).find(function (x) { return t[x]; });
+                    return k ? { name: k, value: t[k] } : null; };
+                var tlItem = function (row, title, latest) {
+                    if (!row) return '';
+                    var parts = [];
+                    var v = vasOf(row.data); if (v != null) parts.push(L('Pain', 'दर्द') + ' ' + esc(v) + '/10');
+                    var r = romOf(row.data); if (r) parts.push(esc(r.name) + ' ' + esc(r.arom) + '°');
+                    var t = testOf(row.data); if (t) parts.push(esc(t.name) + ': ' + esc(t.value));
+                    return '<div class="mp-tl-item' + (latest ? ' latest' : '') + '"><span class="mp-dot"></span>' +
+                        '<div class="mp-tl-title">' + title + (row.date ? ' <span style="color:#94a3b8;font-size:11px">• ' + esc(fmtD(row.date)) + '</span>' : '') + '</div>' +
+                        '<div class="mp-tl-sub">' + (parts.length ? parts.join(' &nbsp;•&nbsp; ') : L('Assessment recorded', 'असेसमेंट दर्ज है')) + '</div></div>';
+                };
+                var assessHtml;
+                if (rows.length) {
+                    var first = rows[0], latest = rows[rows.length - 1], two = rows.length > 1;
+                    var vI = vasOf(first.data), vL = vasOf(latest.data);
+                    var rI = romOf(first.data), rL = romOf(latest.data);
+                    var gain = (two && rI && rL && !isNaN(parseFloat(rI.arom)) && !isNaN(parseFloat(rL.arom)))
+                        ? Math.round(parseFloat(rL.arom) - parseFloat(rI.arom)) : null;
+                    var improved = (two && vI != null && vL != null && parseFloat(vL) < parseFloat(vI));
+                    assessHtml = '<div class="mp-tl">' + tlItem(first, L('First Visit', 'पहली विज़िट'), false) +
+                        (two ? tlItem(latest, L('Latest Review', 'नवीनतम समीक्षा'), true) : '') + '</div>' +
+                        ((improved || (gain != null && gain > 0))
+                            ? '<span class="mp-badge">' + L('Good improvement', 'अच्छा सुधार') +
+                              (gain != null && gain > 0 ? ' • ' + L('Movement', 'मूवमेंट') + ' +' + gain + '°' : '') + '</span>' : '') +
+                        '<p style="font-size:11px;color:#94a3b8;font-weight:700;margin-top:12px;line-height:1.6">' +
+                        L('Full assessment details are available in My Assessment. Review after 2 weeks.', 'पूरी असेसमेंट जानकारी My Assessment में उपलब्ध है। 2 सप्ताह बाद समीक्षा करें।') + '</p>';
+                } else {
+                    assessHtml = '<p style="font-size:13px;color:#64748b;font-weight:700;line-height:1.6">' +
+                        L('Your assessment will appear here after your clinic visit.', 'क्लिनिक विज़िट के बाद आपका असेसमेंट यहाँ दिखाई देगा।') + '</p>';
+                }
+                var row = function (ico, lab, val) {
+                    return '<div class="mp-row"><div class="mp-ico">' + ico + '</div><div><div class="mp-row-lab">' + lab +
+                        '</div><div class="mp-row-val">' + esc(val || '—') + '</div></div></div>';
+                };
+                mount.innerHTML =
+                '<div class="mp-header">' +
+                    '<div class="mp-greet">' + greet + '</div>' +
+                    '<div class="mp-avatar">' + esc(initial) + '</div>' +
+                    '<div class="mp-name">' + esc(name || L('Patient', 'मरीज')) + '</div>' +
+                    '<div class="mp-diag">' + esc(txt('p-diag') || loggedInPatient.diag || '') + '</div>' +
+                    '<div class="mp-chips"><span class="mp-chip">' + esc(txt('p-id-badge') || loggedInPatient.id || '') + '</span>' +
+                    '<span class="mp-chip active">' + (closed ? L('CLOSED', 'बंद') : L('ACTIVE', 'सक्रिय')) + '</span>' +
+                    '<span class="mp-chip">' + esc(txt('p-doctor')) + '</span></div>' +
+                '</div>' +
+                '<div class="mp-sheet" id="mp-overview"><div class="mp-h">' + L('Treatment Journey', 'उपचार यात्रा') + '</div>' +
+                    '<div class="mp-journey"><div class="mp-ring" style="background:conic-gradient(#4f46e5 ' + pct + '%,#e0e7ff 0)"><div class="mp-ring-in">' +
+                        (total ? attended + '/' + total : attended) + '</div></div>' +
+                    '<div style="flex:1"><div style="font-weight:900;color:#0f172a;font-size:15px">' +
+                        attended + ' ' + L('sessions completed', 'सेशन पूरे') + '</div>' +
+                        '<div style="font-size:12px;color:#64748b;font-weight:700;margin-top:3px">' +
+                        esc(remRaw || '—') + ' ' + L('sessions remaining', 'सेशन शेष') + '</div>' +
+                        '<div class="mp-strip"><div style="width:' + pct + '%"></div></div></div></div>' +
+                    '<div class="mp-tabs">' +
+                        '<button type="button" onclick="document.getElementById(\'mp-overview\').scrollIntoView({behavior:\'smooth\'})">' + L('Overview', 'अवलोकन') + '</button>' +
+                        '<button type="button" onclick="document.getElementById(\'mp-assessment\').scrollIntoView({behavior:\'smooth\'})">' + L('Assessment', 'असेसमेंट') + '</button>' +
+                        '<button type="button" onclick="portalBottomNav(\'billing\')">' + L('Payments', 'भुगतान') + '</button>' +
+                        '<button type="button" onclick="document.getElementById(\'mp-details\').scrollIntoView({behavior:\'smooth\'})">' + L('Details', 'विवरण') + '</button>' +
+                    '</div></div>' +
+                '<div class="mp-card" id="mp-assessment"><div class="mp-h">' + L('My Assessment', 'मेरा असेसमेंट') + '</div>' + assessHtml + '</div>' +
+                '<div class="mp-card" id="mp-details"><div class="mp-h">' + L('Patient Details', 'मरीज विवरण') + '</div>' +
+                    row('₹', L('Wallet Balance', 'वॉलेट बैलेंस'), txt('p-advance')) +
+                    row('!', L('Outstanding Due', 'बकाया राशि'), '₹' + Math.round(Number(due) || 0).toLocaleString('en-IN')) +
+                    row('▦', L('Last Payment', 'अंतिम भुगतान'), txt('p-last-pay-amt') + (txt('p-last-pay-date') ? ' • ' + txt('p-last-pay-date') : '')) +
+                    row('☎', L('Phone No.', 'फ़ोन नंबर'), txt('p-phone')) +
+                    row('◉', L('Age / Gender', 'आयु / लिंग'), txt('p-age-gender')) +
+                '</div>' +
+                '<div class="mp-card"><div class="mp-pills">' +
+                    '<a class="mp-pill primary" href="' + esc(bookHref) + '" target="_blank" rel="noopener">' + L('Book Session', 'सेशन बुक करें') + '</a>' +
+                    '<a class="mp-pill" href="' + esc(waHref) + '" target="_blank" rel="noopener">' + L('Support', 'सहायता') + '</a>' +
+                    '<a class="mp-pill" href="https://g.page/r/CbjaRxUysOqhEBM/review" target="_blank" rel="noopener">' + L('Rate Us', 'रेट करें') + '</a>' +
+                    '<a class="mp-pill" href="tel:+919708059081">' + L('Hotline', 'हॉटलाइन') + '</a>' +
+                '</div>' +
+                (showReview ? '<a class="mp-review" href="https://g.page/r/CbjaRxUysOqhEBM/review" target="_blank" rel="noopener" onclick="markReviewDone()">★★★★★ &nbsp;' +
+                    L('Review on Google', 'Google पर समीक्षा करें') + '</a>' : '') +
+                '</div>' +
+                '<div class="mp-card"><div class="mp-h">' + L('App & Account', 'ऐप और खाता') + '</div>' +
+                    '<button type="button" class="mp-acct" onclick="promptPatientInstall()"><div class="mp-ico">↓</div>' +
+                        '<div><div style="font-weight:900;color:#0f172a;font-size:14px">' + L('Install App / Shortcut', 'ऐप इंस्टॉल करें / शॉर्टकट') + '</div>' +
+                        '<div class="mp-acct-sub">' + L('Add Prism to your home screen', 'Prism को होम स्क्रीन पर जोड़ें') + '</div></div><span class="mp-chev">›</span></button>' +
+                    '<button type="button" class="mp-acct" onclick="logoutPatient()"><div class="mp-ico rose">⎋</div>' +
+                        '<div><div style="font-weight:900;color:#0f172a;font-size:14px">' + L('Logout', 'लॉगआउट') + '</div>' +
+                        '<div class="mp-acct-sub">' + L('Sign out from this device', 'इस डिवाइस से साइन आउट करें') + '</div></div><span class="mp-chev">›</span></button>' +
+                '</div>';
+            } catch (e) { /* mobile profile is non-critical */ }
+        }
+        window.renderMobileProfile = renderMobileProfile;
+
         /* UIFIX39: greeting + next-step card (Home only). Simple, one clear
            action. Book appointment when case closed / gap >= 7 days since
            last session or prescription / sessions remaining <= 2; else
@@ -2993,6 +3241,7 @@ Thank you!`;
             if (typeof renderGreetingNextStep === 'function') renderGreetingNextStep();
             if (typeof renderMyAssessment === 'function') renderMyAssessment();
             renderReviewCard();
+            if (typeof renderMobileProfile === 'function') renderMobileProfile();
             applyPortalLanguage(portalLang());
             if (window.lucide) lucide.createIcons();
             // Generate & render notifications
@@ -4439,6 +4688,6 @@ Thank you!`;
         </div>
     </div>
     <!-- Prism Clinical AI Patient Assistant -->
-    <script src="ai-patient-assistant.js?v=UIFIX42-20261216"></script>
+    <script src="ai-patient-assistant.js?v=UIFIX43-20261216"></script>
 </body>
 </html>
