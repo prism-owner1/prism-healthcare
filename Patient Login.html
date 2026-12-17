@@ -287,6 +287,59 @@
             .portal-inline-video video { width: 100%; height: 100%; display: block; background: #000; }
         }
 
+
+        /* UIFIX45 FINAL: laptop single-page exact uploaded format;
+           mobile v12 multi-page; due popup design unchanged. */
+        #portal-due-strip{display:none;position:fixed;top:0;left:0;right:0;z-index:290;background:#fff1f2;border-bottom:1px solid #fecdd3;color:#be123c;font-family:'Plus Jakarta Sans',sans-serif;font-weight:900;font-size:12px;padding:9px 14px;align-items:center;justify-content:center;gap:12px}
+        #portal-due-strip.show{display:flex}
+        #portal-due-strip button{border:none;cursor:pointer;font-family:inherit;font-weight:900}
+        #portal-due-strip .pay{background:#e11d48;color:#fff;border-radius:999px;padding:5px 14px}
+        #portal-due-strip .cut{background:none;color:#9f1239;font-size:16px;padding:2px 6px}
+        .portal-pay-card{display:none;align-items:center;justify-content:space-between;gap:12px;background:#fff1f2;border:1px solid #fecdd3;border-radius:20px;padding:16px 18px;margin-bottom:14px;font-family:'Plus Jakarta Sans',sans-serif}
+        .portal-pay-card.show{display:flex}
+        .portal-pay-card .amt{font-size:20px;font-weight:900;color:#be123c}
+        .portal-pay-card .lab{font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#9f1239}
+        .portal-pay-card button{background:linear-gradient(135deg,#4f46e5,#2563eb);color:#fff;border:none;border-radius:14px;padding:12px 20px;font-weight:900;cursor:pointer;font-family:inherit}
+        @media (min-width:1024px){
+            /* single page: profile+stats+VAS+tabs all on one page */
+            body[data-portal-page] [data-pages]:not(#portal-mobile-profile){display:block !important}
+            body[data-portal-page] [data-pages="profile"].grid{display:grid !important}
+            #portal-mobile-profile{display:none !important}
+            #view-records.hidden,#view-bills.hidden,#view-exercises.hidden,
+            #home-instructions-section.hidden,#portal-precaution-fallback.hidden,
+            #portal-review-card.hidden{display:none !important}
+            #portal-bottom-nav{display:none !important}
+            #prism-ai-fab{display:flex !important}
+            #vas-section:not(.vas-fed){display:none !important}
+            #app-content main{padding-bottom:40px}
+        }
+        @media (max-width:767px){
+            body,#app-content{background:#ffffff !important}
+            .mp-header{padding:34px 20px 72px}
+            .mp-consultant{font-size:12px;color:#475569;font-weight:700;margin-top:10px}
+            .mp-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+            .mp-tile{background:#f8fafc;border:1px solid #eef2ff;border-radius:16px;padding:12px 14px}
+            .mp-tile span{display:block;font-size:9px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#94a3b8}
+            .mp-tile strong{font-size:16px;font-weight:900;color:#0f172a}
+            .mp-tile.due strong{color:#e11d48}
+            body[data-portal-page="profile"] #vas-section.vas-fed{display:block !important;margin-top:14px}
+            #vas-section:not(.vas-fed){display:none !important}
+            /* AI: gol blue circle, no white ring, stars fade-glow */
+            #portal-bottom-nav #portal-nav-ai{flex:0 0 56px;width:56px;height:56px;border-radius:50%;margin:-18px 2px 0;padding:0;border:none !important;outline:none;overflow:visible;transform:none;animation:portalAiGlow 2.8s ease-in-out infinite}
+            #portal-bottom-nav #portal-nav-ai::before,#portal-bottom-nav #portal-nav-ai::after{display:none !important}
+            #portal-bottom-nav #portal-nav-ai>span:not(.portal-ai-stars){display:none !important}
+            #portal-bottom-nav #portal-nav-ai .portal-ai-stars{overflow:visible}
+            #portal-bottom-nav #portal-nav-ai .portal-ai-star{left:auto;animation:portalAiStarFade 2.8s ease-in-out infinite}
+            #portal-bottom-nav #portal-nav-ai .portal-ai-star.s1{left:8px;top:10px}
+            #portal-bottom-nav #portal-nav-ai .portal-ai-star.s2{right:8px;top:14px;left:auto}
+            #portal-bottom-nav #portal-nav-ai .portal-ai-star.s3{left:14px;bottom:10px;top:auto}
+            #portal-bottom-nav #portal-nav-ai .portal-ai-star.s4{right:13px;bottom:13px;top:auto;left:auto}
+            #portal-bottom-nav #portal-nav-ai .portal-ai-star.s5{left:24px;top:6px}
+            #portal-bottom-nav #portal-nav-ai .portal-ai-star.s6{right:22px;bottom:7px;top:auto;left:auto}
+            @keyframes portalAiGlow{0%,100%{box-shadow:0 8px 20px rgba(37,99,235,.45)}50%{box-shadow:0 8px 30px rgba(59,130,246,.85)}}
+            @keyframes portalAiStarFade{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}
+        }
+        @media (prefers-reduced-motion:reduce){#portal-bottom-nav #portal-nav-ai,#portal-bottom-nav #portal-nav-ai .portal-ai-star{animation:none !important}}
     </style>
 </head>
 <body class="antialiased selection:bg-indigo-500 selection:text-white" data-portal-page="profile">
@@ -737,7 +790,7 @@
             if (!window.__prismAiReloadTried) {
                 window.__prismAiReloadTried = true;
                 var sc = document.createElement('script');
-                sc.src = 'ai-patient-assistant.js?v=UIFIX43-20261216';
+                sc.src = 'ai-patient-assistant.js?v=UIFIX45-20261217';
                 sc.onload = function () { if (!showPanel()) window.portalOpenAI(); };
                 sc.onerror = function () { window.__prismAiReloadTried = false; showAiMsg(); };
                 document.body.appendChild(sc);
@@ -2558,14 +2611,8 @@ Thank you!`;
                 .map(r => parseSessionVas(r))
                 .filter(v => v !== null);
 
-            if (!vasEntries.length) {
-                vasEl.innerHTML = `
-                <div class="bg-white p-5 md:p-6 rounded-2xl md:rounded-[2rem] border border-slate-100 shadow-sm" style="width:100%;box-sizing:border-box;">
-                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">${tPortal('Pain Score (VAS)')}</p>
-                    <p class="text-sm font-bold text-slate-400">${tPortal('No pain score recorded yet.')}</p>
-                </div>`;
-                return;
-            }
+            vasEl.classList.toggle('vas-fed', vasEntries.length > 0);
+            if (!vasEntries.length) { vasEl.innerHTML = ''; return; }
 
             const latest = vasEntries[vasEntries.length - 1];
             const latestSeverity = vasSeverity(latest);
@@ -2742,8 +2789,7 @@ Thank you!`;
                     '<div class="mp-name">' + esc(name || L('Patient', 'मरीज')) + '</div>' +
                     '<div class="mp-diag">' + esc(txt('p-diag') || loggedInPatient.diag || '') + '</div>' +
                     '<div class="mp-chips"><span class="mp-chip">' + esc(txt('p-id-badge') || loggedInPatient.id || '') + '</span>' +
-                    '<span class="mp-chip active">' + (closed ? L('CLOSED', 'बंद') : L('ACTIVE', 'सक्रिय')) + '</span>' +
-                    '<span class="mp-chip">' + esc(txt('p-doctor')) + '</span></div>' +
+                    '<span class="mp-chip active">' + (closed ? L('CLOSED', 'बंद') : L('ACTIVE', 'सक्रिय')) + '</span></div>' +
                 '</div>' +
                 '<div class="mp-sheet" id="mp-overview"><div class="mp-h">' + L('Treatment Journey', 'उपचार यात्रा') + '</div>' +
                     '<div class="mp-journey"><div class="mp-ring" style="background:conic-gradient(#4f46e5 ' + pct + '%,#e0e7ff 0)"><div class="mp-ring-in">' +
@@ -2752,14 +2798,22 @@ Thank you!`;
                         attended + ' ' + L('sessions completed', 'सेशन पूरे') + '</div>' +
                         '<div style="font-size:12px;color:#64748b;font-weight:700;margin-top:3px">' +
                         esc(remRaw || '—') + ' ' + L('sessions remaining', 'सेशन शेष') + '</div>' +
-                        '<div class="mp-strip"><div style="width:' + pct + '%"></div></div></div></div>' +
+                        '<div class="mp-strip"><div style="width:' + pct + '%"></div></div>' +
+                        (txt('p-doctor') ? '<div class="mp-consultant">' + L('Consultant', 'परामर्शदाता') + ': <strong>' + esc(txt('p-doctor')) + '</strong></div>' : '') +
+                        '</div></div>' +
+                    '<div class="mp-tiles">' +
+                        '<div class="mp-tile"><span>' + L('Wallet','वॉलेट') + '</span><strong>' + esc(txt('p-advance') || '₹0') + '</strong></div>' +
+                        '<div class="mp-tile due"><span>' + L('Due','बकाया') + '</span><strong>₹' + Math.round(Number(due)||0).toLocaleString('en-IN') + '</strong></div>' +
+                        '<div class="mp-tile"><span>' + L('Attended','उपस्थित') + '</span><strong>' + attended + '</strong></div>' +
+                        '<div class="mp-tile"><span>' + L('Remaining','शेष') + '</span><strong>' + esc(remRaw || '—') + '</strong></div>' +
+                    '</div>' +
                     '<div class="mp-tabs">' +
                         '<button type="button" onclick="document.getElementById(\'mp-overview\').scrollIntoView({behavior:\'smooth\'})">' + L('Overview', 'अवलोकन') + '</button>' +
                         '<button type="button" onclick="document.getElementById(\'mp-assessment\').scrollIntoView({behavior:\'smooth\'})">' + L('Assessment', 'असेसमेंट') + '</button>' +
                         '<button type="button" onclick="portalBottomNav(\'billing\')">' + L('Payments', 'भुगतान') + '</button>' +
                         '<button type="button" onclick="document.getElementById(\'mp-details\').scrollIntoView({behavior:\'smooth\'})">' + L('Details', 'विवरण') + '</button>' +
                     '</div></div>' +
-                '<div class="mp-card" id="mp-assessment"><div class="mp-h">' + L('My Assessment', 'मेरा असेसमेंट') + '</div>' + assessHtml + '</div>' +
+                (rows.length ? '<div class="mp-card" id="mp-assessment"><div class="mp-h">' + L('My Assessment', 'मेरा असेसमेंट') + '</div>' + assessHtml + '</div>' : '') +
                 '<div class="mp-card" id="mp-details"><div class="mp-h">' + L('Patient Details', 'मरीज विवरण') + '</div>' +
                     row('₹', L('Wallet Balance', 'वॉलेट बैलेंस'), txt('p-advance')) +
                     row('!', L('Outstanding Due', 'बकाया राशि'), '₹' + Math.round(Number(due) || 0).toLocaleString('en-IN')) +
@@ -4688,6 +4742,55 @@ Thank you!`;
         </div>
     </div>
     <!-- Prism Clinical AI Patient Assistant -->
-    <script src="ai-patient-assistant.js?v=UIFIX43-20261216"></script>
+
+    <!-- UIFIX45: due popup once/day + top strip + Pay in Billing/Passbook.
+         Popup design/QR/Pay bilkul pehle wala, sirf behaviour badla. -->
+    <div id="portal-due-strip" role="status"></div>
+    <script>
+    (function(){
+      var origShow = (typeof showDuePopup === 'function') ? showDuePopup : null;
+      var origHide = (typeof hideDuePopup === 'function') ? hideDuePopup : null;
+      if (!origShow) return;
+      function dueAmt(){ try { return Math.round((patientBalance && typeof patientBalance.outstandingDue==='number') ? patientBalance.outstandingDue : (typeof lastPortalOutstanding!=='undefined'?lastPortalOutstanding:0)) || 0; } catch(e){ return 0; } }
+      function pid(){ try { return (loggedInPatient && loggedInPatient.id) || 'patient'; } catch(e){ return 'patient'; } }
+      function today(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+      function key(kind){ return 'prismDue45_'+kind+'_'+pid()+'_'+today(); }
+      function strip(){
+        var el=document.getElementById('portal-due-strip'); if(!el) return;
+        var amt=dueAmt();
+        if(!(amt>0) || localStorage.getItem(key('stripCut'))){ el.classList.remove('show'); el.innerHTML=''; return; }
+        el.innerHTML='<span>Due &#8377;'+amt.toLocaleString('en-IN')+'</span>'+
+          '<button type="button" class="pay" onclick="portalPayNow()">Pay</button>'+
+          '<button type="button" class="cut" aria-label="Close" onclick="portalDueStripCut()">&times;</button>';
+        el.classList.add('show');
+      }
+      window.portalDueStripCut=function(){ try{localStorage.setItem(key('stripCut'),'1');}catch(e){} strip(); };
+      window.portalPayNow=function(){ origShow(); };
+      showDuePopup=function(){
+        if(!(dueAmt()>0)) return;
+        try{
+          if(localStorage.getItem(key('popupShown'))){ strip(); return; }
+          localStorage.setItem(key('popupShown'),'1');
+        }catch(e){}
+        origShow();
+      };
+      hideDuePopup=function(){ if(origHide) origHide(); strip(); };
+      function payCards(){
+        var amt=dueAmt();
+        [['view-bills','portal-pay-billing'],['view-records','portal-pay-passbook']].forEach(function(pair){
+          var host=document.getElementById(pair[0]); if(!host) return;
+          var card=document.getElementById(pair[1]);
+          if(!card){ card=document.createElement('div'); card.id=pair[1]; card.className='portal-pay-card';
+            host.insertBefore(card, host.firstChild); }
+          card.classList.toggle('show', amt>0);
+          if(amt>0) card.innerHTML='<div><div class="lab">Outstanding Due</div><div class="amt">&#8377;'+amt.toLocaleString('en-IN')+'</div></div>'+
+            '<button type="button" onclick="portalPayNow()">Pay Now</button>';
+        });
+      }
+      setInterval(function(){ payCards(); }, 1200);
+      document.addEventListener('DOMContentLoaded', payCards);
+    })();
+    </script>
+    <script src="ai-patient-assistant.js?v=UIFIX45-20261217"></script>
 </body>
 </html>
