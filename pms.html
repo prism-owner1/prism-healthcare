@@ -1032,10 +1032,10 @@ height: 28px !important;
         .doc-header2 {
             display: flex;
             justify-content: space-between;
-            align-items: flex-end;
+            align-items: center;
             border-bottom: 4px solid #4f46e5;
-            padding-bottom: 16px;
-            margin-bottom: 30px;
+            padding-bottom: 10px;
+            margin-bottom: 18px;
         }
 
         .doc-header2 .doc-logo2 {
@@ -1060,7 +1060,8 @@ height: 28px !important;
             height: 50px;
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
+            justify-content: center;
+            gap: 3px;
             text-align: right;
         }
 
@@ -1119,9 +1120,9 @@ height: 28px !important;
         }
         #cs-a4-measure-host .doc-header2 {
             flex-direction: row !important;
-            align-items: flex-end !important;
-            margin-bottom: 0 !important;
-            padding-bottom: 16px !important;
+            align-items: center !important;
+            margin-bottom: 18px !important;
+            padding-bottom: 10px !important;
         }
         #cs-a4-measure-host .doc-header2 .doc-meta2 {
             text-align: right !important;
@@ -5032,8 +5033,8 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
 /* Reference bill format (bill.html): exact A4 page in every output. */
 #bill-content-pages .bill-page{width:794px!important;min-width:794px!important;max-width:794px!important;min-height:1123px!important;padding:75px 75px 50px 75px!important;margin-bottom:20px!important;box-sizing:border-box!important;background:#fff!important;color:#0f172a!important;font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif!important;font-size:16px!important;position:relative!important;display:flex!important;flex-direction:column!important}
 #bill-content-pages .bill-page>*{flex-shrink:0}
-#bill-content-pages .doc-header2{display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:flex-end!important;border-bottom:4px solid #4f46e5!important;padding-bottom:16px!important;margin-bottom:30px!important}
-#bill-content-pages .doc-header2 .doc-meta2{height:50px!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;text-align:right!important;width:auto!important}
+#bill-content-pages .doc-header2{display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important;border-bottom:4px solid #4f46e5!important;padding-bottom:10px!important;margin-bottom:18px!important}
+#bill-content-pages .doc-header2 .doc-meta2{height:50px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:3px!important;text-align:right!important;width:auto!important}
 #bill-content-pages .doc-header2 .meta-label{margin:0!important;font-size:9px!important;font-weight:800!important;color:#94a3b8!important;letter-spacing:1px!important;text-transform:uppercase!important;line-height:1.2!important}
 #bill-content-pages .doc-header2 .meta-value{margin:0!important;font-size:16px!important;font-weight:900!important;color:#0f172a!important;line-height:1.1!important}
 #bill-content-pages .section-label2{font-size:10px!important;font-weight:900!important;letter-spacing:1px!important;color:#4f46e5!important;text-transform:uppercase!important;margin:0 0 6px!important}
@@ -9905,7 +9906,7 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
         </div>
     </div>
 
-    <script src="app-main.js?v=PDFQR-20261218"></script>
+    <script src="app-main.js?v=BILLHEAD-20261218"></script>
     <!-- APPT18-20261218 drag-and-drop calendar block (Move here reschedule / Copy here new booking, full-slot guard, mobile long-press timeline to date strip); APPT17-20261218 Today Timeline width = Tomorrow stats card width, right edges aligned, calendar takes remaining space; APPT16-20261218 compact status dots (Arrived green tick/Missed red/Booked blue) timeline+calendar+popup, compact timeline rows; APPT15 fast booking/multi-date/no-blink search; APPT14-20261218 PMS-style appointments, WhatsApp auto-open band (button only), Active Cases removed, simple success popup; APPT13-20261218 multicolour per patient, Mon-Sun week, WhatsApp click fix; APPT10-20261217 clinical blue solid; APPT9-20261217 calendar default 9AM-8PM one screen, early/late rows only when booked; APPT8-20261217 empty-state popup fix (body-level portal + No ... message); APPT7-20261217 v2 design: stats cards open popup list, Book-here hidden (faint + on hover); APPT6 interactive stats cards, doctor filter, today timeline; appointments inlined so pms.html works alone; backend APPT5 unchanged -->
     <script>
 /* APPT18-20261218 drag-and-drop move/copy; PERF-20261218 performance+reliability (design same): load dedupe/cache/range -14..+45, patient index, doctor canonical dedupe, booking requestId+retry+pending queue, search debounce; APPT15-20261218 booking fast (no refetch, optimistic) + multi-date select + search no-blink; APPT14-20261218 PMS-style + no auto WhatsApp + no Active Cases; APPT13-20261218 multicolour per patient + Mon-Sun week + WhatsApp click fix on APPT10-20261217; APPT9-20261217 calendar default 9AM-8PM one screen, early/late rows only when booked; APPT8-20261217 empty popup portal/message; APPT7-20261217 stats popup + hidden Book-here; APPT6 v2 design (interactive stats cards) on APPT5-20261217 (APPT4/APPT3/APPT2/APPT-20261217): auto WhatsApp on booking/reschedule/cancel + reminder list; Appointments tab — week calendar, one-click Quick Book,
