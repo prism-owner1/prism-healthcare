@@ -13480,7 +13480,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 <div style="height: 50px; display: flex; align-items: center;">
                     <img src="${logoSrc}" crossorigin="anonymous" style="height: 50px; width: auto; display: block; object-fit: contain;" alt="Prism Physiotherapy">
                 </div>
-                <div class="doc-meta2" style="height: 50px; display: flex; flex-direction: column; justify-content: space-between; text-align: right;">
+                <div class="doc-meta2" style="height: 50px; display: flex; flex-direction: column; justify-content: center; gap: 3px; text-align: right;">
                     <p class="meta-label" style="margin:0; font-size:9px; font-weight:800; color:#94a3b8; letter-spacing:1px; text-transform:uppercase; line-height:1.2;">Statement No.</p>
                     <p class="meta-value editable" style="margin:0; font-size:16px; font-weight:900; color:#0f172a; line-height:1.1;">${stmtNo}</p>
                 </div>
@@ -14466,8 +14466,8 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
 html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .bill-page { width: 794px !important; min-height: 1123px !important; padding: 75px 75px 50px 75px !important; box-sizing: border-box !important; position: relative !important; display: flex !important; flex-direction: column !important; background: #ffffff !important; transform: none !important; zoom: 1 !important; margin: 0 !important; }
 .bill-page > * { flex-shrink: 0; }
-.doc-header2 { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 4px solid #4f46e5; padding-bottom: 16px; margin-bottom: 30px; }
-.doc-meta2 { height: 50px; display: flex; flex-direction: column; justify-content: space-between; text-align: right; }
+.doc-header2 { display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #4f46e5; padding-bottom: 10px; margin-bottom: 18px; }
+.doc-meta2 { height: 50px; display: flex; flex-direction: column; justify-content: center; gap: 3px; text-align: right; }
 .meta-label { margin: 0; font-size: 9px; font-weight: 800; color: #94a3b8; letter-spacing: 1px; text-transform: uppercase; line-height: 1.2; }
 .meta-value { margin: 0; font-size: 16px; font-weight: 900; color: #0f172a; line-height: 1.1; }
 .section-label2 { font-size: 10px; font-weight: 900; color: #4f46e5; margin: 0 0 6px; }
