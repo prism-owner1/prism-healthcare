@@ -14416,6 +14416,23 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
 
                 // Pre-cache all loaded images from the live preview DOM to inline data URLs
                 // This completely eliminates network latency and CORS re-fetching in html2canvas!
+
+                /* QR-FIX-20261218: QR canvas ka bitmap outerHTML me copy
+                   nahi hota, isliye PDF me QR kabhi gayab ho jata tha.
+                   Canvas ko data-URL image me badal do pehle. */
+                container.querySelectorAll('.qr-slot').forEach(slot => {
+                    const cv = slot.querySelector('canvas');
+                    if (cv) {
+                        try {
+                            const qrImg = document.createElement('img');
+                            qrImg.src = cv.toDataURL('image/png');
+                            qrImg.style.cssText = 'display:block;width:74px;height:74px;margin:0 auto;';
+                            slot.innerHTML = '';
+                            slot.appendChild(qrImg);
+                        } catch (e) {}
+                    }
+                });
+
                 const imgDataMap = new Map();
                 container.querySelectorAll('img').forEach(img => {
                     if (img.src && img.src.startsWith('data:')) { imgDataMap.set(img.src, img.src); return; }
@@ -14489,6 +14506,10 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                         }
                     });
                     renderTarget.innerHTML = pageHtml;
+                    await Promise.all(Array.from(renderTarget.querySelectorAll('img')).map(im =>
+                        im.complete && im.naturalWidth > 0 ? Promise.resolve() :
+                        new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 2000); })));
+
 
                     // Micro-yield to allow browser paint
                     await new Promise(r => setTimeout(r, 25));
@@ -14503,10 +14524,24 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                         backgroundColor: '#ffffff'
                     });
 
-                    const imgData = canvas.toDataURL('image/jpeg', 0.88);
-                    const imgHeightMM = Math.min((canvas.height * pageWidthMM) / canvas.width, pageHeightMM);
-                    if (i > 0) pdf.addPage();
-                    pdf.addImage(imgData, 'JPEG', 0, 0, pageWidthMM, imgHeightMM, undefined, 'FAST');
+                    /* PDF-FIX-20261218: lamba page ek A4 me dabana
+                       (compress) band — proportional slices, har slice
+                       apne PDF page par, kuch sikudega/katega nahi. */
+                    const slicePx = Math.floor(canvas.width * pageHeightMM / pageWidthMM);
+                    let renderedPages = 0;
+                    for (let y = 0; y < canvas.height; y += slicePx) {
+                        const hPx = Math.min(slicePx, canvas.height - y);
+                        if (hPx < 8 && renderedPages > 0) break;
+                        const slice = document.createElement('canvas');
+                        slice.width = canvas.width; slice.height = hPx;
+                        const sctx = slice.getContext('2d');
+                        sctx.fillStyle = '#ffffff'; sctx.fillRect(0, 0, slice.width, hPx);
+                        sctx.drawImage(canvas, 0, y, canvas.width, hPx, 0, 0, canvas.width, hPx);
+                        if (i > 0 || renderedPages > 0) pdf.addPage();
+                        pdf.addImage(slice.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0,
+                            pageWidthMM, (hPx * pageWidthMM) / canvas.width, undefined, 'FAST');
+                        renderedPages++;
+                    }
                 }
 
                 if (iframe && iframe.parentNode) {
