@@ -27,14 +27,21 @@
             let _pendingRaf = null;
 
             window.lucide.createIcons = function(options) {
+                // PERF-20261218: lucide <i data-lucide> ko <svg> se badal deta
+                // hai, isliye bache hue data-lucide hi naye icons hain. Naya
+                // icon na ho toh poora DOM scan hi skip.
                 if (options && options.root) {
+                    var root = options.root;
+                    if (root && root.querySelector && !root.querySelector('[data-lucide]')) return;
                     try { _origCreateIcons(options); } catch (e) {}
                     return;
                 }
+                if (!document.querySelector('[data-lucide]')) return;
                 // Unscoped calls: batch to single animation frame
                 if (_pendingRaf) return;
                 _pendingRaf = requestAnimationFrame(() => {
                     _pendingRaf = null;
+                    if (!document.querySelector('[data-lucide]')) return;
                     try { _origCreateIcons(); } catch (e) {}
                 });
             };
@@ -3962,6 +3969,7 @@ document.addEventListener('click', function(e) {
                 auditFilteredTotal = (typeof data.filteredTotal === 'number') ? data.filteredTotal : auditPageRows.length;
                 if (data.stats) auditStats = data.stats;
                 auditHasLoaded = true;
+                window._auditLoadedAt = Date.now(); window._auditDirty = false;
                 window.rawAuditData = auditPageRows;
                 try { localStorage.setItem('prism_audit_trail', JSON.stringify(auditPageRows.slice(0, 300))); } catch (e) {}
                 updateAuditTelemetryDisplay();
@@ -3992,8 +4000,14 @@ document.addEventListener('click', function(e) {
             updateAuditCategoryChips(pendingAuditCategory);
             updateAuditLoginTypeChips();
             updateAuditTelemetryDisplay();
-            renderAuditTable(); // instant paint from cached page / admin data
-            fetchAuditLogFromBackend(true); // background refresh, re-renders
+            // PERF-20261218: 60s ke andar aur data dirty na ho toh dobara
+            // fetch/render nahi — DOM me pichli table waisi hi hai.
+            const _auditFresh = auditHasLoaded && window._auditLoadedAt &&
+                (Date.now() - window._auditLoadedAt) < 60000 && !window._auditDirty;
+            if (!_auditFresh) {
+                renderAuditTable(); // instant paint from cached page / admin data
+                fetchAuditLogFromBackend(true); // background refresh, re-renders
+            }
             if (window.lucide) {
                 const sec = document.getElementById('tab-audit');
                 if (sec) lucide.createIcons({ root: sec });
@@ -4437,7 +4451,30 @@ document.addEventListener('click', function(e) {
             }
         }
 
-        async function syncToBackend(payload) {
+        // PERF-20261218: in-flight duplicate READ dedupe (same action+payload
+        // = ek hi promise/fetch). Writes kabhi dedupe nahi hote.
+        const _syncReadInflight = new Map();
+        const _syncWarnedOnce = new Set();
+        function _syncWarnOnce(key, msg) {
+            if (_syncWarnedOnce.has(key)) return;
+            _syncWarnedOnce.add(key);
+            try { console.warn(msg); } catch (e) {}
+        }
+        function syncToBackend(payload) {
+            const _act0 = String((payload && payload.action) || '');
+            const _isRead0 = /^(fetch|get|verify|check|health)/i.test(_act0);
+            if (!_isRead0) return _syncToBackendOnce(payload);
+            let _key = _act0;
+            try { _key = _act0 + '|' + JSON.stringify(payload || {}); } catch (e) {}
+            const _existing = _syncReadInflight.get(_key);
+            if (_existing) return _existing;
+            const _p = _syncToBackendOnce(payload);
+            _syncReadInflight.set(_key, _p);
+            const _clear = () => { if (_syncReadInflight.get(_key) === _p) _syncReadInflight.delete(_key); };
+            _p.then(_clear, _clear);
+            return _p;
+        }
+        async function _syncToBackendOnce(payload) {
             try {
                 const activeUser = getCurrentUser();
                 const activeSess = getCurrentSessionId();
@@ -4462,22 +4499,36 @@ document.addEventListener('click', function(e) {
                 // wait and can double-write); reads keep one retry.
                 const _act = String(finalPayload.action || '');
                 const _isRead = /^(fetch|get|verify|check|health)/i.test(_act);
+                // PERF-20261218: backend lock wait 45s hai, isliye requestId
+                // wale writes ko 60s (pehle 30s par client haar maan leta tha
+                // jabki sheet me likha ja chuka hota tha). Reads 30s hi.
+                const _timeoutMs = finalPayload.requestId ? 60000 : 30000;
                 const res = await fetchWithRetry(SCRIPT_URL, {
                     method: 'POST',
-                    body: JSON.stringify(finalPayload)
+                    body: JSON.stringify(finalPayload),
+                    __timeoutMs: _timeoutMs
                 }, _isRead ? 1 : 0);
                 const rawText = await res.text();
                 let json;
                 try {
                     json = JSON.parse(rawText);
                 } catch (e) {
-                    console.error('Non-JSON response from server:', rawText);
+                    _syncWarnOnce('nonjson:' + _act, 'Non-JSON response from server for ' + _act);
                     throw new Error('Server returned an invalid response (check deployment/access settings)');
                 }
                 if (json.status === 'error') throw new Error(json.message || 'Server action failed');
+                // PERF-20261218: write ke baad sambandhit tab dirty — agla
+                // tab-open fresh fetch karega, warna 60s cache chalega.
+                if (!_isRead) {
+                    window._auditDirty = true;
+                    if (/exercise/i.test(_act)) window._exercisesDirty = true;
+                    if (/session|payment|topup|enroll|package|due|bill|reconcile|wallet/i.test(_act)) window._reconcileDirty = true;
+                }
                 return json;
             } catch (err) {
-                console.error('syncToBackend error:', err);
+                _syncWarnOnce('sync:' + String((payload && payload.action) || '') + ':' +
+                    String((err && err.message) || err || '').slice(0, 80),
+                    'syncToBackend notice: ' + String((err && err.message) || err || ''));
                 throw err;
             }
         }
@@ -7914,16 +7965,49 @@ renderTables();
             banner.appendChild(text); banner.appendChild(retryBtn); banner.appendChild(laterBtn);
             document.body.appendChild(banner);
         }
+        // LOCKFIX-20261218: lock timeout par user ko Retry dabane ki zarurat
+        // nahi — wahi payload (wahi requestId, duplicate guard backend par hai)
+        // 5s/10s/20s backoff se khud 3 baar retry hota hai. Banner sirf
+        // teeno fail hone ke baad dikhta hai.
+        function _isLockTimeoutError(e) {
+            return /lock timeout|another process was holding the lock|timed out waiting/i
+                .test(String((e && e.message) || e || ''));
+        }
+        // PERF-20261218: retry sirf lock/network/timeout par. Validation /
+        // permission / duplicate jaisi permanent galti par retry nahi —
+        // wahi requestId hai, isliye retry se double session nahi banta.
+        function _isRetryableSaveError(e) {
+            const m = String((e && e.message) || e || '');
+            if (_isLockTimeoutError(e)) return true;
+            if (/failed to fetch|network|load failed|too long to respond|timed out|timeout|abort|offline|connection|bad response: 5\d\d|invalid response/i.test(m)) return true;
+            return false;
+        }
+        async function syncSessionSaveWithAutoRetry(payload) {
+            const delays = [5000, 10000, 20000];
+            let lastErr = null;
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    return await syncToBackend(payload);
+                } catch (e) {
+                    lastErr = e;
+                    if (!_isRetryableSaveError(e) || attempt === delays.length) throw e;
+                    showToast('Server busy hai — session save khud retry ho raha hai (' +
+                        (attempt + 1) + '/3)...', 'info');
+                    await new Promise(r => setTimeout(r, delays[attempt]));
+                }
+            }
+            throw lastErr;
+        }
         async function retryPendingSessionSave(requestId) {
             const entry = _pendingSavesLoad().find(e => e.requestId === requestId);
             if (!entry) return;
             showToast('Retrying session save for ' + entry.patientName + '...', 'info');
             try {
-                let result = await syncToBackend(entry.payload);
+                let result = await syncSessionSaveWithAutoRetry(entry.payload);
                 if (result && result.duplicateWarning) {
                     const okDup = await showDuplicateSessionConfirm(entry.patientName, result.duplicates || []);
                     if (!okDup) { clearPendingSessionSave(requestId); scheduleBackgroundReconcile(1000); return; }
-                    result = await syncToBackend(Object.assign({}, entry.payload, { confirmDuplicate: true }));
+                    result = await syncSessionSaveWithAutoRetry(Object.assign({}, entry.payload, { confirmDuplicate: true }));
                 }
                 if (!result || result.status === 'error') throw new Error((result && result.message) || 'Sheet did not confirm save');
                 clearPendingSessionSave(requestId);
@@ -7934,6 +8018,33 @@ renderTables();
             }
         }
         window.retryPendingSessionSave = retryPendingSessionSave;
+        // PERF-20261218: pending queue reload + online par khud flush.
+        // Login user na ho toh nahi bhejte (galat user se save na ho);
+        // ek samay par ek hi flush, entries ek-ek karke (lock takraav nahi).
+        let _pendingFlushRunning = false;
+        async function flushPendingSessionSaves() {
+            if (_pendingFlushRunning) return;
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+            let _user = '';
+            try { _user = sessionStorage.getItem('prism_user') || localStorage.getItem('prism_user') || ''; } catch (e) {}
+            if (!_user) return;
+            const _list = _pendingSavesLoad();
+            if (!_list.length) return;
+            _pendingFlushRunning = true;
+            try {
+                for (const _entry of _list) {
+                    if (!_entry || !_entry.requestId || !_entry.payload) continue;
+                    // Beech me kisi ne clear kar diya ho toh skip.
+                    if (!_pendingSavesLoad().some(e => e.requestId === _entry.requestId)) continue;
+                    await retryPendingSessionSave(_entry.requestId);
+                    if (typeof navigator !== 'undefined' && navigator.onLine === false) break;
+                }
+            } catch (e) { /* banner retryPendingSessionSave dikha chuka hai */ }
+            finally { _pendingFlushRunning = false; }
+        }
+        window.flushPendingSessionSaves = flushPendingSessionSaves;
+        window.addEventListener('online', () => { setTimeout(flushPendingSessionSaves, 1000); });
+        setTimeout(flushPendingSessionSaves, 4000);
 
         async function submitSessionsFast() {
     // 1. Resolve Patient Record flexibly
@@ -8337,7 +8448,7 @@ renderTables();
         createdAt: Date.now()
     };
     queuePendingSessionSave(_pendingEntry);
-    syncToBackend(_batchPayload).then(async result => {
+    syncSessionSaveWithAutoRetry(_batchPayload).then(async result => {
         // DUALGUARD-20261212: backend warning (local data stale tha ya
         // dusre device se log hua). Kuch write nahi hua hai. Confirm par
         // wahi payload confirmDuplicate=true ke saath dobara; cancel par
@@ -8353,11 +8464,12 @@ renderTables();
                 return;
             }
             const _retryPayload = Object.assign({}, _batchPayload, {
-                confirmDuplicate: true,
-                requestId: "BATCH-" + p.id + "-" + Date.now()
+                confirmDuplicate: true
+                // LOCKFIX: wahi requestId — duplicate warning par sheet me
+                // kuch likha nahi gaya tha, aur retry duplicate nahi banayega.
             });
             try {
-                const _retryResult = await syncToBackend(_retryPayload);
+                const _retryResult = await syncSessionSaveWithAutoRetry(_retryPayload);
                 if (!_retryResult || _retryResult.status === 'error' || _retryResult.duplicateWarning) {
                     throw new Error((_retryResult && (_retryResult.message || _retryResult.error)) || 'Google Sheet did not confirm save');
                 }
@@ -11213,7 +11325,18 @@ function openMidPackage() {
             return { total: cash + upi + card, cash: cash, upi: upi, card: card, walletUsed: walletUsed };
         }
 
-        function renderTables() {
+        function renderTables(force) {
+            // PERF-20261218: Patients/Billing tab band ho aur table ek baar
+            // ban chuki ho toh heavy rebuild skip — dirty mark karke
+            // switchTab khulte hi render karega. Tab khula ho toh hamesha
+            // render (save ke baad refresh bilkul pehle jaisa).
+            if (!force && window._tablesRenderedOnce) {
+                const _pt = document.getElementById('tab-patients');
+                const _bl = document.getElementById('tab-billing');
+                const _vis = (_pt && !_pt.classList.contains('section-hidden')) ||
+                             (_bl && !_bl.classList.contains('section-hidden'));
+                if (!_vis) { window._tablesDirty = true; return; }
+            }
             const pBody = document.getElementById('patient-table-body'),
                 bBody = document.getElementById('billing-table-body');
             let pHtml = "",
@@ -11452,6 +11575,8 @@ function openMidPackage() {
                 lucide.createIcons({ root: pBody });
                 lucide.createIcons({ root: bBody });
             }
+            window._tablesRenderedOnce = true;
+            window._tablesDirty = false;
         }
 
         function viewPatientDetail(name) {
@@ -15533,7 +15658,18 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
         }
         window.renderReconcileReport = renderReconcileReport;
         window.reconcileTypeLabel = reconcileTypeLabel;
-        async function loadReconcileReport() {
+        async function loadReconcileReport(force) {
+            // PERF-20261218: 60s fresh + dirty nahi = dobara fetch/render
+            // nahi. Refresh button aur auto-fill force=true bhejte hain.
+            if (!force && window._reconcileLoadedAt &&
+                (Date.now() - window._reconcileLoadedAt) < 60000 && !window._reconcileDirty) return;
+            if (window._reconcileLoadPromise) return window._reconcileLoadPromise;
+            const _run = _loadReconcileReportOnce();
+            window._reconcileLoadPromise = _run;
+            try { return await _run; }
+            finally { if (window._reconcileLoadPromise === _run) window._reconcileLoadPromise = null; }
+        }
+        async function _loadReconcileReportOnce() {
             const errEl = document.getElementById('reconcile-error');
             const emptyEl = document.getElementById('reconcile-empty');
             const listEl = document.getElementById('reconcile-list');
@@ -15548,6 +15684,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 const res = await syncToBackend({ action: 'fetchReconcileReport' });
                 if (!res || res.status === 'error') throw new Error((res && (res.message || res.error)) || 'Backend did not return a reconcile report');
                 renderReconcileReport(res.mismatches || []);
+                window._reconcileLoadedAt = Date.now(); window._reconcileDirty = false;
             } catch (e) {
                 if (listEl) listEl.innerHTML = '';
                 if (emptyEl) emptyEl.classList.add('hidden');
@@ -15636,7 +15773,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 if (!res || res.status === 'error') throw new Error((res && (res.message || res.error)) || 'Auto-fill failed');
                 const filled = Array.isArray(res.rowsFilled) ? res.rowsFilled : [];
                 const total = (res.totalFilled !== undefined && res.totalFilled !== null && res.totalFilled !== '') ? Number(res.totalFilled) : filled.reduce((s, r) => s + (Number(r.amount) || 0), 0);
-                await loadReconcileReport();
+                await loadReconcileReport(true);
                 const okEl = document.getElementById('reconcile-success');
                 if (okEl) {
                     okEl.innerText = 'Auto-fill complete for ' + (res.patientName || patientId) + ': ' + filled.length + (filled.length === 1 ? ' row' : ' rows') + ' filled, ' + reconcileInr(total) + ', due ' + reconcileInr(res.dueBefore) + ' → ' + reconcileInr(res.dueAfter) + '.' + (res.auditLogged ? ' Logged to Audit_Log.' : '');
@@ -19012,7 +19149,15 @@ function escapeExHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
-window.initExerciseTab = function() {
+window.initExerciseTab = function(force) {
+    // PERF-20261218: patient/plans/selection same aur 60s fresh ho toh
+    // poora tab dobara render nahi (DOM waisa hi rehta hai, scroll bhi).
+    const _exSig = Object.keys(patientLookup || {}).length + '|' +
+        (window.exTabSelectedPatient || '') + '|' +
+        Object.values(window.exercisePlans || {}).reduce((s, a) => s + (Array.isArray(a) ? a.length : 0), 0);
+    if (!force && window._exercisesRenderedOnce && !window._exercisesDirty &&
+        window._exercisesSig === _exSig && window._exercisesLoadedAt &&
+        (Date.now() - window._exercisesLoadedAt) < 60000) return;
     const activeNames = Object.keys(patientLookup || {})
         .filter(n => patientLookup[n] && !patientLookup[n].closed)
         .sort((a, b) => a.localeCompare(b));
@@ -19049,6 +19194,10 @@ window.initExerciseTab = function() {
     renderExLibraryGrid();
     updateExPrescriptionCounts();
     if (window.lucide) lucide.createIcons();
+    window._exercisesRenderedOnce = true;
+    window._exercisesDirty = false;
+    window._exercisesSig = _exSig;
+    window._exercisesLoadedAt = Date.now();
 };
 
 // Searchable Patient Dropdown / Combobox Controller
