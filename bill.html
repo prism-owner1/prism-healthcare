@@ -481,6 +481,51 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
             }
         }
     </style>
+<script>
+/* WA-APP-20261218: WhatsApp app pehle, browser fallback baad me.
+   wa.me hamesha browser kholta hai, isliye mobile/desktop par
+   whatsapp:// scheme pehle try hoti hai; app na khule (page visible
+   rahe) toh 1.5s baad wa.me fallback. Saare window.open(wa.me)
+   isi helper se guzarte hain. */
+(function(){
+  if (window.__prismWaApp) return; window.__prismWaApp = true;
+  var origOpen = window.open.bind(window);
+  function parseWa(url){
+    try {
+      var u = new URL(url, location.href);
+      if (!/wa\.me$|whatsapp\.com$/.test(u.hostname)) return null;
+      var phone = (u.pathname.match(/\d{10,15}/) || [''])[0] || u.searchParams.get('phone') || '';
+      var text = u.searchParams.get('text') || '';
+      return { phone: phone, text: text, web: url };
+    } catch(e){ return null; }
+  }
+  window.openWhatsApp = function(phone, text){
+    phone = String(phone || '').replace(/\D/g, '');
+    if (phone.length === 10) phone = '91' + phone;
+    var web = 'https://wa.me/' + phone + (text ? '?text=' + encodeURIComponent(text) : '');
+    var app = 'whatsapp://send?phone=' + phone + (text ? '&text=' + encodeURIComponent(text) : '');
+    var done = false;
+    function fallback(){ if (!done && !document.hidden) { done = true; origOpen(web, '_blank'); } }
+    document.addEventListener('visibilitychange', function h(){
+      if (document.hidden) { done = true; document.removeEventListener('visibilitychange', h); }
+    });
+    setTimeout(fallback, 1500);
+    window.location.href = app;
+    return { closed: false, focus: function(){} };
+  };
+  window.open = function(url, target, features){
+    var wa = url ? parseWa(String(url)) : null;
+    if (wa && wa.phone) return window.openWhatsApp(wa.phone, wa.text);
+    return origOpen(url, target, features);
+  };
+  document.addEventListener('click', function(e){
+    var a = e.target && e.target.closest ? e.target.closest('a[href*="wa.me"],a[href*="api.whatsapp.com"]') : null;
+    if (!a) return;
+    var wa = parseWa(a.href);
+    if (wa && wa.phone) { e.preventDefault(); window.openWhatsApp(wa.phone, wa.text); }
+  }, true);
+})();
+</script>
 </head>
 <body>
 
@@ -666,12 +711,16 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
                             colorLight: '#ffffff',
                             correctLevel: QRCode.CorrectLevel.M
                         });
-                        const img = slot.querySelector('img');
-                        if (img) {
-                            img.style.display = 'block';
-                            img.style.width = '74px';
-                            img.style.height = '74px';
-                            img.style.margin = '0 auto';
+                        /* QR-FIX: canvas bitmap PDF copy me nahi jata,
+                           data-URL image bana kar rakho taaki download
+                           me QR hamesha embed ho. */
+                        const cv = slot.querySelector('canvas');
+                        if (cv) {
+                            const qrImg = document.createElement('img');
+                            qrImg.src = cv.toDataURL('image/png');
+                            qrImg.style.cssText = 'display:block;width:74px;height:74px;margin:0 auto;';
+                            slot.innerHTML = '';
+                            slot.appendChild(qrImg);
                         }
                         return;
                     }
@@ -1370,6 +1419,23 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
                 });
                 const pageWidthMM = 210, pageHeightMM = 297;
 
+
+                /* QR-FIX-20261218: QR canvas ka bitmap outerHTML me copy
+                   nahi hota, isliye PDF me QR kabhi gayab ho jata tha.
+                   Canvas ko data-URL image me badal do pehle. */
+                container.querySelectorAll('.qr-slot').forEach(slot => {
+                    const cv = slot.querySelector('canvas');
+                    if (cv) {
+                        try {
+                            const qrImg = document.createElement('img');
+                            qrImg.src = cv.toDataURL('image/png');
+                            qrImg.style.cssText = 'display:block;width:74px;height:74px;margin:0 auto;';
+                            slot.innerHTML = '';
+                            slot.appendChild(qrImg);
+                        } catch (e) {}
+                    }
+                });
+
                 const imgDataMap = new Map();
                 container.querySelectorAll('img').forEach(img => {
                     if (img.src && !imgDataMap.has(img.src)) {
@@ -1445,6 +1511,10 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                         }
                     });
                     renderTarget.innerHTML = pageHtml;
+                    await Promise.all(Array.from(renderTarget.querySelectorAll('img')).map(im =>
+                        im.complete && im.naturalWidth > 0 ? Promise.resolve() :
+                        new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 2000); })));
+
 
                     await new Promise(r => setTimeout(r, 25));
 
@@ -1458,10 +1528,24 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                         backgroundColor: '#ffffff'
                     });
 
-                    const imgData = canvas.toDataURL('image/jpeg', 0.88);
-                    const imgHeightMM = Math.min((canvas.height * pageWidthMM) / canvas.width, pageHeightMM);
-                    if (i > 0) pdf.addPage();
-                    pdf.addImage(imgData, 'JPEG', 0, 0, pageWidthMM, imgHeightMM, undefined, 'FAST');
+                    /* PDF-FIX-20261218: lamba page ek A4 me dabana
+                       (compress) band — proportional slices, har slice
+                       apne PDF page par, kuch sikudega/katega nahi. */
+                    const slicePx = Math.floor(canvas.width * pageHeightMM / pageWidthMM);
+                    let renderedPages = 0;
+                    for (let y = 0; y < canvas.height; y += slicePx) {
+                        const hPx = Math.min(slicePx, canvas.height - y);
+                        if (hPx < 8 && renderedPages > 0) break;
+                        const slice = document.createElement('canvas');
+                        slice.width = canvas.width; slice.height = hPx;
+                        const sctx = slice.getContext('2d');
+                        sctx.fillStyle = '#ffffff'; sctx.fillRect(0, 0, slice.width, hPx);
+                        sctx.drawImage(canvas, 0, y, canvas.width, hPx, 0, 0, canvas.width, hPx);
+                        if (i > 0 || renderedPages > 0) pdf.addPage();
+                        pdf.addImage(slice.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0,
+                            pageWidthMM, (hPx * pageWidthMM) / canvas.width, undefined, 'FAST');
+                        renderedPages++;
+                    }
                 }
 
                 if (iframe && iframe.parentNode) {
