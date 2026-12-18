@@ -5062,6 +5062,51 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
   #bill-content-pages .bill-page:last-child{break-after:auto!important;page-break-after:auto!important}
 }
 </style>
+<script>
+/* WA-APP-20261218: WhatsApp app pehle, browser fallback baad me.
+   wa.me hamesha browser kholta hai, isliye mobile/desktop par
+   whatsapp:// scheme pehle try hoti hai; app na khule (page visible
+   rahe) toh 1.5s baad wa.me fallback. Saare window.open(wa.me)
+   isi helper se guzarte hain. */
+(function(){
+  if (window.__prismWaApp) return; window.__prismWaApp = true;
+  var origOpen = window.open.bind(window);
+  function parseWa(url){
+    try {
+      var u = new URL(url, location.href);
+      if (!/wa\.me$|whatsapp\.com$/.test(u.hostname)) return null;
+      var phone = (u.pathname.match(/\d{10,15}/) || [''])[0] || u.searchParams.get('phone') || '';
+      var text = u.searchParams.get('text') || '';
+      return { phone: phone, text: text, web: url };
+    } catch(e){ return null; }
+  }
+  window.openWhatsApp = function(phone, text){
+    phone = String(phone || '').replace(/\D/g, '');
+    if (phone.length === 10) phone = '91' + phone;
+    var web = 'https://wa.me/' + phone + (text ? '?text=' + encodeURIComponent(text) : '');
+    var app = 'whatsapp://send?phone=' + phone + (text ? '&text=' + encodeURIComponent(text) : '');
+    var done = false;
+    function fallback(){ if (!done && !document.hidden) { done = true; origOpen(web, '_blank'); } }
+    document.addEventListener('visibilitychange', function h(){
+      if (document.hidden) { done = true; document.removeEventListener('visibilitychange', h); }
+    });
+    setTimeout(fallback, 1500);
+    window.location.href = app;
+    return { closed: false, focus: function(){} };
+  };
+  window.open = function(url, target, features){
+    var wa = url ? parseWa(String(url)) : null;
+    if (wa && wa.phone) return window.openWhatsApp(wa.phone, wa.text);
+    return origOpen(url, target, features);
+  };
+  document.addEventListener('click', function(e){
+    var a = e.target && e.target.closest ? e.target.closest('a[href*="wa.me"],a[href*="api.whatsapp.com"]') : null;
+    if (!a) return;
+    var wa = parseWa(a.href);
+    if (wa && wa.phone) { e.preventDefault(); window.openWhatsApp(wa.phone, wa.text); }
+  }, true);
+})();
+</script>
 </head>
 
 <body class="text-slate-900 min-h-screen flex">
@@ -9860,10 +9905,10 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
         </div>
     </div>
 
-    <script src="app-main.js?v=PERF-20261218"></script>
-    <!-- APPT17-20261218 Today Timeline width = Tomorrow stats card width, right edges aligned, calendar takes remaining space; APPT16-20261218 compact status dots (Arrived green tick/Missed red/Booked blue) timeline+calendar+popup, compact timeline rows; APPT15 fast booking/multi-date/no-blink search; APPT14-20261218 PMS-style appointments, WhatsApp auto-open band (button only), Active Cases removed, simple success popup; APPT13-20261218 multicolour per patient, Mon-Sun week, WhatsApp click fix; APPT10-20261217 clinical blue solid; APPT9-20261217 calendar default 9AM-8PM one screen, early/late rows only when booked; APPT8-20261217 empty-state popup fix (body-level portal + No ... message); APPT7-20261217 v2 design: stats cards open popup list, Book-here hidden (faint + on hover); APPT6 interactive stats cards, doctor filter, today timeline; appointments inlined so pms.html works alone; backend APPT5 unchanged -->
+    <script src="app-main.js?v=PDFQR-20261218"></script>
+    <!-- APPT18-20261218 drag-and-drop calendar block (Move here reschedule / Copy here new booking, full-slot guard, mobile long-press timeline to date strip); APPT17-20261218 Today Timeline width = Tomorrow stats card width, right edges aligned, calendar takes remaining space; APPT16-20261218 compact status dots (Arrived green tick/Missed red/Booked blue) timeline+calendar+popup, compact timeline rows; APPT15 fast booking/multi-date/no-blink search; APPT14-20261218 PMS-style appointments, WhatsApp auto-open band (button only), Active Cases removed, simple success popup; APPT13-20261218 multicolour per patient, Mon-Sun week, WhatsApp click fix; APPT10-20261217 clinical blue solid; APPT9-20261217 calendar default 9AM-8PM one screen, early/late rows only when booked; APPT8-20261217 empty-state popup fix (body-level portal + No ... message); APPT7-20261217 v2 design: stats cards open popup list, Book-here hidden (faint + on hover); APPT6 interactive stats cards, doctor filter, today timeline; appointments inlined so pms.html works alone; backend APPT5 unchanged -->
     <script>
-/* PERF-20261218 performance+reliability (design same): load dedupe/cache/range -14..+45, patient index, doctor canonical dedupe, booking requestId+retry+pending queue, search debounce; APPT15-20261218 booking fast (no refetch, optimistic) + multi-date select + search no-blink; APPT14-20261218 PMS-style + no auto WhatsApp + no Active Cases; APPT13-20261218 multicolour per patient + Mon-Sun week + WhatsApp click fix on APPT10-20261217; APPT9-20261217 calendar default 9AM-8PM one screen, early/late rows only when booked; APPT8-20261217 empty popup portal/message; APPT7-20261217 stats popup + hidden Book-here; APPT6 v2 design (interactive stats cards) on APPT5-20261217 (APPT4/APPT3/APPT2/APPT-20261217): auto WhatsApp on booking/reschedule/cancel + reminder list; Appointments tab — week calendar, one-click Quick Book,
+/* APPT18-20261218 drag-and-drop move/copy; PERF-20261218 performance+reliability (design same): load dedupe/cache/range -14..+45, patient index, doctor canonical dedupe, booking requestId+retry+pending queue, search debounce; APPT15-20261218 booking fast (no refetch, optimistic) + multi-date select + search no-blink; APPT14-20261218 PMS-style + no auto WhatsApp + no Active Cases; APPT13-20261218 multicolour per patient + Mon-Sun week + WhatsApp click fix on APPT10-20261217; APPT9-20261217 calendar default 9AM-8PM one screen, early/late rows only when booked; APPT8-20261217 empty popup portal/message; APPT7-20261217 stats popup + hidden Book-here; APPT6 v2 design (interactive stats cards) on APPT5-20261217 (APPT4/APPT3/APPT2/APPT-20261217): auto WhatsApp on booking/reschedule/cancel + reminder list; Appointments tab — week calendar, one-click Quick Book,
    auto Arrived (session logged) / auto Missed (no log after time),
    re-assessment due (1 week), missed + inactive follow-up.
    Separate file; wallet/due/phone/package/assessment logic untouched. */
@@ -10595,6 +10640,17 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
       '#mobile-bottom-nav .mobile-nav-btn[title="Appointments"].mobile-nav-active svg{color:#037fc0!important}',
       
       '.appt-block.cancelled{opacity:.45;text-decoration:line-through}',
+      '.appt-block[data-appt-id],.a2-tl-row[data-appt-id]{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
+      '.appt-drag-src{opacity:.35!important}',
+      '.appt-drag-ghost{position:fixed;z-index:600;pointer-events:none;opacity:.88;box-shadow:0 14px 34px -10px rgba(15,23,42,.45);transform:rotate(-1.5deg) scale(1.03);border-radius:10px}',
+      '.appt-cell.appt-drop-ok{background:#dbeafe!important;outline:2px dashed #037fc0;outline-offset:-3px}',
+      '.appt-cell.appt-drop-full{background:#ffe4e6!important;outline:2px dashed #e11d48;outline-offset:-3px}',
+      '.a2-datebtn.appt-drop-ok{outline:3px solid #037fc0;outline-offset:1px;background:#dbeafe!important;color:#0f172a!important}',
+      '.a2-datebtn.appt-drop-full{outline:3px solid #e11d48;outline-offset:1px;background:#ffe4e6!important;color:#881337!important}',
+      '.appt-drag-sheet{max-width:380px;text-align:left}',
+      '.appt-drag-btns{display:grid;gap:9px;margin-top:16px}',
+      '.appt-drag-btns button{padding:14px;border:none;border-radius:14px;font-size:13px;font-weight:900;cursor:pointer;font-family:inherit}',
+      '.appt-drag-btns button:disabled{opacity:.45;cursor:not-allowed}',
       '.appt-walkin-chip{display:inline-block;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:999px;padding:1px 7px;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;vertical-align:1px}',
       '.appt-active-grid{display:grid;grid-template-columns:1fr;gap:10px}',
       '@media(min-width:1024px){.appt-active-grid{grid-template-columns:1fr 1fr}}',
@@ -11035,7 +11091,7 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
     /* mobile date strip */
     html += '<div class="a2-datestrip">' + weekDays.map(function(d){
       var dt = new Date(d+'T00:00:00');
-      return '<button class="a2-datebtn' + (state.selectedDate===d?' on':'') + '" onclick="PrismAppt.setSelectedDate(\'' + d + '\')">'
+      return '<button class="a2-datebtn' + (state.selectedDate===d?' on':'') + '" data-drop-date="' + d + '" onclick="PrismAppt.setSelectedDate(\'' + d + '\')">'
         + '<small>' + dt.toLocaleDateString('en-IN',{weekday:'short'}) + '</small><b>' + dt.getDate() + '</b></button>';
     }).join('') + '</div>';
 
@@ -11044,7 +11100,7 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
     /* week calendar (desktop) */
     html += '<div class="a2-card a2-cal"><div class="flex flex-wrap items-center justify-between gap-2">'
       + '<div><div class="a2-card-title">Week Calendar</div>'
-      + '<div class="a2-card-sub">9:00 AM \u2013 8:00 PM \u00b7 Tap any empty slot to book \u00b7 ' + capDots(today,'10:00') + ' dots = filled of 3 per slot</div></div>'
+      + '<div class="a2-card-sub">9:00 AM \u2013 8:00 PM \u00b7 Tap empty slot to book \u00b7 Drag a patient to move or copy \u00b7 ' + capDots(today,'10:00') + ' dots = filled of 3 per slot</div></div>'
       + '<div class="flex gap-2">'
       + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="PrismAppt.shiftWeek(-7)">\u2039 Prev</button>'
       + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="PrismAppt.goToday()">Today</button>'
@@ -11065,12 +11121,12 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
       html += '<div class="text-[10px] font-black text-slate-400 text-right pr-2 pt-2">' + esc(fmtTime(t)) + '</div>';
       weekDays.forEach(function(d){
         var cell = cellMap[d + '|' + String(h).padStart(2,'0')] || [];
-        html += '<div class="appt-cell ' + (d===today?'today':'') + (state.highlightDate===d?' appt-highlight':'') + '" onclick="PrismAppt.openQuickBook(null,\'' + d + '\',\'' + t + '\')" title="Tap to book">';
+        html += '<div class="appt-cell ' + (d===today?'today':'') + (state.highlightDate===d?' appt-highlight':'') + '" data-drop-date="' + d + '" data-drop-time="' + t + '" onclick="PrismAppt.openQuickBook(null,\'' + d + '\',\'' + t + '\')" title="Tap to book">';
         if (!cell.length) html += '<span class="appt-book-hint" aria-hidden="true">+</span>';
         if (cell.length) html += '<div class="appt-cell-blocks">';
         cell.forEach(function(a){
           var dispName = a.patientName;
-          html += '<div title="' + esc(a.patientName) + '" class="appt-block ' + typeClass(a.type) + ' ' + a._status.toLowerCase() + (state.highlightId===a.id?' appt-highlight':'') + '" '
+          html += '<div title="' + esc(a.patientName) + ' \u2014 drag to move or copy" data-appt-id="' + esc(a.id) + '" class="appt-block ' + typeClass(a.type) + ' ' + a._status.toLowerCase() + (state.highlightId===a.id?' appt-highlight':'') + '" '
             + 'style="border-left-color:' + barColor(a) + ';background:' + patientColour(a).bg + (a._status==='Missed'?';opacity:.8':'') + '" '
             + 'onclick="event.stopPropagation();PrismAppt.openDetail(\'' + esc(a.id) + '\')">'
             + '<div class="font-black text-slate-800" style="white-space:normal;word-break:break-word">' + statusDot(a) + esc(dispName) + '</div>'
@@ -11092,7 +11148,7 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
       + '<span class="a2-pill" style="background:#059669">LIVE</span></div>'
       + '<div style="margin-top:9px">'
       + (tlList.length ? tlList.map(function(a){
-          return '<div class="a2-tl-row" style="border-left:4px solid ' + barColor(a) + ';background:' + patientColour(a).bg + (a._status==='Missed'?';opacity:.82':'') + '" onclick="PrismAppt.openDetail(\'' + esc(a.id) + '\')">'
+          return '<div class="a2-tl-row" data-appt-id="' + esc(a.id) + '" title="Long-press and drag to a date to move or copy" style="border-left:4px solid ' + barColor(a) + ';background:' + patientColour(a).bg + (a._status==='Missed'?';opacity:.82':'') + '" onclick="PrismAppt.openDetail(\'' + esc(a.id) + '\')">'
             + '<div style="flex:1;min-width:0"><div class="a2-tl-top">'
             + '<span class="a2-tl-time" style="color:' + barColor(a) + '">' + esc(a._walkin ? (a._timeLabel||'\u2014') : fmtTime(a.time)) + '</span>'
             + '<span class="a2-tl-name">' + esc(a.patientName) + '</span>'
@@ -11564,6 +11620,289 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
       .catch(function(err){ toast('Update failed: ' + (err.message||err), 'error'); });
   }
 
+
+  /* ---------- APPT18 drag-and-drop: Move here / Copy here ----------
+     Desktop: calendar block ko mouse se drag karo. Mobile: timeline
+     row ko long-press karke upar date strip par chhodo (time wahi).
+     Drop par chhota popup: Move = reschedule (sirf yahi date, series
+     nahi), Copy = wahi patient ki nayi booking. Slot full (3/3) par
+     laal highlight + saaf message, booking nahi hoti. Click/tap par
+     purana detail popup hi khulta hai (drag ke baad click suppress). */
+  var dragState = null;
+  function dragSourceAppt(id){
+    var a = enriched().filter(function(x){ return x.id === id; })[0];
+    if (!a || a._walkin || a._pending) return null;
+    if (/cancel/i.test(a._status || a.status || '')) return null;
+    return state.list.filter(function(x){ return x.id === id; })[0] || null;
+  }
+  function dragPatientBusy(a, date, ignoreId){
+    return state.list.some(function(x){
+      if (!x || x.id === ignoreId || /cancel/i.test(x.status||'') || x.date !== date) return false;
+      if (a.patientId && String(a.patientId).toUpperCase() !== 'NEW')
+        return normId(x.patientId) === normId(a.patientId);
+      return phone10(a.phone).length === 10 && phone10(x.phone) === phone10(a.phone);
+    });
+  }
+  function dragTargetInfo(a, date, time){
+    var moveCount = slotCount(state.list, date, time, a.id);
+    var copyCount = slotCount(state.list, date, time, null);
+    return {
+      date: date, time: time,
+      moveFull: moveCount >= SLOT_CAPACITY,
+      copyFull: copyCount >= SLOT_CAPACITY,
+      sameSlot: a.date === date && a.time === time,
+      busyOther: dragPatientBusy(a, date, a.id),
+      busyAny: dragPatientBusy(a, date, null)
+    };
+  }
+  function clearDropHighlight(){
+    document.querySelectorAll('.appt-drop-ok,.appt-drop-full').forEach(function(el){
+      el.classList.remove('appt-drop-ok'); el.classList.remove('appt-drop-full');
+    });
+  }
+  function dragCleanup(){
+    if (dragState) {
+      if (dragState.timer) clearTimeout(dragState.timer);
+      if (dragState.ghost) dragState.ghost.remove();
+      if (dragState.srcEl) dragState.srcEl.classList.remove('appt-drag-src');
+    }
+    clearDropHighlight();
+    dragState = null;
+  }
+  function suppressNextClick(){
+    var handler = function(e){
+      document.removeEventListener('click', handler, true);
+      /* Sirf calendar block/cell ka click roko; popup ke Move/Copy
+         button ka click kabhi mat roko. */
+      if (e.target && e.target.closest &&
+          e.target.closest('.appt-block,.appt-cell,.a2-tl-row,.a2-datebtn')) {
+        e.preventDefault(); e.stopPropagation();
+      }
+    };
+    document.addEventListener('click', handler, true);
+    setTimeout(function(){ document.removeEventListener('click', handler, true); }, 450);
+  }
+  function dropTargetAt(x, y, appt){
+    var el = document.elementFromPoint(x, y);
+    if (!el || !el.closest) return null;
+    var cell = el.closest('.appt-cell[data-drop-date]');
+    if (cell) return {el: cell, date: cell.getAttribute('data-drop-date'),
+                      time: cell.getAttribute('data-drop-time')};
+    var dateBtn = el.closest('.a2-datebtn[data-drop-date]');
+    if (dateBtn) return {el: dateBtn, date: dateBtn.getAttribute('data-drop-date'),
+                         time: appt.time};
+    return null;
+  }
+  function paintDropTarget(t, appt){
+    clearDropHighlight();
+    if (!t) return;
+    var info = dragTargetInfo(appt, t.date, t.time);
+    t.el.classList.add(info.copyFull && info.moveFull ? 'appt-drop-full' : 'appt-drop-ok');
+  }
+  function startDragGhost(e){
+    var d = dragState; if (!d || d.active) return;
+    d.active = true;
+    var rect = d.srcEl.getBoundingClientRect();
+    var ghost = d.srcEl.cloneNode(true);
+    ghost.classList.add('appt-drag-ghost');
+    ghost.removeAttribute('onclick');
+    ghost.style.width = Math.max(rect.width, 120) + 'px';
+    document.body.appendChild(ghost);
+    d.ghost = ghost;
+    d.offsetX = d.startX - rect.left;
+    d.offsetY = d.startY - rect.top;
+    ghost.style.left = (e.clientX - d.offsetX) + 'px';
+    ghost.style.top = (e.clientY - d.offsetY) + 'px';
+    d.srcEl.classList.add('appt-drag-src');
+    if (navigator.vibrate) try { navigator.vibrate(25); } catch(err){}
+  }
+  function moveDragGhost(e){
+    var d = dragState; if (!d || !d.ghost) return;
+    d.ghost.style.left = (e.clientX - d.offsetX) + 'px';
+    d.ghost.style.top = (e.clientY - d.offsetY) + 'px';
+    d.target = dropTargetAt(e.clientX, e.clientY, d.appt);
+    paintDropTarget(d.target, d.appt);
+  }
+  function onDragPointerDown(e){
+    if (e.button !== undefined && e.button !== 0) return;
+    if (dragState) return;
+    var el = e.target && e.target.closest
+      ? e.target.closest('.appt-block[data-appt-id],.a2-tl-row[data-appt-id]') : null;
+    if (!el) return;
+    var appt = dragSourceAppt(el.getAttribute('data-appt-id'));
+    if (!appt) return;
+    var isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+    dragState = { appt: appt, srcEl: el, startX: e.clientX, startY: e.clientY,
+      active: false, isTouch: isTouch, pointerId: e.pointerId, target: null, timer: null };
+    if (isTouch) {
+      /* Mobile: long-press (350ms) par uthao; usse pehle move ho toh
+         scroll hone do, drag cancel. */
+      dragState.timer = setTimeout(function(){
+        if (dragState && !dragState.active) startDragGhost(e);
+      }, 350);
+    }
+  }
+  function onDragPointerMove(e){
+    var d = dragState; if (!d || e.pointerId !== d.pointerId) return;
+    var dist = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
+    if (!d.active) {
+      if (d.isTouch) {
+        if (dist > 12) dragCleanup(); /* scroll intent */
+        return;
+      }
+      if (dist < 7) return;
+      startDragGhost(e);
+    }
+    if (d.active) {
+      e.preventDefault();
+      moveDragGhost(e);
+    }
+  }
+  function onDragPointerUp(e){
+    var d = dragState; if (!d || e.pointerId !== d.pointerId) return;
+    if (!d.active) { dragCleanup(); return; } /* simple click/tap: detail khulega */
+    var appt = d.appt;
+    var target = dropTargetAt(e.clientX, e.clientY, appt) || d.target;
+    dragCleanup();
+    suppressNextClick();
+    if (!target) return;
+    if (appt.date === target.date && appt.time === target.time) {
+      toast('Appointment is already at this time.', 'info');
+      return;
+    }
+    openDragDropPopup(appt, target.date, target.time);
+  }
+  function onDragPointerCancel(e){
+    if (dragState && e.pointerId === dragState.pointerId) dragCleanup();
+  }
+  function attachDragHandlers(){
+    if (window.__apptDragAttached) return;
+    window.__apptDragAttached = true;
+    document.addEventListener('pointerdown', onDragPointerDown, true);
+    document.addEventListener('pointermove', onDragPointerMove, {capture:true, passive:false});
+    document.addEventListener('pointerup', onDragPointerUp, true);
+    document.addEventListener('pointercancel', onDragPointerCancel, true);
+    document.addEventListener('touchmove', function(e){
+      if (dragState && dragState.active) e.preventDefault();
+    }, {passive:false});
+  }
+  function openDragDropPopup(appt, date, time){
+    injectStyles();
+    closeModal('appt-drag-modal');
+    var info = dragTargetInfo(appt, date, time);
+    var status = computeStatus(appt, patientById(appt.patientId), new Date());
+    var canMove = !info.moveFull && status !== 'Arrived' && status !== 'Missed';
+    var canCopy = !info.copyFull;
+    state._dragDrop = { id: appt.id, date: date, time: time };
+    var warn = '';
+    if (info.moveFull && info.copyFull)
+      warn = '<div class="appt-success-note" style="color:#be123c;font-weight:900">Slot full (3/3) at '
+        + esc(fmtTime(time)) + ' on ' + esc(fmtDate(date)) + '. Booking cannot be made here. Choose another time.</div>';
+    else if (info.busyAny)
+      warn = '<div class="appt-success-note" style="color:#b45309;font-weight:900">'
+        + esc(appt.patientName) + ' already has an appointment on ' + esc(fmtDate(date))
+        + '. Copy will make one more booking that day.</div>';
+    if (status === 'Arrived' || status === 'Missed')
+      warn += '<div class="appt-success-note">This appointment is already ' + esc(status)
+        + ', so it cannot be moved. Copy can make a new booking.</div>';
+    if (appt.seriesId)
+      warn += '<div class="appt-success-note">Repeat series: Move changes only this date, not the full series.</div>';
+    var el = document.createElement('div');
+    el.id = 'appt-drag-modal'; el.className = 'appt-modal';
+    el.onclick = function(e){ if (e.target === el) closeModal('appt-drag-modal'); };
+    el.innerHTML = '<div class="appt-sheet appt-drag-sheet" role="dialog" aria-modal="true">'
+      + '<h3 class="appt-success-title" style="font-size:17px">' + esc(appt.patientName) + '</h3>'
+      + '<div class="appt-success-when">' + esc(fmtDate(appt.date)) + ' \u00b7 ' + esc(fmtTime(appt.time))
+      + ' &nbsp;\u2192&nbsp; <b style="color:#0f172a">' + esc(fmtDate(date)) + ' \u00b7 ' + esc(fmtTime(time)) + '</b></div>'
+      + warn
+      + '<div class="appt-drag-btns">'
+      + '<button style="background:#037fc0;color:#fff" ' + (canMove ? '' : 'disabled ')
+      + 'onclick="PrismAppt.dragDrop(\'move\')">Move here (reschedule)</button>'
+      + '<button style="background:#059669;color:#fff" ' + (canCopy ? '' : 'disabled ')
+      + 'onclick="PrismAppt.dragDrop(\'copy\')">' + (info.busyAny && canCopy ? 'Copy here anyway (new booking)' : 'Copy here (new booking)') + '</button>'
+      + '<button style="background:#f1f5f9;color:#334155" onclick="PrismAppt.closeDragDrop()">Cancel</button>'
+      + '</div></div>';
+    document.body.appendChild(el);
+  }
+  function dragDrop(action){
+    var dd = state._dragDrop; if (!dd) return;
+    var appt = state.list.filter(function(x){ return x.id === dd.id; })[0];
+    closeModal('appt-drag-modal');
+    if (!appt) { toast('Appointment not found. Please refresh.', 'error'); return; }
+    var info = dragTargetInfo(appt, dd.date, dd.time);
+    if (action === 'move') {
+      if (info.moveFull) {
+        toast('Slot full (3/3) at ' + fmtTime(dd.time) + '. Choose another time.', 'warning');
+        return;
+      }
+      var old = {date: appt.date, time: appt.time, status: appt.status};
+      appt.date = dd.date; appt.time = dd.time; appt.status = 'Booked';
+      bumpListVersion(); render();
+      var payload = {action:'updateAppointment', id: appt.id, date: dd.date,
+        time: dd.time, status:'Booked', requestId:newRequestId('APPT-DRAG')};
+      backendRetry(payload).then(function(){
+        toast('Appointment rescheduled.', 'success');
+        showBookedSuccess(Object.assign({}, appt), 1, [],
+          { title:'Appointment Rescheduled', waPhone: apptPhone(appt),
+            waText: waText('reschedule', appt), markField:'confirmSent' });
+        setTimeout(function(){ load(true); }, 3000);
+      }).catch(function(err){
+        if (isRetryableErr(err)) {
+          queuePendingAppointment({requestId:payload.requestId, payload:payload,
+            patientName:appt.patientName});
+          toast('Move saved on this device and will sync automatically when the connection returns. Please do not move again.', 'warning');
+          return;
+        }
+        appt.date = old.date; appt.time = old.time; appt.status = old.status;
+        bumpListVersion(); render();
+        toast('Move failed: ' + ((err && err.message) || err), 'error');
+      });
+      return;
+    }
+    if (action === 'copy') {
+      if (info.copyFull) {
+        toast('Slot full (3/3) at ' + fmtTime(dd.time) + '. Choose another time.', 'warning');
+        return;
+      }
+      var item = {
+        patientId: appt.patientId, patientName: appt.patientName,
+        phone: phone10(appt.phone) || apptPhone(appt),
+        doctor: appt.doctor, type: appt.type || 'Session',
+        date: dd.date, time: dd.time, status:'Booked',
+        notes: appt.notes || '', seriesId:'', repeatKind:''
+      };
+      var payload2 = {action:'createAppointment', appointments:[item],
+        requestId:newRequestId('APPT-DRAG')};
+      var tempId = 'pending-' + payload2.requestId + '-0';
+      state.list.push(Object.assign({}, item,
+        {id:tempId, _pending:true, _requestId:payload2.requestId}));
+      bumpListVersion(); render();
+      backendRetry(payload2).then(function(res){
+        var data = (res && res.data) ? res.data : res;
+        var created = (data && data.appointments && data.appointments[0]) || item;
+        state.list = state.list.filter(function(x){ return x.id !== tempId; });
+        if (!state.list.some(function(x){ return x.id === created.id; }))
+          state.list.push(created);
+        bumpListVersion(); render();
+        toast('New appointment booked for ' + appt.patientName + '.', 'success');
+        showBookedSuccess(Object.assign({}, created), 1, [],
+          { title:'Appointment Booked', waPhone: apptPhone(created),
+            waText: waText('confirm', created, {count:1}), markField:'confirmSent' });
+        setTimeout(function(){ load(true); }, 3000);
+      }).catch(function(err){
+        if (isRetryableErr(err)) {
+          queuePendingAppointment({requestId:payload2.requestId, payload:payload2,
+            patientName:appt.patientName, items:[item]});
+          toast('Booking saved on this device and will be booked automatically when the connection returns. Please do not book again.', 'warning');
+          return;
+        }
+        state.list = state.list.filter(function(x){ return x.id !== tempId; });
+        bumpListVersion(); render();
+        toast('Copy booking failed: ' + ((err && err.message) || err), 'error');
+      });
+    }
+  }
+
   /* ---------- public actions ---------- */
   window.PrismAppt = {
     openQuickBook: openQuickBook,
@@ -11769,6 +12108,9 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
       var a = state.list.filter(function(x){ return x.id===id; })[0];
       if (a) waOpen(apptPhone(a), waText('reminder', a));
     },
+    dragDrop: dragDrop,
+    closeDragDrop: function(){ closeModal('appt-drag-modal'); },
+    _openDragDropPopup: openDragDropPopup, _dragTargetInfo: dragTargetInfo,
     render: render, load: load, flushPending: flushPendingAppointments,
     _state: state, _doctors: doctors
   };
@@ -11872,7 +12214,8 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
   hookSwitchTab();
   setTimeout(hookSwitchTab, 1500);
   setTimeout(hookSwitchTab, 4000);
-  document.addEventListener('DOMContentLoaded', function(){ injectStyles(); hookSwitchTab(); });
+  attachDragHandlers();
+  document.addEventListener('DOMContentLoaded', function(){ injectStyles(); hookSwitchTab(); attachDragHandlers(); });
   /* PERF-20261218: pending booking queue reload + online par flush. */
   restoreCache();
   window.addEventListener('online', function(){ setTimeout(flushPendingAppointments, 1000); });
@@ -13009,7 +13352,7 @@ html.dark #lock-screen .lock-switch-link,body.dark-mode #lock-screen .lock-switc
 .fin-filter-highlight{outline:3px solid rgba(99,102,241,.55)!important;outline-offset:3px;transition:outline-color .3s}
 </style>
 <script id="finance-filter-20261213" src="finance-filter.js?v=UIFIX15-20261215"></script>
-<script src="assessment.js?v=UIFIX18-20261216" onerror="console.warn('assessment.js missing - upload it in the same folder as the HTML')"></script>
+<script src="assessment.js?v=CASESUM-20261218" onerror="console.warn('assessment.js missing - upload it in the same folder as the HTML')"></script>
 <script src="treatment.js?v=UIFIX15-20261215" onerror="console.warn('treatment.js missing - upload it in the same folder as the HTML')"></script>
 <script src="emr-files-check.js?v=UIFIX15-20261215"></script>
 
