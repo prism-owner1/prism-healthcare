@@ -2183,16 +2183,48 @@
     var diagnosis = trim(p.diag) || 'Physiotherapy Rehabilitation';
 
     function section(title, inner) {
-      return inner ? '<div style="margin-top:18px"><p class="section-label2">' + esc(title) + '</p>' + inner + '</div>' : '';
+      return inner ? '<div style="margin-top:9px"><p class="section-label2" style="margin:0 0 4px">' + esc(title) + '</p>' + inner + '</div>' : '';
     }
     function table(headers, rows) {
       if (!rows.length) return '';
-      return '<table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0">' +
-        headers.map(function (h) { return '<th style="padding:8px 10px;text-align:left;font-size:10.5px;font-weight:800;letter-spacing:0.5px;color:#64748b;text-transform:uppercase">' + esc(h) + '</th>'; }).join('') +
+      return '<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0">' +
+        headers.map(function (h) { return '<th style="padding:3px 8px;text-align:left;font-size:10px;font-weight:800;letter-spacing:0.5px;color:#64748b;text-transform:uppercase">' + esc(h) + '</th>'; }).join('') +
         '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
     }
     function cell(value, style) {
-      return '<td class="editable" style="padding:7px 10px;line-height:1.45;color:#0f172a;' + (style || '') + '">' + esc(value == null || value === '' ? 'Not recorded' : value) + '</td>';
+      return '<td class="editable" style="padding:3px 8px;line-height:1.35;color:#0f172a;' + (style || '') + '">' + esc(value == null || value === '' ? '-' : value) + '</td>';
+    }
+    /* Sheet ke raw short naam (flexn / extn) patient page par kabhi nahi:
+       poora professional naam banao, Right/Left ko R/L short rakho. */
+    function prettyName(name) {
+      var t = String(name == null ? '' : name).replace(/_+/g, ' ')
+        .replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\s+/g, ' ').trim();
+      var map = { flexn: 'Flexion', flexion: 'Flexion', extn: 'Extension', extension: 'Extension',
+        abd: 'Abduction', abduction: 'Abduction', add: 'Adduction', adduction: 'Adduction',
+        rot: 'Rotation', rotation: 'Rotation', lat: 'Lateral', lateral: 'Lateral',
+        rt: 'R', right: 'R', lt: 'L', left: 'L', int: 'Internal', internal: 'Internal',
+        ext: 'External', external: 'External', dorsiflexn: 'Dorsiflexion', plantarflexn: 'Plantarflexion' };
+      return t.split(' ').map(function (w) {
+        var key = w.toLowerCase().replace(/[^a-z]/g, '');
+        if (map[key]) return map[key];
+        return w.charAt(0).toUpperCase() + w.slice(1);
+      }).join(' ');
+    }
+    function testValue(v) {
+      var t = trim(v);
+      if (!t || /^(not done|nd|not recorded|-|–)$/i.test(t)) return 'ND';
+      if (/^positive$/i.test(t)) return 'Positive';
+      if (/^negative$/i.test(t)) return 'Negative';
+      return t;
+    }
+    function compactGrid(items) {
+      if (!items.length) return '';
+      return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 28px;font-size:11.5px;line-height:1.4;color:#0f172a">' +
+        items.map(function (it) {
+          return '<div class="editable" style="display:flex;justify-content:space-between;gap:10px;padding:2px 2px;border-bottom:1px solid #eef2f7">' +
+            '<span style="font-weight:700">' + esc(it[0]) + '</span>' +
+            '<span style="white-space:nowrap;color:#334155">' + it[1] + '</span></div>';
+        }).join('') + '</div>';
     }
     function tr(cells) {
       return '<tr style="border-bottom:1px solid #eef2f7">' + cells.join('') + '</tr>';
@@ -2203,31 +2235,33 @@
       return (initial && initial.rom && romValue(initial.rom[k]) !== null) ||
         (dischargeData && dischargeData.rom && romValue(dischargeData.rom[k]) !== null);
     });
-    var normalOf = {};
-    (template.rom || []).forEach(function (r) { normalOf[r[0]] = r[1]; });
     var bestGain = null;
-    var romRows = romKeys.map(function (k) {
+    var romItems = romKeys.map(function (k) {
       var a = initial && initial.rom ? romValue(initial.rom[k]) : null;
       var b = dischargeData && dischargeData.rom ? romValue(dischargeData.rom[k]) : null;
       var gain = (a !== null && b !== null) ? Math.round((b - a) * 10) / 10 : null;
-      if (gain !== null && gain > 0 && (!bestGain || gain > bestGain.gain)) bestGain = { name: k, gain: gain };
-      var normal = normalOf[k];
-      var normalTxt = normal == null || normal === '' ? 'As assessed' :
-        (isNaN(Number(normal)) ? String(normal) : '~' + normal + '°');
-      return tr([cell(k, 'font-weight:700;'), cell(normalTxt, 'color:#64748b;'),
-        cell(a === null ? 'Not recorded' : a + '°'),
-        cell(b === null ? 'Improved' : b + '°'),
-        cell(gain === null ? 'Improved' : (gain > 0 ? '+' : '') + gain + '°',
-          gain !== null && gain > 0 ? 'color:#059669;font-weight:900;' : 'color:#059669;font-weight:800;')]);
+      if (gain !== null && gain > 0 && (!bestGain || gain > bestGain.gain)) bestGain = { name: prettyName(k), gain: gain };
+      var left = a === null ? '-' : a + '°';
+      var right;
+      if (b !== null) {
+        right = b + '°' + (gain !== null && gain > 0
+          ? ' <span style="color:#059669;font-weight:800">(+' + gain + '°)</span>' : '');
+      } else {
+        right = '<span style="color:#059669;font-weight:800">Improved</span>';
+      }
+      return [prettyName(k), esc(left) + ' \u2192 ' + right];
     });
     var testKeys = compareRows(initial, dischargeData, 'tests').filter(function (k) {
       return trim(initial && initial.tests && initial.tests[k]) ||
         trim(dischargeData && dischargeData.tests && dischargeData.tests[k]);
     });
-    var testRows = testKeys.map(function (k) {
-      var a = trim(initial && initial.tests && initial.tests[k]);
-      var b = trim(dischargeData && dischargeData.tests && dischargeData.tests[k]);
-      return tr([cell(k, 'font-weight:700;'), cell(a || 'Not recorded'), cell(b || 'Improved')]);
+    var testItems = testKeys.map(function (k) {
+      var a = testValue(initial && initial.tests && initial.tests[k]);
+      var b = testValue(dischargeData && dischargeData.tests && dischargeData.tests[k]);
+      var bHtml = b === 'Negative'
+        ? '<span style="color:#059669;font-weight:800">Negative</span>'
+        : esc(b);
+      return [prettyName(k), esc(a) + ' \u2192 ' + bHtml];
     });
     var scaleKeys = compareRows(initial, dischargeData, 'scales').filter(function (k) {
       return !/vas/i.test(k) && (trim(initial && initial.scales && initial.scales[k]) ||
@@ -2273,7 +2307,7 @@
     var mainFinding = positiveTestsSafe(initial, testKeys);
     function positiveTestsSafe(init, keys) {
       var pts = keys.filter(function (k) { return /positive/i.test(trim(init && init.tests && init.tests[k])); });
-      return pts.length ? pts[0] + ' positive' : '';
+      return pts.length ? prettyName(pts[0]) + ' positive' : '';
     }
     var summaryParagraph =
       patientLabel + ' presented with ' + complaint.replace(/\.+$/, '') + '. ' +
@@ -2325,28 +2359,27 @@
 
     return '<div class="bill-page ' + (ctx.pageBreak ? 'page-break' : '') + '">' +
       (ctx.headerHtml || '') +
-      '<h2 style="font-size:24px;font-weight:900;letter-spacing:0.5px;color:#0f172a;text-align:center;margin:0 0 6px;">CASE SUMMARY</h2>' +
-      '<p style="text-align:center;font-size:12px;color:#64748b;margin:0 0 16px;">' + esc(ctx.dateStr || '') + '</p>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 32px;font-size:13px;line-height:1.5;color:#334155;margin-bottom:6px">' +
+      '<h2 style="font-size:20px;font-weight:900;letter-spacing:0.5px;color:#0f172a;text-align:center;margin:0 0 2px;">CASE SUMMARY</h2>' +
+      '<p style="text-align:center;font-size:11.5px;color:#64748b;margin:0 0 9px;">' + esc(ctx.dateStr || '') + '</p>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 28px;font-size:12px;line-height:1.4;color:#334155;margin-bottom:2px">' +
         '<p style="margin:0"><strong>Patient:</strong> <span class="editable">' + esc(patientLabel) + '</span></p>' +
-        '<p style="margin:0"><strong>Clinical ID:</strong> <span class="editable">' + esc(p.id || 'Not recorded') + '</span></p>' +
-        '<p style="margin:0"><strong>Age / Gender:</strong> <span class="editable">' + esc((p.age || 'Not recorded') + (p.age ? ' Y' : '') + ' / ' + (p.gender || 'Not recorded')) + '</span></p>' +
+        '<p style="margin:0"><strong>Clinical ID:</strong> <span class="editable">' + esc(p.id || '-') + '</span></p>' +
+        '<p style="margin:0"><strong>Age / Gender:</strong> <span class="editable">' + esc((p.age || '-') + (p.age ? ' Y' : '') + ' / ' + (p.gender || '-')) + '</span></p>' +
         '<p style="margin:0"><strong>Treating Doctor:</strong> <span class="editable">' + esc(ctx.docName || 'Treating Physiotherapist') + '</span></p>' +
         '<p style="margin:0"><strong>Treatment Period:</strong> <span class="editable">' + esc((ctx.firstDate || ctx.dateStr || 'First visit') + ' to ' + (ctx.lastDate || ctx.dateStr || 'Last visit')) + '</span></p>' +
         '<p style="margin:0"><strong>Total Sessions:</strong> <span class="editable">' + esc(ctx.billSessionCount || 0) + '</span></p>' +
         '<p style="margin:0;grid-column:1 / -1"><strong>Diagnosis:</strong> <span class="editable">' + esc(diagnosis + (trim(side) ? ' (' + trim(side) + ')' : '')) + '</span></p>' +
       '</div>' +
       section('Case Summary',
-        '<p class="editable" style="font-size:13.5px;line-height:1.8;color:#334155;text-align:justify;margin:0">' +
+        '<p class="editable" style="font-size:12px;line-height:1.55;color:#334155;text-align:justify;margin:0">' +
         esc(summaryParagraph) + '</p>') +
       section('Progress at Discharge', table(['Parameter', 'At Presentation', 'At Discharge'], progressRows)) +
-      (romRows.length ? section('Range of Motion - Initial vs Discharge',
-        table(['Movement', 'Normal (approx.)', 'Initial', 'Discharge', 'Gain'], romRows)) : '') +
-      (testRows.length ? section('Special Tests', table(['Special Test', 'Initial', 'Discharge'], testRows)) : '') +
+      (romItems.length ? section('Range of Motion (Initial \u2192 Discharge)', compactGrid(romItems)) : '') +
+      (testItems.length ? section('Special Tests (Initial \u2192 Discharge)', compactGrid(testItems)) : '') +
       section('Precautions',
-        '<p class="editable" style="font-size:13.5px;line-height:1.75;color:#334155;margin:0">' + esc(precautions) + '</p>') +
+        '<p class="editable" style="font-size:12px;line-height:1.5;color:#334155;margin:0">' + esc(precautions) + '</p>') +
       section('Follow-up',
-        '<p class="editable" style="font-size:13.5px;line-height:1.75;color:#334155;margin:0">' + esc(followUp) + '</p>') +
+        '<p class="editable" style="font-size:12px;line-height:1.5;color:#334155;margin:0">' + esc(followUp) + '</p>') +
       /* Inner doctor/computer-generated block nahi — wahi cheez bill
          footer (QR + Certification & Authorization + Authorized
          Signatory) me already aati hai, duplicate ho raha tha. */
