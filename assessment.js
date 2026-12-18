@@ -62,7 +62,7 @@
       '.ca-rom-cell{border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;padding:6px 7px;display:flex;flex-direction:column;gap:3px;min-width:0;max-width:190px}',
       '.ca-hide-prom .ca-prom{display:none!important}',
       '.ca-move-row{display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-width:0}',
-      '.ca-move{font-size:11.5px;font-weight:800;color:#334155;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.ca-move{font-size:12.5px;font-weight:800;color:#334155;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.ca-normal{font-size:9.5px;font-weight:800;color:#94a3b8;white-space:nowrap;flex-shrink:0}',
       '.ca-prev{display:block;font-size:9px;font-weight:800;color:#6366f1;white-space:nowrap}',
       '.ca-form input.ca-in,.ca-form select.ca-in{width:100%;height:34px!important;min-height:34px!important;padding:5px 8px!important;margin:0!important;box-sizing:border-box!important;line-height:1.35!important;background:#fff;border:1px solid #cbd5e1;border-radius:8px;font-weight:700;font-size:13px!important;color:#1e293b;outline:none}',
@@ -78,7 +78,7 @@
       '.ca-tests{border:1.5px solid #a5b4fc;background:rgba(238,242,255,.65);border-radius:12px;padding:6px 8px;margin-top:6px}',
       '.ca-tests-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 22px}',
       '.ca-test{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;height:auto;min-height:0;min-width:0;max-width:100%;overflow:hidden}',
-      '.ca-test-name{font-size:11.5px;font-weight:800;color:#334155;line-height:1.25;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.ca-test-name{font-size:12.5px;font-weight:800;color:#334155;line-height:1.25;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.ca-hint{display:inline;font-size:9px;font-weight:600;color:#94a3b8}',
       '.ca-seg{display:flex;gap:3px;align-items:center;flex:0 0 auto;min-width:0}',
       '.ca-form button.ca-seg-btn{height:28px!important;min-height:28px!important;padding:0 9px!important;margin:0!important;line-height:1!important;border-radius:7px;border:1px solid #cbd5e1;background:#fff;color:#64748b;font-size:10.5px;font-weight:900;cursor:pointer;white-space:nowrap;flex:0 0 auto}',
@@ -86,7 +86,7 @@
       '.ca-form button.ca-seg-btn[data-test-val="Positive"][data-selected="1"]{background:#e11d48!important;border-color:#e11d48!important;box-shadow:0 2px 7px rgba(225,29,72,.4)}',
       '.ca-form button.ca-seg-btn[data-test-val="Negative"][data-selected="1"]{background:#059669!important;border-color:#059669!important;box-shadow:0 2px 7px rgba(5,150,105,.4)}',
       '.ca-form button.ca-seg-btn[data-test-val="Not Done"][data-selected="1"]{background:#475569!important;border-color:#475569!important;box-shadow:0 2px 7px rgba(71,85,105,.4)}',
-      '.ca-form input.ca-note{width:88px!important;flex:0 0 88px;height:30px!important;min-height:30px!important;padding:4px 7px!important;margin:0!important;box-sizing:border-box!important;line-height:1.3!important;border:1px solid #cbd5e1;border-radius:7px;font-size:11.5px!important;font-weight:700;outline:none;background:#fff;color:#1e293b}.ca-form input.ca-note::placeholder{font-size:11.5px!important;color:#94a3b8}',
+      '.ca-form input.ca-note{width:88px!important;flex:0 0 88px;height:30px!important;min-height:30px!important;padding:4px 7px!important;margin:0!important;box-sizing:border-box!important;line-height:1.3!important;border:1px solid #cbd5e1;border-radius:7px;font-size:12.5px!important;font-weight:700;outline:none;background:#fff;color:#1e293b}.ca-form input.ca-note::placeholder{font-size:12.5px!important;color:#94a3b8}',
       '.ca-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 8px}.ca-field{min-width:0}',
       '.ca-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px}',
       '.ca-label{display:block;font-size:9px;font-weight:900;text-transform:uppercase;color:#64748b;margin:0 0 2px 2px}',
@@ -94,7 +94,7 @@
       '.ca-extra summary{font-size:11px;font-weight:900;color:#4338ca;cursor:pointer;padding:2px 0}',
       '.ca-block{border:1px solid #c7d2fe;background:rgba(238,242,255,.45);border-radius:14px;padding:8px 10px;margin-bottom:6px}',
       '.ca-block-head{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-bottom:4px}',
-      '.ca-block select.ca-picker{width:160px;height:32px!important;min-height:32px!important;padding:4px 26px 4px 8px!important;margin:0!important;box-sizing:border-box!important;line-height:1.3!important;border:1px solid #cbd5e1;border-radius:8px;font-size:11.5px;font-weight:700;background:#fff;color:#334155;outline:none;cursor:pointer}',
+      '.ca-block select.ca-picker{width:160px;height:32px!important;min-height:32px!important;padding:4px 26px 4px 8px!important;margin:0!important;box-sizing:border-box!important;line-height:1.3!important;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;font-weight:700;background:#fff;color:#334155;outline:none;cursor:pointer}',
       '.ca-remove{padding:4px 9px;border-radius:8px;border:none;background:#fff1f2;color:#e11d48;font-size:9.5px;font-weight:900;text-transform:uppercase;cursor:pointer}',
       '.ca-placeholder{font-size:11px;font-weight:700;color:#94a3b8;padding:6px 2px;margin:0}',
       '.ca-card{padding:10px 12px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px}',
@@ -2183,16 +2183,16 @@
     var diagnosis = trim(p.diag) || 'Physiotherapy Rehabilitation';
 
     function section(title, inner) {
-      return inner ? '<div style="margin-top:14px"><p class="section-label2">' + esc(title) + '</p>' + inner + '</div>' : '';
+      return inner ? '<div style="margin-top:18px"><p class="section-label2">' + esc(title) + '</p>' + inner + '</div>' : '';
     }
     function table(headers, rows) {
       if (!rows.length) return '';
-      return '<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0">' +
-        headers.map(function (h) { return '<th style="padding:6px 8px;text-align:left;font-size:10px;font-weight:800;letter-spacing:0.5px;color:#64748b;text-transform:uppercase">' + esc(h) + '</th>'; }).join('') +
+      return '<table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0">' +
+        headers.map(function (h) { return '<th style="padding:8px 10px;text-align:left;font-size:10.5px;font-weight:800;letter-spacing:0.5px;color:#64748b;text-transform:uppercase">' + esc(h) + '</th>'; }).join('') +
         '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
     }
     function cell(value, style) {
-      return '<td class="editable" style="padding:5px 8px;color:#0f172a;' + (style || '') + '">' + esc(value == null || value === '' ? 'Not recorded' : value) + '</td>';
+      return '<td class="editable" style="padding:7px 10px;line-height:1.45;color:#0f172a;' + (style || '') + '">' + esc(value == null || value === '' ? 'Not recorded' : value) + '</td>';
     }
     function tr(cells) {
       return '<tr style="border-bottom:1px solid #eef2f7">' + cells.join('') + '</tr>';
@@ -2270,15 +2270,19 @@
     if (bestGain) improvementBits.push(bestGain.name.toLowerCase() + ' range improved by ' + bestGain.gain + ' degrees');
     else improvementBits.push(profile.movement.toLowerCase() + ' became easier');
     improvementBits.push('daily activities improved');
+    var mainFinding = positiveTestsSafe(initial, testKeys);
+    function positiveTestsSafe(init, keys) {
+      var pts = keys.filter(function (k) { return /positive/i.test(trim(init && init.tests && init.tests[k])); });
+      return pts.length ? pts[0] + ' positive' : '';
+    }
     var summaryParagraph =
       patientLabel + ' presented with ' + complaint.replace(/\.+$/, '') + '. ' +
-      historyBits.join(' ') + ' On examination, ' + findings.replace(/\.+$/, '') + '. ' +
-      'The patient completed ' + (ctx.billSessionCount || 0) + ' physiotherapy session(s) from ' +
-      (ctx.firstDate || ctx.dateStr || 'the first visit') + ' to ' + (ctx.lastDate || ctx.dateStr || 'the last visit') +
-      ' under the supervision of ' + (ctx.docName || 'the treating physiotherapist') + '. ' +
-      'Treatment included ' + treatment.replace(/\.+$/, '') + '. ' +
-      'During the course of treatment, ' + improvementBits.join(', ') + '. ' +
-      'The patient is discharged in a stable and improved condition.';
+      (mainFinding ? 'On examination, ' + mainFinding + '. ' : '') +
+      'Completed ' + (ctx.billSessionCount || 0) + ' session(s) (' +
+      (ctx.firstDate || ctx.dateStr || '') + ' to ' + (ctx.lastDate || ctx.dateStr || '') +
+      ') under ' + (ctx.docName || 'the treating physiotherapist') + '. ' +
+      'Treatment: ' + treatment.replace(/\.+$/, '') + '. ' +
+      'Outcome: ' + improvementBits.slice(0, 2).join(', ') + '. Discharged in stable, improved condition.';
 
     /* Progress table — summary style, no blank cells. Pain: session-log
        VAS pehle, na ho to assessment VAS scale (enrollment baseline sync). */
@@ -2316,13 +2320,14 @@
     if (latest && trim(latest.precautions) && precautions.indexOf(trim(latest.precautions)) === -1) {
       precautions += ' ' + sentence(latest.precautions);
     }
+    precautions = precautions.split('. ').slice(0, 3).join('. ').replace(/\.?$/, '.');
     var followUp = 'Review after 2 weeks for reassessment. Report earlier if ' + profile.redFlags + '.';
 
     return '<div class="bill-page ' + (ctx.pageBreak ? 'page-break' : '') + '">' +
       (ctx.headerHtml || '') +
-      '<h2 style="font-size:22px;font-weight:900;letter-spacing:0.5px;color:#0f172a;text-align:center;margin:0 0 6px;">CASE SUMMARY</h2>' +
-      '<p style="text-align:center;font-size:11px;color:#64748b;margin:0 0 18px;">' + esc(ctx.dateStr || '') + '</p>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 32px;font-size:12px;color:#334155;margin-bottom:6px">' +
+      '<h2 style="font-size:24px;font-weight:900;letter-spacing:0.5px;color:#0f172a;text-align:center;margin:0 0 6px;">CASE SUMMARY</h2>' +
+      '<p style="text-align:center;font-size:12px;color:#64748b;margin:0 0 16px;">' + esc(ctx.dateStr || '') + '</p>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 32px;font-size:13px;line-height:1.5;color:#334155;margin-bottom:6px">' +
         '<p style="margin:0"><strong>Patient:</strong> <span class="editable">' + esc(patientLabel) + '</span></p>' +
         '<p style="margin:0"><strong>Clinical ID:</strong> <span class="editable">' + esc(p.id || 'Not recorded') + '</span></p>' +
         '<p style="margin:0"><strong>Age / Gender:</strong> <span class="editable">' + esc((p.age || 'Not recorded') + (p.age ? ' Y' : '') + ' / ' + (p.gender || 'Not recorded')) + '</span></p>' +
@@ -2332,16 +2337,16 @@
         '<p style="margin:0;grid-column:1 / -1"><strong>Diagnosis:</strong> <span class="editable">' + esc(diagnosis + (trim(side) ? ' (' + trim(side) + ')' : '')) + '</span></p>' +
       '</div>' +
       section('Case Summary',
-        '<p class="editable" style="font-size:12.5px;line-height:1.75;color:#334155;text-align:justify;margin:0">' +
+        '<p class="editable" style="font-size:13.5px;line-height:1.8;color:#334155;text-align:justify;margin:0">' +
         esc(summaryParagraph) + '</p>') +
       section('Progress at Discharge', table(['Parameter', 'At Presentation', 'At Discharge'], progressRows)) +
       (romRows.length ? section('Range of Motion - Initial vs Discharge',
         table(['Movement', 'Normal (approx.)', 'Initial', 'Discharge', 'Gain'], romRows)) : '') +
       (testRows.length ? section('Special Tests', table(['Special Test', 'Initial', 'Discharge'], testRows)) : '') +
       section('Precautions',
-        '<p class="editable" style="font-size:12.5px;line-height:1.7;color:#334155;margin:0">' + esc(precautions) + '</p>') +
+        '<p class="editable" style="font-size:13.5px;line-height:1.75;color:#334155;margin:0">' + esc(precautions) + '</p>') +
       section('Follow-up',
-        '<p class="editable" style="font-size:12.5px;line-height:1.7;color:#334155;margin:0">' + esc(followUp) + '</p>') +
+        '<p class="editable" style="font-size:13.5px;line-height:1.75;color:#334155;margin:0">' + esc(followUp) + '</p>') +
       /* Inner doctor/computer-generated block nahi — wahi cheez bill
          footer (QR + Certification & Authorization + Authorized
          Signatory) me already aati hai, duplicate ho raha tha. */
