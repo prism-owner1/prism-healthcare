@@ -1,11 +1,22 @@
 name: Unzip Videos
 on:
+  workflow_dispatch:
   push:
     paths:
       - 'videos-part1.zip'
       - 'videos-part2.zip'
       - 'videos-part3.zip'
       - 'videos-part4.zip'
+      - 'videos-part5.zip'
+      - 'videos-part6.zip'
+      - 'videos-part7.zip'
+      - 'videos-part8.zip'
+      - 'videos-part9.zip'
+      - 'videos-part10.zip'
+      - 'videos-part11.zip'
+      - 'videos-part12.zip'
+      - 'videos-part13.zip'
+      - 'videos-part14.zip'
 permissions:
   contents: write
 jobs:
@@ -15,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Extract video zips
         run: |
-          for z in videos-part1.zip videos-part2.zip videos-part3.zip videos-part4.zip; do
+          for z in videos-part1.zip videos-part2.zip videos-part3.zip videos-part4.zip videos-part5.zip videos-part6.zip videos-part7.zip videos-part8.zip videos-part9.zip videos-part10.zip videos-part11.zip videos-part12.zip videos-part13.zip videos-part14.zip; do
             if [ -f "$z" ]; then
               unzip -o "$z"
               rm "$z"
