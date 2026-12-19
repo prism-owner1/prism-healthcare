@@ -4,6 +4,8 @@ on:
     paths:
       - 'videos-part1.zip'
       - 'videos-part2.zip'
+      - 'videos-part3.zip'
+      - 'videos-part4.zip'
 permissions:
   contents: write
 jobs:
@@ -13,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Extract video zips
         run: |
-          for z in videos-part1.zip videos-part2.zip; do
+          for z in videos-part1.zip videos-part2.zip videos-part3.zip videos-part4.zip; do
             if [ -f "$z" ]; then
               unzip -o "$z"
               rm "$z"
