@@ -1524,10 +1524,10 @@ function searchEnrollHepExercises(query) {
             const list = categories[cat];
             if (Array.isArray(list)) {
                 list.forEach(ex => {
-                    const nameMatch = ex.name && ex.name.toLowerCase().includes(q);
-                    const catMatch = cat.toLowerCase().includes(q);
-                    const regionMatch = region.toLowerCase().includes(q);
-                    if (nameMatch || catMatch || regionMatch) {
+                    const nameMatch = window.PrismExerciseSearch
+                        ? PrismExerciseSearch.matches(ex, region, cat, q)
+                        : ((ex.name && ex.name.toLowerCase().includes(q)) || cat.toLowerCase().includes(q) || region.toLowerCase().includes(q));
+                    if (nameMatch) {
                         matches.push({
                             name: ex.name,
                             steps: ex.steps || '',
@@ -1547,6 +1547,9 @@ function searchEnrollHepExercises(query) {
         return;
     }
 
+    if (window.PrismExerciseSearch) matches.sort((a, b) =>
+        PrismExerciseSearch.score(b, b.region, b.category, q) -
+        PrismExerciseSearch.score(a, a.region, a.category, q));
     const topMatches = matches.slice(0, 20);
     dropdown.innerHTML = topMatches.map(ex => {
         const isAdded = enrollHepList.some(item => item.name === ex.name);
@@ -1788,10 +1791,11 @@ function renderEnrollHepModalCards() {
         const diag = (diagInput ? diagInput.value : '').replace(/,\s*$/, '').trim();
         const suggested = (typeof ClinicalExerciseRecommender !== 'undefined') ? ClinicalExerciseRecommender.getSuggestedExercises(diag) : [];
         suggested.forEach(ex => {
-            const matchesSearch = !q || 
-                (ex.name && ex.name.toLowerCase().includes(q)) ||
-                (ex.category && ex.category.toLowerCase().includes(q)) ||
-                (ex.region && ex.region.toLowerCase().includes(q));
+            const matchesSearch = !q || (window.PrismExerciseSearch
+                ? PrismExerciseSearch.matches(ex, ex.region, ex.category, q)
+                : ((ex.name && ex.name.toLowerCase().includes(q)) ||
+                   (ex.category && ex.category.toLowerCase().includes(q)) ||
+                   (ex.region && ex.region.toLowerCase().includes(q))));
 
             if (matchesSearch) {
                 items.push({
@@ -1811,10 +1815,11 @@ function renderEnrollHepModalCards() {
                 const list = categories[cat];
                 if (Array.isArray(list)) {
                     list.forEach(ex => {
-                        const matchesSearch = !q || 
-                            (ex.name && ex.name.toLowerCase().includes(q)) ||
-                            cat.toLowerCase().includes(q) ||
-                            region.toLowerCase().includes(q);
+                        const matchesSearch = !q || (window.PrismExerciseSearch
+                            ? PrismExerciseSearch.matches(ex, region, cat, q)
+                            : ((ex.name && ex.name.toLowerCase().includes(q)) ||
+                               cat.toLowerCase().includes(q) ||
+                               region.toLowerCase().includes(q)));
 
                         if (matchesSearch) {
                             items.push({
@@ -19736,7 +19741,9 @@ window.renderExLibraryGrid = function() {
         const diag = p ? (p.diag || p.condition || '').replace(/,\s*$/, '').trim() : '';
         const suggestedList = (diag && typeof ClinicalExerciseRecommender !== 'undefined') ? ClinicalExerciseRecommender.getSuggestedExercises(diag) : [];
         suggestedList.forEach(ex => {
-            if (!currentLibSearch || ex.name.toLowerCase().includes(currentLibSearch)) {
+            if (!currentLibSearch || (window.PrismExerciseSearch
+                ? PrismExerciseSearch.matches(ex, ex.region, ex.category, currentLibSearch)
+                : ex.name.toLowerCase().includes(currentLibSearch))) {
                 matched.push({
                     name: ex.name,
                     steps: ex.steps || '',
@@ -19755,8 +19762,10 @@ window.renderExLibraryGrid = function() {
                 const exList = regObj[cat] || [];
                 for (const ex of exList) {
                     if (currentLibSearch) {
-                        // Search strictly by exercise name
-                        if (!ex.name.toLowerCase().includes(currentLibSearch)) continue;
+                        // Hindi/Roman-Hindi search: name + region + category (exercise-search.js)
+                        if (window.PrismExerciseSearch
+                            ? !PrismExerciseSearch.matches(ex, region, cat, currentLibSearch)
+                            : !ex.name.toLowerCase().includes(currentLibSearch)) continue;
                     }
                     matched.push({
                         name: ex.name,
@@ -19771,6 +19780,9 @@ window.renderExLibraryGrid = function() {
     }
 
     { const seenKeys=new Set(); for(let i=matched.length-1;i>=0;i--){ const k=normExKey(matched[i].name); if(seenKeys.has(k)) matched.splice(i,1); else seenKeys.add(k); } }
+    if (currentLibSearch && window.PrismExerciseSearch) matched.sort((a, b) =>
+        PrismExerciseSearch.score(b, b.region, b.category, currentLibSearch) -
+        PrismExerciseSearch.score(a, a.region, a.category, currentLibSearch));
     if (countLabel) {
         let label = `Showing ${Math.min(matched.length, currentLibDisplayLimit)} of ${matched.length} Exercises`;
         if (currentLibRegion === 'Suggested') {

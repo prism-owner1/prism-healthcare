@@ -30,7 +30,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="qrcode.js?v=UIFIX15-20261215"></script>
-    <script src="exercises.js?v=UIFIX19-20261216"></script>
+    <script src="exercises.js?v=EX833-20261219"></script>
+    <script src="exercise-search.js?v=EX833-20261219"></script>
     <script src="diagnosis.js?v=UIFIX15-20261215"></script>
     <script src="exercise-recommender.js?v=UIFIX44-20261217"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -6285,6 +6286,7 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
                                 <i data-lucide="plus-circle" class="w-4 h-4"></i>
                                 <span>Custom Exercise</span>
                             </button>
+                            <a href="exercises-search.html" target="_blank" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all whitespace-nowrap active:scale-95 cursor-pointer shrink-0"><span>Hindi Search Page</span></a>
                         </div>
 
                         <!-- Prescribed Exercises List Container -->
@@ -7176,7 +7178,7 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
                         <!-- Search Box & Custom Exercise Trigger -->
                         <div class="flex flex-col sm:flex-row gap-3 items-stretch">
                             <div class="relative flex-1">
-                                <input type="text" id="ex-lib-search-input" oninput="onExLibSearch(this.value)" placeholder="Search 617 simple exercises: ghutna, kamar, gardan, kandha..." class="w-full pl-11 pr-10 py-3 bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-xs md:text-sm text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 shadow-xs transition-all placeholder:text-slate-400">
+                                <input type="text" id="ex-lib-search-input" oninput="onExLibSearch(this.value)" placeholder="Search 833 exercises: ghutna, kamar, gardan, kandha, baccha, pregnancy, computer..." class="w-full pl-11 pr-10 py-3 bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-xs md:text-sm text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 shadow-xs transition-all placeholder:text-slate-400">
                                 <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none"></i>
                                 <button id="ex-lib-clear-search" onclick="clearExLibSearch()" class="hidden absolute right-3 top-2.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1.5 rounded-lg cursor-pointer transition-colors">
                                     <i data-lucide="x" class="w-4 h-4"></i>
@@ -7186,6 +7188,7 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
                                 <i data-lucide="plus-circle" class="w-4 h-4"></i>
                                 <span>Custom Exercise</span>
                             </button>
+                            <a href="exercises-search.html" target="_blank" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all whitespace-nowrap active:scale-95 cursor-pointer shrink-0"><span>Hindi Search Page</span></a>
                         </div>
 
                         <!-- Body Region Pills Bar -->
@@ -9194,7 +9197,7 @@ body.dark-mode .modalities-toggle-bar .mod-bar-right,.dark .modalities-toggle-ba
                 <!-- Search & Filters -->
                 <div class="py-4 space-y-3 flex-shrink-0">
                     <div class="relative">
-                        <input type="text" id="enroll-modal-search" oninput="renderEnrollHepModalCards()" placeholder="Search library by name, category or region..." class="w-full p-3 pl-10 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-xs focus:border-amber-500 transition-all placeholder:text-slate-400">
+                        <input type="text" id="enroll-modal-search" oninput="renderEnrollHepModalCards()" placeholder="Search: ghutna, kamar dard, baccha, pregnancy, cricket, desk..." class="w-full p-3 pl-10 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-xs focus:border-amber-500 transition-all placeholder:text-slate-400">
                         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                     </div>
                     <!-- Region Pills Carousel/Wrap -->
