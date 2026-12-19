@@ -1296,7 +1296,7 @@
         inflammatoryAS:'inflammatory', inflammatoryRA:'inflammatory', hypermobility:'functional', fibromyalgia:'fibroPain', chronicPain:'fibroPain', painGeneric:'fibroPain', myofascial:'fibroPain',
         crps:'crps', phantomPain:'amputation', amputation:'amputation', diabeticFoot:'diabeticFoot', lymphedema:'lymphedema', burns:'burns', oncology:'oncology'
     };
-    const HINGLISH_WORDS = { ghutna:'knee', ghutne:'knee', kamar:'lumbar', peeth:'back', gardan:'cervical', kandha:'shoulder', kandhe:'shoulder', edi:'heel', kulha:'hip', kohni:'elbow', kalai:'wrist', takhna:'ankle', pair:'ankle', haath:'hand', ungli:'finger', angutha:'thumb', saans:'breathing', chakkar:'vertigo', sujan:'swelling', dard:'pain', kamarband:'lumbar' };
+    const HINGLISH_WORDS = { ghutna:'knee', ghutne:'knee', kamar:'lumbar', peeth:'back', gardan:'cervical', kandha:'shoulder', kandhe:'shoulder', edi:'heel', kulha:'hip', kohni:'elbow', kalai:'wrist', takhna:'ankle', pair:'foot', haath:'hand', ungli:'finger', angutha:'thumb', saans:'breathing', chakkar:'vertigo', sujan:'swelling', dard:'pain', kamarband:'lumbar', baccha:'pediatric', bacche:'pediatric', mahila:'women', garbh:'pregnancy', buzurg:'buzurg', khel:'sports', computer:'desk', daud:'running', aankh:'eye', pet:'core', reedh:'spine', santulan:'balance', pindli:'calf', jaangh:'thigh', seedhi:'stair', kursi:'chair', deewar:'wall', gend:'ball', 'घुटना':'knee', 'कमर':'lumbar', 'गर्दन':'cervical', 'कंधा':'shoulder', 'बच्चा':'pediatric', 'महिला':'women', 'गर्भ':'pregnancy', 'बुजुर्ग':'buzurg', 'खेल':'sports', 'सांस':'breathing', 'संतुलन':'balance', 'सूजन':'swelling' };
     function translateHinglish(q) {
         return String(q || '').toLowerCase().split(/\s+/).map(w => HINGLISH_WORDS[w] || w).join(' ');
     }
@@ -1406,8 +1406,10 @@
         Object.keys(lib).forEach(region => Object.keys(lib[region]).forEach(cat => {
             (lib[region][cat] || []).forEach(e => {
                 const head = (e.name + ' ' + region + ' ' + cat).toLowerCase();
-                const hay = head + ' ' + (e.steps || '').toLowerCase();
-                if (!q.split(/\s+/).every(w => hay.includes(w))) return;
+                const ok = (typeof window !== 'undefined' && window.PrismExerciseSearch)
+                    ? window.PrismExerciseSearch.matches(e, region, cat, query)
+                    : q.split(/\s+/).every(w => head.includes(w));
+                if (!ok) return;
                 const k = normalizeStr(e.name); if (seen.has(k)) return; seen.add(k);
                 const ex = enrichSuggestion({ name: e.name, region: region, category: cat }, '', '');
                 if (ex) { ex._score = q.split(/\s+/).reduce((a, w) => a + (head.includes(w) ? 10 : 1), 0); out.push(ex); }
@@ -1952,7 +1954,7 @@
         }
         ['enroll-hep-search','ex-lib-search-input'].forEach(function (id) {
             const el = document.getElementById(id);
-            if (el) el.placeholder = 'Search exercises (for example knee, back, neck, shoulder)...';
+            if (el) el.placeholder = 'Search 833 exercises: ghutna, kamar, gardan, kandha, baccha, pregnancy, computer...';
         });
 
         // Initial render for current enrollment input if any
