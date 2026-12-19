@@ -802,6 +802,36 @@ const EXERCISE_LIBRARY = {
                 "steps": "Hold a small weight. Slowly draw circles with your wrist. Do 10 circles in one direction and 10 in the other direction.",
                 "video": "videos/wrist-circles-weighted.mp4",
                 "steps_hi": "छोटा वज़न पकड़ें। कलाई से धीरे-धीरे गोले बनाएं। एक दिशा में 10 गोले और दूसरी दिशा में 10 गोले बनाएं।"
+            },
+            {
+                "name": "Elbow Flexion with Weight",
+                "steps": "Sit or stand holding a light weight with your palm facing up. Slowly bend your elbow to lift the weight towards your shoulder. Lower it slowly. Repeat 10 times on each side. Stop if you feel sharp pain.",
+                "video": "videos/elbow-flexion-with-weight.mp4",
+                "steps_hi": "हल्का वजन हथेली ऊपर की ओर रखकर बैठें या खड़े हों। कोहनी को धीरे-धीरे मोड़कर वजन कंधे की ओर उठाएँ। धीरे-धीरे नीचे लाएँ। हर तरफ 10 बार करें। तेज़ दर्द हो तो रुक जाएँ।"
+            },
+            {
+                "name": "Elbow Extension Stretch",
+                "steps": "Straighten your arm in front of you with the palm facing up. Use your other hand to gently press the elbow straight until you feel a mild stretch. Hold for 10 seconds. Repeat 5 times on each side.",
+                "video": "videos/elbow-extension-stretch.mp4",
+                "steps_hi": "हथेली ऊपर की ओर रखकर बाँह सामने सीधी करें। दूसरे हाथ से कोहनी को धीरे-धीरे सीधा दबाएँ जब तक हल्का खिंचाव महसूस हो। 10 सेकंड रोकें। हर तरफ 5 बार करें।"
+            },
+            {
+                "name": "Biceps Stretch (Wall)",
+                "steps": "Stand sideways next to a wall and place your palm flat on the wall behind you at shoulder height. Gently turn your body away until you feel a stretch in the front of your arm. Hold for 15 seconds. Repeat 3 times on each side.",
+                "video": "videos/biceps-stretch-wall.mp4",
+                "steps_hi": "दीवार के बगल में खड़े होकर हथेली कंधे की ऊँचाई पर पीछे दीवार पर सीधी रखें। शरीर को धीरे-धीरे दूसरी ओर घुमाएँ जब तक बाँह के सामने खिंचाव महसूस हो। 15 सेकंड रोकें। हर तरफ 3 बार करें।"
+            },
+            {
+                "name": "Overhead Triceps Extension",
+                "steps": "Hold a light weight with both hands above your head. Slowly bend your elbows to lower the weight behind your head. Straighten your arms back up. Repeat 10 times. Keep the movement slow and controlled.",
+                "video": "videos/overhead-triceps-extension.mp4",
+                "steps_hi": "हल्का वजन दोनों हाथों से सिर के ऊपर पकड़ें। कोहनियों को धीरे-धीरे मोड़कर वजन सिर के पीछे नीचे लाएँ। बाँहें फिर ऊपर सीधी करें। 10 बार करें। गति धीमी और नियंत्रित रखें।"
+            },
+            {
+                "name": "Triceps Kickback",
+                "steps": "Lean forward slightly and hold a light weight with your elbow bent at your side. Slowly straighten your arm backwards. Bend it back slowly. Repeat 10 times on each side. Stop if you feel sharp pain.",
+                "video": "videos/triceps-kickback.mp4",
+                "steps_hi": "थोड़ा आगे झुकें और हल्का वजन पकड़कर कोहनी बगल में मोड़कर रखें। बाँह को धीरे-धीरे पीछे सीधा करें। धीरे-धीरे वापस मोड़ें। हर तरफ 10 बार करें। तेज़ दर्द हो तो रुक जाएँ।"
             }
         ],
         "2. Golfer's Elbow (Inner Elbow Pain)": [
@@ -852,6 +882,24 @@ const EXERCISE_LIBRARY = {
                 "steps": "Place your palms together. Press your hands against each other firmly. Hold for 10 seconds. Repeat 5 times.",
                 "video": "videos/palm-press-prayer.mp4",
                 "steps_hi": "दोनों हथेलियां जोड़ें। हाथों को ज़ोर से एक-दूसरे में दबाएं। 10 सेकंड रोकें। 5 बार करें।"
+            },
+            {
+                "name": "Wrist Flexor Stretch (Wall)",
+                "steps": "Place your palm flat on a wall with fingers pointing down and elbow straight. Gently lean in until you feel a stretch in the forearm. Hold for 15 seconds. Repeat 3 times on each side.",
+                "video": "videos/wrist-flexor-stretch-wall.mp4",
+                "steps_hi": "उंगलियाँ नीचे की ओर रखकर हथेली दीवार पर सीधी रखें और कोहनी सीधी रखें। धीरे-धीरे आगे झुकें जब तक अग्रबाहु में खिंचाव महसूस हो। 15 सेकंड रोकें। हर तरफ 3 बार करें।"
+            },
+            {
+                "name": "Forearm Pronation with Weight",
+                "steps": "Sit with your forearm supported on a table, holding a light weight or bottle. Slowly turn your palm down towards the table. Turn it back slowly. Repeat 10 times on each side.",
+                "video": "videos/forearm-pronation-with-weight.mp4",
+                "steps_hi": "अग्रबाहु मेज़ पर टिकाकर बैठें और हल्का वजन या बोतल पकड़ें। हथेली को धीरे-धीरे मेज़ की ओर नीचे घुमाएँ। धीरे-धीरे वापस घुमाएँ। हर तरफ 10 बार करें।"
+            },
+            {
+                "name": "Forearm Supination with Weight",
+                "steps": "Sit with your forearm supported on a table, holding a light weight or bottle. Slowly turn your palm up towards the ceiling. Turn it back slowly. Repeat 10 times on each side.",
+                "video": "videos/forearm-supination-with-weight.mp4",
+                "steps_hi": "अग्रबाहु मेज़ पर टिकाकर बैठें और हल्का वजन या बोतल पकड़ें। हथेली को धीरे-धीरे छत की ओर ऊपर घुमाएँ। धीरे-धीरे वापस घुमाएँ। हर तरफ 10 बार करें।"
             }
         ],
         "3. Carpal Tunnel & Nerve Health (Numbness)": [
@@ -940,6 +988,18 @@ const EXERCISE_LIBRARY = {
                 "steps": "Place your fists against a wall. Lean your weight into your knuckles and push back. Repeat 15 times.",
                 "video": "videos/knuckle-push-ups-on-wall.mp4",
                 "steps_hi": "मुट्ठियां दीवार पर रखें। अपना वज़न उंगलियों की गांठों पर डालें और पीछे धकेलें। 15 बार करें।"
+            },
+            {
+                "name": "Wrist Radial Deviation",
+                "steps": "Rest your forearm on a table with the thumb side up, holding a light weight if advised. Slowly bend your wrist up towards the thumb side. Lower it slowly. Repeat 10 times on each side.",
+                "video": "videos/wrist-radial-deviation.mp4",
+                "steps_hi": "अग्रबाहु मेज़ पर रखें, अंगूठे वाला किनारा ऊपर हो; सलाह हो तो हल्का वजन पकड़ें। कलाई को धीरे-धीरे अंगूठे की ओर ऊपर मोड़ें। धीरे-धीरे नीचे लाएँ। हर तरफ 10 बार करें।"
+            },
+            {
+                "name": "Wrist Ulnar Deviation",
+                "steps": "Rest your forearm on a table with the thumb side up, holding a light weight if advised. Slowly bend your wrist down towards the little finger side. Bring it back slowly. Repeat 10 times on each side.",
+                "video": "videos/wrist-ulnar-deviation.mp4",
+                "steps_hi": "अग्रबाहु मेज़ पर रखें, अंगूठे वाला किनारा ऊपर हो; सलाह हो तो हल्का वजन पकड़ें। कलाई को धीरे-धीरे छोटी उंगली की ओर नीचे मोड़ें। धीरे-धीरे वापस लाएँ। हर तरफ 10 बार करें।"
             }
         ],
         "5. Thumb Pain (De Quervain’s / Texting Thumb)": [
@@ -972,6 +1032,18 @@ const EXERCISE_LIBRARY = {
                 "steps": "Make a round shape with your hand, like holding a can. Squeeze a soft ball in this position. Repeat 15 times.",
                 "video": "videos/c-grip-squeeze.mp4",
                 "steps_hi": "हाथ को गोल आकार में रखें, जैसे डिब्बा पकड़ा हो। इस स्थिति में नरम गेंद दबाएं। 15 बार करें।"
+            },
+            {
+                "name": "Thumb Abduction",
+                "steps": "Rest your hand flat on a table with fingers together. Slowly move your thumb away from your fingers, opening the hand wide. Bring it back slowly. Repeat 10 times on each side.",
+                "video": "videos/thumb-abduction.mp4",
+                "steps_hi": "हाथ मेज़ पर सीधा रखें, उंगलियाँ साथ हों। अंगूठे को धीरे-धीरे उंगलियों से दूर ले जाएँ, हाथ चौड़ा खोलें। धीरे-धीरे वापस लाएँ। हर तरफ 10 बार करें।"
+            },
+            {
+                "name": "Thumb Flexion and Extension",
+                "steps": "Hold your hand up with fingers straight. Slowly bend your thumb across your palm towards the little finger. Straighten it back out. Repeat 10 times on each side.",
+                "video": "videos/thumb-flexion-and-extension.mp4",
+                "steps_hi": "हाथ ऊपर रखें, उंगलियाँ सीधी हों। अंगूठे को धीरे-धीरे हथेली के आर-पार छोटी उंगली की ओर मोड़ें। फिर सीधा बाहर लाएँ। हर तरफ 10 बार करें।"
             }
         ],
         "6. Finger Strength & Arthritis": [
@@ -1010,6 +1082,36 @@ const EXERCISE_LIBRARY = {
                 "steps": "Use one hand to crumple a piece of paper into a small ball. Then use the same hand to flatten it out again. Repeat 3 times.",
                 "video": "videos/paper-crumple.mp4",
                 "steps_hi": "एक हाथ से कागज़ को मरोड़कर छोटी गेंद बनाएं। फिर उसी हाथ से कागज़ को फिर से सीधा करें। 3 बार करें।"
+            },
+            {
+                "name": "Coin Pick-Ups (Fingers)",
+                "steps": "Place a few coins flat on a table. Pick up one coin at a time using your thumb and one finger. Put it down and repeat with each finger. Repeat 5 times with each finger.",
+                "video": "videos/coin-pick-ups-fingers.mp4",
+                "steps_hi": "कुछ सिक्के मेज़ पर सीधे रखें। अंगूठे और एक उंगली से एक-एक सिक्का उठाएँ। नीचे रखें और हर उंगली से दोहराएँ। हर उंगली से 5 बार करें।"
+            },
+            {
+                "name": "Finger Extension (Open Wide)",
+                "steps": "Make a loose fist, then open your hand wide, spreading all fingers apart. Hold for 2 seconds. Close slowly. Repeat 10 times on each side.",
+                "video": "videos/finger-extension-open-wide.mp4",
+                "steps_hi": "ढीली मुट्ठी बनाएँ, फिर हाथ चौड़ा खोलकर सभी उंगलियाँ फैलाएँ। 2 सेकंड रोकें। धीरे-धीरे बंद करें। हर तरफ 10 बार करें।"
+            },
+            {
+                "name": "Finger Flexion (Make a Fist)",
+                "steps": "Hold your hand up with fingers straight. Slowly curl your fingers into a gentle fist. Open your hand fully again. Repeat 10 times on each side. Do not squeeze hard if it hurts.",
+                "video": "videos/finger-flexion-make-a-fist.mp4",
+                "steps_hi": "हाथ ऊपर रखें, उंगलियाँ सीधी हों। उंगलियों को धीरे-धीरे मोड़कर हल्की मुट्ठी बनाएँ। हाथ फिर पूरा खोलें। हर तरफ 10 बार करें। दर्द हो तो ज़ोर से न दबाएँ।"
+            },
+            {
+                "name": "Grip and Release (Sponge)",
+                "steps": "Hold a soft sponge or ball in your hand. Squeeze it gently for 3 seconds, then release fully. Repeat 10 times on each side. Stop if pain increases.",
+                "video": "videos/grip-and-release-sponge.mp4",
+                "steps_hi": "हाथ में नरम स्पंज या गेंद पकड़ें। उसे 3 सेकंड हल्के से दबाएँ, फिर पूरी तरह छोड़ दें। हर तरफ 10 बार करें। दर्द बढ़े तो रुक जाएँ।"
+            },
+            {
+                "name": "Putty Finger Spread",
+                "steps": "Place soft putty or dough between your fingers. Slowly spread your fingers apart against the putty. Relax and repeat 10 times on each side. Use only soft resistance.",
+                "video": "videos/putty-finger-spread.mp4",
+                "steps_hi": "उंगलियों के बीच नरम पुट्टी या आटा रखें। उंगलियों को पुट्टी के विरुद्ध धीरे-धीरे फैलाएँ। ढीला छोड़ें और हर तरफ 10 बार करें। केवल नरम प्रतिरोध का उपयोग करें।"
             }
         ]
     },
@@ -1682,6 +1784,18 @@ const EXERCISE_LIBRARY = {
                 "steps": "Lie on your back. Put a towel around your foot and pull your straight leg up. Hold for 30 seconds.",
                 "video": "videos/towel-hamstring-pull.mp4",
                 "steps_hi": "पीठ के बल लेटें। पैर के चारों ओर तौलिया डालकर सीधे पैर को ऊपर खींचें। 30 सेकंड रोकें।"
+            },
+            {
+                "name": "Seated Hip External Rotation",
+                "steps": "Sit tall on a chair with feet flat on the floor. Slowly turn one knee out to the side, keeping your foot in place. Bring it back slowly. Repeat 10 times on each side.",
+                "video": "videos/seated-hip-external-rotation.mp4",
+                "steps_hi": "कुर्सी पर सीधे बैठें, पैर फर्श पर सीधे हों। एक घुटने को धीरे-धीरे बाहर की ओर घुमाएँ, पैर अपनी जगह पर रहे। धीरे-धीरे वापस लाएँ। हर तरफ 10 बार करें।"
+            },
+            {
+                "name": "Hip Internal Rotation (Seated)",
+                "steps": "Sit tall on a chair with feet flat on the floor. Slowly turn one knee inwards towards the other leg, keeping your foot in place. Bring it back slowly. Repeat 10 times on each side.",
+                "video": "videos/hip-internal-rotation-seated.mp4",
+                "steps_hi": "कुर्सी पर सीधे बैठें, पैर फर्श पर सीधे हों। एक घुटने को धीरे-धीरे अंदर दूसरी टाँग की ओर घुमाएँ, पैर अपनी जगह पर रहे। धीरे-धीरे वापस लाएँ। हर तरफ 10 बार करें।"
             }
         ],
         "2. Bursitis & Flexibility Stretches": [
@@ -1782,6 +1896,30 @@ const EXERCISE_LIBRARY = {
                 "steps": "Sit on a strong chair. Stand up without using your hands. Sit back down slowly. Repeat 12 times.",
                 "video": "videos/sit-to-stand.mp4",
                 "steps_hi": "मजबूत कुर्सी पर बैठें। हाथों का सहारा लिए बिना खड़े हों। धीरे-धीरे वापस बैठें। 12 बार करें।"
+            },
+            {
+                "name": "Hip Abduction with Band",
+                "steps": "Lie on your side with a light band around your thighs, or stand holding a chair for support. Slowly lift or move the top leg out to the side. Lower it slowly. Repeat 10 times on each side.",
+                "video": "videos/hip-abduction-with-band.mp4",
+                "steps_hi": "करवट लेकर लेटें और जाँघों पर हल्का बैंड लगाएँ, या सहारे के लिए कुर्सी पकड़कर खड़े हों। ऊपर वाली टाँग को धीरे-धीरे बगल में उठाएँ या ले जाएँ। धीरे-धीरे नीचे लाएँ। हर तरफ 10 बार करें।"
+            },
+            {
+                "name": "Hip Adduction with Ball",
+                "steps": "Lie on your back with knees bent and a soft ball between your knees. Gently squeeze the ball for 5 seconds. Relax slowly. Repeat 10 times. Stop if you feel sharp groin pain.",
+                "video": "videos/hip-adduction-with-ball.mp4",
+                "steps_hi": "पीठ के बल लेटें, घुटने मुड़े हों और घुटनों के बीच नरम गेंद हो। गेंद को 5 सेकंड हल्के से दबाएँ। धीरे-धीरे ढीला छोड़ें। 10 बार करें। जाँघ के अंदर तेज़ दर्द हो तो रुक जाएँ।"
+            },
+            {
+                "name": "Prone Hip Extension",
+                "steps": "Lie face down with a small pillow under your hips if comfortable. Slowly lift one leg up, keeping the knee straight. Lower it slowly. Repeat 10 times on each side. Keep your back still.",
+                "video": "videos/prone-hip-extension.mp4",
+                "steps_hi": "पेट के बल लेटें, आरामदायक हो तो कूल्हों के नीचे छोटा तकिया रखें। एक टाँग को घुटना सीधा रखकर धीरे-धीरे ऊपर उठाएँ। धीरे-धीरे नीचे लाएँ। हर तरफ 10 बार करें। पीठ स्थिर रखें।"
+            },
+            {
+                "name": "Supine Hip Flexion with Band",
+                "steps": "Lie on your back with a light band looped around one foot. Slowly bend your hip and knee, pulling the knee towards your chest against the band. Straighten slowly. Repeat 10 times on each side.",
+                "video": "videos/supine-hip-flexion-with-band.mp4",
+                "steps_hi": "पीठ के बल लेटें और एक पैर पर हल्का बैंड लगाएँ। बैंड के विरुद्ध कूल्हा और घुटना धीरे-धीरे मोड़कर घुटना छाती की ओर लाएँ। धीरे-धीरे सीधा करें। हर तरफ 10 बार करें।"
             }
         ],
         "4. Standing Balance & Gait": [
@@ -1832,6 +1970,12 @@ const EXERCISE_LIBRARY = {
                 "steps": "Stand sideways next to a step. Step up with the leg closest to the step. Step back down slowly. Repeat 12 times.",
                 "video": "videos/side-step-ups.mp4",
                 "steps_hi": "सीढ़ी के बगल में खड़े हों। सीढ़ी के पास वाले पैर से ऊपर चढ़ें। धीरे-धीरे नीचे उतरें। 12 बार करें।"
+            },
+            {
+                "name": "Standing Hip Circles",
+                "steps": "Stand holding a chair or wall for support. Lift one leg slightly and draw slow circles with your knee. Do 5 circles in each direction. Repeat on the other side.",
+                "video": "videos/standing-hip-circles.mp4",
+                "steps_hi": "सहारे के लिए कुर्सी या दीवार पकड़कर खड़े हों। एक टाँग हल्की उठाकर घुटने से धीरे-धीरे घेरे बनाएँ। हर दिशा में 5 घेरे करें। दूसरी तरफ दोहराएँ।"
             }
         ],
         "5. Advanced Functional Exercises": [
@@ -1894,6 +2038,18 @@ const EXERCISE_LIBRARY = {
                 "steps": "Walk in a tight figure 8 pattern around two objects on the floor. This helps your ankle adjust to turning. Repeat for 1 minute.",
                 "video": "videos/the-figure-8-walk.mp4",
                 "steps_hi": "फर्श पर रखी दो चीजों के चारों ओर छोटे 8 के आकार में चलें। इससे टखने को मुड़ने की आदत होती है। 1 मिनट तक करें।"
+            },
+            {
+                "name": "Copenhagen Plank (Knees)",
+                "steps": "Lie on your side with your top knee resting on a low bench or chair and forearm on the floor. Lift your hips and lower leg up, keeping support nearby. Hold for 5 seconds, then lower slowly. Repeat 5 times on each side. Stop if you feel sharp groin pain.",
+                "video": "videos/copenhagen-plank-knees.mp4",
+                "steps_hi": "करवट लेकर लेटें, ऊपर वाला घुटना नीची बेंच या कुर्सी पर हो और अग्रबाहु फर्श पर हो। सहारा पास रखते हुए कूल्हे और नीचे वाली टाँग ऊपर उठाएँ। 5 सेकंड रोकें, फिर धीरे-धीरे नीचे लाएँ। हर तरफ 5 बार करें। जाँघ के अंदर तेज़ दर्द हो तो रुक जाएँ।"
+            },
+            {
+                "name": "Hip Airplane (Supported)",
+                "steps": "Stand on one leg holding a chair or wall for support. Hinge forward slightly and slowly rotate your hips open and closed like an aeroplane. Repeat 5 times on each side. Keep the movement small and controlled.",
+                "video": "videos/hip-airplane-supported.mp4",
+                "steps_hi": "सहारे के लिए कुर्सी या दीवार पकड़कर एक टाँग पर खड़े हों। थोड़ा आगे झुकें और कूल्हों को हवाई जहाज़ की तरह धीरे-धीरे खोलें और बंद करें। हर तरफ 5 बार करें। गति छोटी और नियंत्रित रखें।"
             }
         ]
     },
@@ -2014,6 +2170,48 @@ const EXERCISE_LIBRARY = {
                 "steps": "Stand with feet wide. Shift your weight fully onto your right leg, then onto your left leg. Repeat 20 times.",
                 "video": "videos/weight-shifting.mp4",
                 "steps_hi": "पैर चौड़े खोलकर खड़े हों। सारा वजन दाएं पैर पर, फिर बाएं पैर पर डालें। 20 बार करें।"
+            },
+            {
+                "name": "Goblet Squat",
+                "steps": "Hold a light weight close to your chest with both hands. Slowly sit your hips back and down as if sitting on a chair. Stand back up slowly. Repeat 10 times. Keep your knees in line with your toes.",
+                "video": "videos/goblet-squat.mp4",
+                "steps_hi": "हल्का वजन दोनों हाथों से छाती के पास पकड़ें। कूल्हों को धीरे-धीरे पीछे और नीचे ले जाएँ, जैसे कुर्सी पर बैठ रहे हों। धीरे-धीरे वापस खड़े हों। 10 बार करें। घुटने पैर की उंगलियों की सीध में रखें।"
+            },
+            {
+                "name": "Hamstring Curl with Band",
+                "steps": "Stand holding a chair for support with a light band around one ankle. Slowly bend your knee, pulling your heel up behind you against the band. Lower slowly. Repeat 10 times on each side.",
+                "video": "videos/hamstring-curl-with-band.mp4",
+                "steps_hi": "सहारे के लिए कुर्सी पकड़कर खड़े हों और एक टखने पर हल्का बैंड लगाएँ। बैंड के विरुद्ध घुटना धीरे-धीरे मोड़कर एड़ी पीछे ऊपर लाएँ। धीरे-धीरे नीचे लाएँ। हर तरफ 10 बार करें।"
+            },
+            {
+                "name": "Knee Extension with Weight",
+                "steps": "Sit tall on a chair with a light weight on your ankle if advised. Slowly straighten your knee fully. Hold for 2 seconds, then lower slowly. Repeat 10 times on each side.",
+                "video": "videos/knee-extension-with-weight.mp4",
+                "steps_hi": "कुर्सी पर सीधे बैठें, सलाह हो तो टखने पर हल्का वजन लगाएँ। घुटने को धीरे-धीरे पूरा सीधा करें। 2 सेकंड रोकें, फिर धीरे-धीरे नीचे लाएँ। हर तरफ 10 बार करें।"
+            },
+            {
+                "name": "Knee Flexion with Band (Prone)",
+                "steps": "Lie face down with a light band around one ankle. Slowly bend your knee, pulling your heel towards your buttock against the band. Lower slowly. Repeat 10 times on each side.",
+                "video": "videos/knee-flexion-with-band-prone.mp4",
+                "steps_hi": "पेट के बल लेटें और एक टखने पर हल्का बैंड लगाएँ। बैंड के विरुद्ध घुटना धीरे-धीरे मोड़कर एड़ी नितंब की ओर लाएँ। धीरे-धीरे नीचे लाएँ। हर तरफ 10 बार करें।"
+            },
+            {
+                "name": "Lateral Step-Ups",
+                "steps": "Stand sideways next to a low step, holding a rail or wall for support. Step up sideways with the near leg, then step down slowly. Repeat 8 times on each side.",
+                "video": "videos/lateral-step-ups.mp4",
+                "steps_hi": "नीची सीढ़ी के बगल में खड़े हों और सहारे के लिए रेलिंग या दीवार पकड़ें। पास वाली टाँग से बगल की ओर सीढ़ी पर चढ़ें, फिर धीरे-धीरे नीचे उतरें। हर तरफ 8 बार करें।"
+            },
+            {
+                "name": "Leg Press (Wall)",
+                "steps": "Lie on your back with your feet flat on a wall, knees bent. Slowly push through your feet to straighten your knees, sliding your body away from the wall. Bend slowly to return. Repeat 10 times.",
+                "video": "videos/leg-press-wall.mp4",
+                "steps_hi": "पीठ के बल लेटें, पैर दीवार पर सीधे हों और घुटने मुड़े हों। पैरों से धीरे-धीरे धकेलकर घुटने सीधे करें, शरीर दीवार से दूर खिसके। धीरे-धीरे मोड़कर वापस आएँ। 10 बार करें।"
+            },
+            {
+                "name": "Spanish Squat",
+                "steps": "Loop a strong band behind your knees, fixed to a sturdy support, and hold a chair nearby for balance. Sit your hips back and down, keeping your shins upright. Hold for 10 seconds, then stand up slowly. Repeat 5 times. Stop if pain increases.",
+                "video": "videos/spanish-squat.mp4",
+                "steps_hi": "मज़बूत बैंड घुटनों के पीछे लगाकर किसी पक्के सहारे से बाँधें और संतुलन के लिए पास कुर्सी पकड़ें। कूल्हों को पीछे और नीचे ले जाएँ, पिंडलियाँ सीधी रहें। 10 सेकंड रोकें, फिर धीरे-धीरे खड़े हों। 5 बार करें। दर्द बढ़े तो रुक जाएँ।"
             }
         ],
         "Advanced Strength (ACL & Meniscus Recovery)": [
@@ -2094,6 +2292,30 @@ const EXERCISE_LIBRARY = {
                 "steps": "Walk only on your heels for 20 steps. Keep your toes off the floor. Repeat 3 times.",
                 "video": "videos/heel-walking.mp4",
                 "steps_hi": "केवल एड़ियों पर 20 कदम चलें। पंजों को फर्श से ऊपर रखें। 3 बार करें।"
+            },
+            {
+                "name": "Balance Board Knee Bends",
+                "steps": "Stand on a balance board holding a rail or wall for support. Slowly bend your knees a little, keeping the board as steady as you can. Straighten slowly. Repeat 8 times. Keep support within reach at all times.",
+                "video": "videos/balance-board-knee-bends.mp4",
+                "steps_hi": "सहारे के लिए रेलिंग या दीवार पकड़कर बैलेंस बोर्ड पर खड़े हों। घुटनों को थोड़ा धीरे-धीरे मोड़ें, बोर्ड को जितना हो सके स्थिर रखें। धीरे-धीरे सीधे करें। 8 बार करें। सहारा हमेशा पहुँच में रखें।"
+            },
+            {
+                "name": "Lateral Step-Downs",
+                "steps": "Stand sideways on a low step, holding a rail or wall for support. Slowly lower the free foot down to tap the floor beside the step. Push back up slowly. Repeat 8 times on each side.",
+                "video": "videos/lateral-step-downs.mp4",
+                "steps_hi": "नीची सीढ़ी पर बगल की ओर खड़े हों और सहारे के लिए रेलिंग या दीवार पकड़ें। खाली पैर को धीरे-धीरे नीचे ले जाकर सीढ़ी के बगल में फर्श छुएँ। धीरे-धीरे वापस ऊपर धकेलें। हर तरफ 8 बार करें।"
+            },
+            {
+                "name": "Nordic Curl (Assisted)",
+                "steps": "Kneel on a soft mat with your ankles held firmly by a partner or fixed support, with a cushion in front of you. Slowly lean forward from the knees as far as you can control, using your hands to help. Push back up with your hands. Repeat 5 times. Stop if you feel sharp pain.",
+                "video": "videos/nordic-curl-assisted.mp4",
+                "steps_hi": "नरम मैट पर घुटनों के बल बैठें, टखने साथी या पक्के सहारे से मज़बूती से पकड़े हों और सामने गद्दा हो। घुटनों से धीरे-धीरे आगे झुकें, जितना नियंत्रण में हो, हाथों की मदद लें। हाथों से धकेलकर वापस ऊपर आएँ। 5 बार करें। तेज़ दर्द हो तो रुक जाएँ।"
+            },
+            {
+                "name": "Single Leg Sit-to-Stand",
+                "steps": "Sit on a chair with one foot flat on the floor and the other lifted slightly, holding support nearby. Slowly stand up on one leg, then sit back down slowly. Repeat 5 times on each side. Use your hands for help if needed.",
+                "video": "videos/single-leg-sit-to-stand.mp4",
+                "steps_hi": "कुर्सी पर बैठें, एक पैर फर्श पर सीधा हो और दूसरा हल्का उठा हो, सहारा पास पकड़ें। एक टाँग पर धीरे-धीरे खड़े हों, फिर धीरे-धीरे वापस बैठें। हर तरफ 5 बार करें। ज़रूरत हो तो हाथों की मदद लें।"
             }
         ],
         "Flexibility & Kneecap Control": [
@@ -4024,6 +4246,1168 @@ const EXERCISE_LIBRARY = {
                 "level": "Easy",
                 "simple": true,
                 "steps_hi": "बैठकर पैर को घेरों में घुमाएँ। दोनों दिशाओं में घुमाएँ। हर ओर 10 बार करें।"
+            }
+        ]
+    },
+    "Women Health": {
+        "Pregnancy — First Trimester": [
+            {
+                "name": "Seated Pelvic Rocking (Pregnancy)",
+                "steps": "Sit tall on a firm chair with feet flat and hands on thighs, then gently rock the pelvis forward to arch the lower back slightly and backward to round it, moving slowly with your breath. Do 10–12 slow rocks for 2 sets. Stop and seek medical advice if there is bleeding, pain, dizziness, contractions, fluid leak or reduced baby movement.",
+                "video": "videos/seated-pelvic-rocking-pregnancy.mp4",
+                "steps_hi": "मज़बूत कुर्सी पर पैर ज़मीन पर रखकर और हाथ जाँघों पर रखकर सीधे बैठें, फिर साँस के साथ धीरे-धीरे पेल्विस को आगे की ओर झुकाकर कमर को हल्का सा मोड़ें और पीछे की ओर झुकाकर गोल करें। 10–12 धीमी रॉकिंग के 2 सेट करें। अगर रक्तस्राव, दर्द, चक्कर, संकुचन (कॉन्ट्रैक्शन), पानी का रिसाव हो या बच्चे की हलचल कम लगे तो रुकें और डॉक्टर की सलाह लें।"
+            },
+            {
+                "name": "Prenatal Hip Circles Standing",
+                "steps": "Stand with feet hip-width apart, knees soft and hands on your hips, holding a chair for balance if needed, and draw slow wide circles with your hips like a hula hoop. Do 8 circles each direction for 2 sets, breathing normally. Stop and seek medical advice if there is bleeding, pain, dizziness, contractions, fluid leak or reduced baby movement.",
+                "video": "videos/prenatal-hip-circles-standing.mp4",
+                "steps_hi": "पैरों को कूल्हों की चौड़ाई पर रखकर, घुटने हल्के मोड़कर और हाथ कूल्हों पर रखकर खड़े हों, ज़रूरत हो तो संतुलन के लिए कुर्सी पकड़ें, और कूल्हों से हूला हूप की तरह धीरे-धीरे बड़े गोले बनाएँ। हर दिशा में 8 गोले, 2 सेट करें और सामान्य रूप से साँस लें। अगर रक्तस्राव, दर्द, चक्कर, संकुचन (कॉन्ट्रैक्शन), पानी का रिसाव हो या बच्चे की हलचल कम लगे तो रुकें और डॉक्टर की सलाह लें।"
+            },
+            {
+                "name": "Neck Shoulder Release (Pregnancy)",
+                "steps": "Sit tall with feet flat, gently tilt your head toward one shoulder while lifting and rolling both shoulders up, back and down in a slow circle. Do 8 slow shoulder rolls each direction, keeping the neck stretch mild and pain-free. Stop and seek medical advice if there is bleeding, pain, dizziness, contractions, fluid leak or reduced baby movement.",
+                "video": "videos/neck-shoulder-release-pregnancy.mp4",
+                "steps_hi": "पैर ज़मीन पर रखकर सीधे बैठें, सिर को धीरे से एक कंधे की ओर झुकाएँ और दोनों कंधों को ऊपर उठाकर पीछे और नीचे की ओर धीरे-धीरे गोले में घुमाएँ। हर दिशा में 8 धीमे शोल्डर रोल करें, गर्दन का खिंचाव हल्का और बिना दर्द के रखें। अगर रक्तस्राव, दर्द, चक्कर, संकुचन (कॉन्ट्रैक्शन), पानी का रिसाव हो या बच्चे की हलचल कम लगे तो रुकें और डॉक्टर की सलाह लें।"
+            },
+            {
+                "name": "Seated Ankle Circles (Pregnancy)",
+                "steps": "Sit tall on a chair, straighten one leg slightly off the floor and slowly circle the foot from the ankle in a full round movement. Do 10 circles each direction on each foot to help circulation and reduce swelling. Stop and seek medical advice if there is bleeding, pain, dizziness, contractions, fluid leak or reduced baby movement.",
+                "video": "videos/seated-ankle-circles-pregnancy.mp4",
+                "steps_hi": "कुर्सी पर सीधे बैठें, एक पैर को ज़मीन से हल्का ऊपर उठाकर सीधा करें और टखने से पैर को धीरे-धीरे पूरे गोले में घुमाएँ। रक्त संचार बेहतर करने और सूजन कम करने के लिए हर पैर से हर दिशा में 10 गोले बनाएँ। अगर रक्तस्राव, दर्द, चक्कर, संकुचन (कॉन्ट्रैक्शन), पानी का रिसाव हो या बच्चे की हलचल कम लगे तो रुकें और डॉक्टर की सलाह लें।"
+            },
+            {
+                "name": "Gentle March in Place (Pregnancy)",
+                "steps": "Stand tall holding a counter or chair for support and march gently on the spot, lifting each knee only to a comfortable height while breathing steadily. March for 1–2 minutes, rest, and repeat 3–4 times at a pace where you can still talk. Stop and seek medical advice if there is bleeding, pain, dizziness, contractions, fluid leak or reduced baby movement.",
+                "video": "videos/gentle-march-in-place-pregnancy.mp4",
+                "steps_hi": "सहारे के लिए काउंटर या कुर्सी पकड़कर सीधे खड़े हों और जगह पर धीरे-धीरे मार्च करें, हर घुटने को केवल आरामदायक ऊँचाई तक उठाएँ और स्थिर साँस लें। 1–2 मिनट मार्च करें, आराम करें और इतनी गति से 3–4 बार दोहराएँ कि आप बात भी कर सकें। अगर रक्तस्राव, दर्द, चक्कर, संकुचन (कॉन्ट्रैक्शन), पानी का रिसाव हो या बच्चे की हलचल कम लगे तो रुकें और डॉक्टर की सलाह लें।"
+            }
+        ],
+        "Pregnancy — Second Trimester": [
+            {
+                "name": "Side Lying Clamshell (Pregnancy)",
+                "steps": "Lie on your side with head on a pillow, knees bent and feet together, then open the top knee upward like a clamshell without rolling your pelvis back. Do 10–12 slow lifts each side for 2 sets, lowering with control; side-lying avoids lying flat on your back. Stop and seek medical advice if there is bleeding, pain, dizziness, contractions, fluid leak or reduced baby movement.",
+                "video": "videos/side-lying-clamshell-pregnancy.mp4",
+                "steps_hi": "सिर तकिए पर रखकर करवट लेटें, घुटने मोड़ें और पैर साथ रखें, फिर पेल्विस को पीछे घुमाए बिना ऊपर वाले घुटने को सीपी की तरह ऊपर खोलें। हर तरफ़ 10–12 धीमी लिफ्ट के 2 सेट करें और नियंत्रण से नीचे लाएँ; करवट लेटने से पीठ के बल सीधा लेटने से बचा जा सकता है। अगर रक्तस्राव, दर्द, चक्कर, संकुचन (कॉन्ट्रैक्शन), पानी का रिसाव हो या बच्चे की हलचल कम लगे तो रुकें और डॉक्टर की सलाह लें।"
+            },
+            {
+                "name": "Standing Glute Kickback Support (Pregnancy)",
+                "steps": "Stand holding a chair, keep your trunk tall and slowly move one straight leg backward from the hip, squeezing the buttock without arching your back. Do 10–12 kickbacks each leg for 2 sets, returning the foot down with control. Stop and seek medical advice if there is bleeding, pain, dizziness, contractions, fluid leak or reduced baby movement.",
+                "video": "videos/standing-glute-kickback-support-pregnancy.mp4",
+                "steps_hi": "कुर्सी पकड़कर खड़े हों, धड़ सीधा रखें और एक सीधे पैर को कूल्हे से धीरे-धीरे पीछे ले जाएँ, कमर मोड़े बिना नितंब को कसें। हर पैर से 10–12 किकबैक के 2 सेट करें और पैर को नियंत्रण से नीचे लाएँ। अगर रक्तस्राव, दर्द, चक्कर, संकुचन (कॉन्ट्रैक्शन), पानी का रिसाव हो या बच्चे की हलचल कम लगे तो रुकें और डॉक्टर की सलाह लें।"
+            },
+            {
+                "name": "Seated Figure-4 Stretch (Pregnancy)",
+                "steps": "Sit tall on a chair, place one ankle over the opposite knee to make a figure-4, then gently press the top knee down or lean forward slightly from the hips until you feel a mild buttock stretch. Hold 20–30 seconds each side and repeat 2–3 times, without bouncing. Stop and seek medical advice if there is bleeding, pain, dizziness, contractions, fluid leak or reduced baby movement.",
+                "video": "videos/seated-figure-4-stretch-pregnancy.mp4",
+                "steps_hi": "कुर्सी पर सीधे बैठें, एक टखने को दूसरे घुटने पर रखकर फ़िगर-4 बनाएँ, फिर ऊपर वाले घुटने को धीरे से नीचे दबाएँ या कूल्हों से हल्का आगे झुकें जब तक नितंब में हल्का खिंचाव महसूस हो। हर तरफ़ 20–30 सेकंड रोकें और बिना उछाले 2–3 बार दोहराएँ। अगर रक्तस्राव, दर्द, चक्कर, संकुचन (कॉन्ट्रैक्शन), पानी का रिसाव हो या बच्चे की हलचल कम लगे तो रुकें और डॉक्टर की सलाह लें।"
+            },
+            {
+                "name": "Seated Thoracic Rotation (Pregnancy)",
+                "steps": "Sit tall with feet flat and arms crossed over your chest, then slowly rotate your upper body to one side keeping your hips facing forward, and return to centre. Do 8 rotations each side for 2 sets, moving only as far as comfortable. Stop and seek medical advice if there is bleeding, pain, dizziness, contractions, fluid leak or reduced baby movement.",
+                "video": "videos/seated-thoracic-rotation-pregnancy.mp4",
+                "steps_hi": "पैर ज़मीन पर रखकर और बाँहें छाती पर क्रॉस करके सीधे बैठें, फिर कूल्हों को आगे की ओर स्थिर रखते हुए ऊपरी शरीर को धीरे से एक तरफ़ घुमाएँ और बीच में वापस आएँ। हर तरफ़ 8 रोटेशन के 2 सेट करें, केवल उतना ही घुमाएँ जितना आरामदायक हो। अगर रक्तस्राव, दर्द, चक्कर, संकुचन (कॉन्ट्रैक्शन), पानी का रिसाव हो या बच्चे की हलचल कम लगे तो रुकें और डॉक्टर की सलाह लें।"
+            },
+            {
+                "name": "Mini Lunge Support (Pregnancy)",
+                "steps": "Stand in a short split stance holding a counter or chair, bend both knees a little to lower straight down, then push through the front foot to stand tall again. Do 8–10 mini lunges each leg for 2 sets, keeping the movement small and pain-free. Stop and seek medical advice if there is bleeding, pain, dizziness, contractions, fluid leak or reduced baby movement.",
+                "video": "videos/mini-lunge-support-pregnancy.mp4",
+                "steps_hi": "काउंटर या कुर्सी पकड़कर छोटे स्प्लिट स्टांस में खड़े हों, दोनों घुटने हल्के मोड़कर सीधे नीचे उतरें, फिर आगे वाले पैर से धक्का देकर फिर सीधे खड़े हो जाएँ। हर पैर से 8–10 मिनी लंज के 2 सेट करें, गति छोटी और बिना दर्द के रखें। अगर रक्तस्राव, दर्द, चक्कर, संकुचन (कॉन्ट्रैक्शन), पानी का रिसाव हो या बच्चे की हलचल कम लगे तो रुकें और डॉक्टर की सलाह लें।"
+            }
+        ],
+        "Pregnancy — Third Trimester / Labour Taiyaari": [
+            {
+                "name": "Deep Squat Hold Support (Pregnancy)",
+                "steps": "Hold a counter or sturdy chair, place feet wide with toes turned out, and lower into a deep squat with heels down as far as comfortable, keeping your chest lifted. Hold 20–30 seconds while breathing slowly, stand up with support, and repeat 3–5 times; skip this if your doctor has advised against squatting. Stop and seek medical advice if there is bleeding, pain, dizziness, contractions, fluid leak or reduced baby movement.",
+                "video": "videos/deep-squat-hold-support-pregnancy.mp4",
+                "steps_hi": "काउंटर या मज़बूत कुर्सी पकड़ें, पैर चौड़े रखकर पंजे बाहर की ओर करें, और एड़ियाँ ज़मीन पर रखते हुए आरामदायक गहराई तक डीप स्क्वाट में उतरें, छाती ऊपर रखें। धीरे साँस लेते हुए 20–30 सेकंड रोकें, सहारे से खड़े हों और 3–5 बार दोहराएँ; अगर डॉक्टर ने स्क्वाट करने से मना किया हो तो यह न करें। अगर रक्तस्राव, दर्द, चक्कर, संकुचन (कॉन्ट्रैक्शन), पानी का रिसाव हो या बच्चे की हलचल कम लगे तो रुकें और डॉक्टर की सलाह लें।"
+            },
+            {
+                "name": "Prenatal Butterfly Sitting",
+                "steps": "Sit on the floor or bed with back supported, soles of the feet together and knees falling open, gently pressing the knees down with your hands as you breathe out. Hold 30–60 seconds and repeat 3–4 times, keeping the stretch mild and never forcing the knees. Stop and seek medical advice if there is bleeding, pain, dizziness, contractions, fluid leak or reduced baby movement.",
+                "video": "videos/prenatal-butterfly-sitting.mp4",
+                "steps_hi": "पीठ को सहारा देकर फ़र्श या बिस्तर पर बैठें, पैरों के तलवे साथ जोड़ें और घुटने खुलने दें, साँस छोड़ते हुए हाथों से घुटनों को धीरे से नीचे दबाएँ। 30–60 सेकंड रोकें और 3–4 बार दोहराएँ, खिंचाव हल्का रखें और घुटनों को कभी ज़बरदस्ती न दबाएँ। अगर रक्तस्राव, दर्द, चक्कर, संकुचन (कॉन्ट्रैक्शन), पानी का रिसाव हो या बच्चे की हलचल कम लगे तो रुकें और डॉक्टर की सलाह लें।"
+            },
+            {
+                "name": "Pelvic Floor Relaxation Breathing (Labour)",
+                "steps": "Lie on your left side with a pillow between your knees and one hand on your belly; breathe in slowly letting the belly and pelvic floor soften and drop, then breathe out long and slow without squeezing. Practise for 2–3 minutes, learning to fully relax the pelvic floor for labour. Stop and seek medical advice if there is bleeding, pain, dizziness, contractions, fluid leak or reduced baby movement.",
+                "video": "videos/pelvic-floor-relaxation-breathing-labour.mp4",
+                "steps_hi": "बाईं करवट लेटें, घुटनों के बीच तकिया रखें और एक हाथ पेट पर रखें; धीरे साँस अंदर लें और पेट व पेल्विक फ़्लोर को नरम होकर ढीला छोड़ें, फिर बिना कसे लंबी धीमी साँस बाहर छोड़ें। 2–3 मिनट अभ्यास करें और प्रसव के लिए पेल्विक फ़्लोर को पूरी तरह ढीला छोड़ना सीखें। अगर रक्तस्राव, दर्द, चक्कर, संकुचन (कॉन्ट्रैक्शन), पानी का रिसाव हो या बच्चे की हलचल कम लगे तो रुकें और डॉक्टर की सलाह लें।"
+            },
+            {
+                "name": "Hands Knees Hip Sway (Labour)",
+                "steps": "Come onto hands and knees on a mat with wrists under shoulders and knees under hips, then slowly sway your hips side to side and in small circles while breathing out long and slow. Continue for 1–2 minutes during practice or between contractions, resting in child's pose whenever needed. Stop and seek medical advice if there is bleeding, pain, dizziness, contractions, fluid leak or reduced baby movement.",
+                "video": "videos/hands-knees-hip-sway-labour.mp4",
+                "steps_hi": "मैट पर हाथों और घुटनों के बल आएँ, कलाई कंधों के नीचे और घुटने कूल्हों के नीचे रखें, फिर लंबी धीमी साँस छोड़ते हुए कूल्हों को धीरे-धीरे इधर-उधर और छोटे गोलों में हिलाएँ। अभ्यास के दौरान या संकुचनों के बीच 1–2 मिनट जारी रखें और ज़रूरत पड़ने पर चाइल्ड पोज़ में आराम करें। अगर रक्तस्राव, दर्द, चक्कर, संकुचन (कॉन्ट्रैक्शन), पानी का रिसाव हो या बच्चे की हलचल कम लगे तो रुकें और डॉक्टर की सलाह लें।"
+            },
+            {
+                "name": "Birth Breathing Practice",
+                "steps": "Sit tall on a birth ball or chair with feet flat and hands on your knees or belly; breathe in slowly through the nose, then breathe out long and slow through soft lips as if blowing out a candle, letting the pelvic floor relax. Practise 6–8 slow breaths, resting normally between rounds, so this pattern is ready for contractions. Stop and seek medical advice if there is bleeding, pain, dizziness, contractions, fluid leak or reduced baby movement.",
+                "video": "videos/birth-breathing-practice.mp4",
+                "steps_hi": "बर्थ बॉल या कुर्सी पर पैर ज़मीन पर रखकर और हाथ घुटनों या पेट पर रखकर सीधे बैठें; नाक से धीरे साँस अंदर लें, फिर मोमबत्ती बुझाने की तरह नरम होंठों से लंबी धीमी साँस बाहर छोड़ें और पेल्विक फ़्लोर को ढीला छोड़ें। 6–8 धीमी साँसों का अभ्यास करें, बीच में सामान्य आराम करें, ताकि यह तरीका संकुचनों के लिए तैयार रहे। अगर रक्तस्राव, दर्द, चक्कर, संकुचन (कॉन्ट्रैक्शन), पानी का रिसाव हो या बच्चे की हलचल कम लगे तो रुकें और डॉक्टर की सलाह लें।"
+            }
+        ],
+        "Postnatal — Normal Delivery, Week-wise": [
+            {
+                "name": "Postnatal Breathing Activation (Day 1)",
+                "steps": "Lie on your back with knees bent or sit supported, place one hand on your lower tummy, breathe in gently so the tummy rises, then breathe out slowly drawing the lower tummy in very gently as if hugging the baby inside. Do 5–8 slow breaths, 3–4 times a day from day 1, keeping it pain-free and never holding your breath. Stop and seek medical advice if there is heavy bleeding, pain, dizziness, fever or the stitches pull or hurt.",
+                "video": "videos/postnatal-breathing-activation-day-1.mp4",
+                "steps_hi": "घुटने मोड़कर पीठ के बल लेटें या सहारे से बैठें, एक हाथ पेट के निचले हिस्से पर रखें, धीरे साँस अंदर लें जिससे पेट ऊपर उठे, फिर धीरे साँस बाहर छोड़ते हुए निचले पेट को बहुत हल्के से अंदर खींचें जैसे अंदर बच्चे को गले लगा रही हों। पहले दिन से दिन में 3–4 बार 5–8 धीमी साँसें लें, बिना दर्द के रखें और साँस कभी न रोकें। अगर ज़्यादा रक्तस्राव, दर्द, चक्कर, बुखार हो या टाँके खिंचें या दुखें तो रुकें और डॉक्टर की सलाह लें।"
+            },
+            {
+                "name": "Pelvic Floor Activation (Week 1)",
+                "steps": "Lying on your back with knees bent, gently squeeze and lift the pelvic floor as if stopping urine, hold 3-5 seconds, then fully relax; repeat 8-10 times, 2-3 times a day. Breathe normally and keep buttocks and thighs relaxed. Stop and seek medical advice if bleeding increases, pain worsens, or you feel heaviness or leaking.",
+                "video": "videos/pelvic-floor-activation-week-1.mp4",
+                "steps_hi": "घुटने मोड़कर पीठ के बल लेटें, पेशाब रोकने की तरह पेल्विक फ्लोर को हल्के से दबाकर ऊपर उठाएँ, 3-5 सेकंड रोकें, फिर पूरी तरह ढीला छोड़ें; 8-10 बार दोहराएँ, दिन में 2-3 बार। सामान्य साँस लें और नितंब व जाँघें ढीली रखें। अगर खून बहना बढ़े, दर्द बढ़े, या भारीपन या पेशाब लीक महसूस हो तो रुकें और डॉक्टर से सलाह लें।"
+            },
+            {
+                "name": "Glute Squeeze (Postnatal)",
+                "steps": "Lying with knees bent and feet flat, squeeze both buttocks together, hold 5 seconds, then relax; repeat 10 times for 2 sets. Keep breathing and do not arch your back or hold your breath. Stop if pain increases, bleeding increases, or you feel pelvic heaviness.",
+                "video": "videos/glute-squeeze-postnatal.mp4",
+                "steps_hi": "घुटने मोड़कर और पैर फर्श पर रखकर लेटें, दोनों नितंबों को एक साथ दबाएँ, 5 सेकंड रोकें, फिर ढीला छोड़ें; 10 बार, 2 सेट करें। साँस लेते रहें, कमर न मोड़ें और साँस न रोकें। अगर दर्द बढ़े, खून बहना बढ़े या पेल्विस में भारीपन महसूस हो तो रुक जाएँ।"
+            },
+            {
+                "name": "Standing March (Postnatal Week 2)",
+                "steps": "Stand tall holding a chair or counter for support and march slowly in place, lifting each knee only to a comfortable height for 30-60 seconds, resting as needed. Keep breathing and stand tall without leaning. Stop if bleeding increases, you feel heaviness or leaking, dizziness, or pain.",
+                "video": "videos/standing-march-postnatal-week-2.mp4",
+                "steps_hi": "कुर्सी या काउंटर का सहारा लेकर सीधे खड़े हों और धीरे-धीरे जगह पर मार्च करें, हर घुटना आरामदायक ऊँचाई तक उठाएँ, 30-60 सेकंड तक, ज़रूरत पर आराम करें। साँस लेते रहें और झुके बिना सीधे खड़े रहें। अगर खून बहना बढ़े, भारीपन या लीक महसूस हो, चक्कर आए या दर्द हो तो रुक जाएँ।"
+            },
+            {
+                "name": "Bridge (Postnatal Week 4)",
+                "steps": "Lying with knees bent, breathe out, squeeze the pelvic floor and lift your hips until shoulders, hips and knees form a line, hold 3-5 seconds, then lower slowly; repeat 8-12 times. Keep ribs down and do not arch your back. Stop if you feel heaviness, leaking, pain, or bleeding increases.",
+                "video": "videos/bridge-postnatal-week-4.mp4",
+                "steps_hi": "घुटने मोड़कर लेटें, साँस छोड़ते हुए पेल्विक फ्लोर दबाएँ और कूल्हे उठाएँ जब तक कंधे, कूल्हे और घुटने एक रेखा में न आ जाएँ, 3-5 सेकंड रोकें, फिर धीरे-धीरे नीचे लाएँ; 8-12 बार दोहराएँ। पसलियाँ नीचे रखें और कमर न मोड़ें। भारीपन, लीक, दर्द महसूस हो या खून बहना बढ़े तो रुक जाएँ।"
+            },
+            {
+                "name": "Core Marching Lying (Postnatal Week 6)",
+                "steps": "Lying with knees bent, breathe out and gently draw in the lower tummy, then lift one foot a little like marching while keeping your pelvis still; alternate sides for 6-8 repetitions each. Keep the tummy flat with no doming and keep breathing. Stop if you see doming, feel heaviness or leaking, pain, or bleeding increases.",
+                "video": "videos/core-marching-lying-postnatal-week-6.mp4",
+                "steps_hi": "घुटने मोड़कर लेटें, साँस छोड़ते हुए पेट के निचले हिस्से को हल्के से अंदर खींचें, फिर पेल्विस को स्थिर रखते हुए मार्च की तरह एक पैर थोड़ा उठाएँ; बारी-बारी से हर तरफ 6-8 बार करें। पेट सपाट रखें, उभार (डोमिंग) न आने दें और साँस लेते रहें। अगर पेट पर उभार दिखे, भारीपन या लीक महसूस हो, दर्द हो या खून बहना बढ़े तो रुक जाएँ।"
+            }
+        ],
+        "Postnatal — C-Section Recovery": [
+            {
+                "name": "C-Section Scar Breathing Support",
+                "steps": "Sit half-reclined with pillows behind your back and hold a pillow gently over your scar with both hands. Breathe in slowly so the tummy rises under the pillow, then breathe out slowly; repeat 5-10 breaths, several times a day. Stop and seek medical advice if scar pain increases, the scar opens or leaks, you have fever, or bleeding increases.",
+                "video": "videos/c-section-scar-breathing-support.mp4",
+                "steps_hi": "पीछे तकिए लगाकर आधा लेटकर बैठें और दोनों हाथों से घाव (स्कार) के ऊपर हल्के से तकिया पकड़ें। धीरे-धीरे साँस अंदर लें ताकि तकिए के नीचे पेट उठे, फिर धीरे-धीरे साँस छोड़ें; 5-10 साँसें दोहराएँ, दिन में कई बार। अगर स्कार का दर्द बढ़े, घाव खुले या रिसाव हो, बुखार हो या खून बहना बढ़े तो रुकें और डॉक्टर से सलाह लें।"
+            },
+            {
+                "name": "C-Section Log Roll Bed Mobility",
+                "steps": "Bend your knees, roll onto your side as one unit while supporting your scar with one hand, then push up with your arms and swing your legs down to sit on the bed edge. Move slowly and breathe out as you sit up; practise each time you get out of bed. Stop and seek help if scar pain is sharp, the scar opens, you feel dizzy, or bleeding increases.",
+                "video": "videos/c-section-log-roll-bed-mobility.mp4",
+                "steps_hi": "घुटने मोड़ें, एक हाथ से स्कार को सहारा देते हुए पूरे शरीर को एक साथ करवट पर घुमाएँ, फिर बाज़ुओं से धक्का देकर उठें और पैर नीचे लाकर बिस्तर के किनारे बैठें। धीरे-धीरे चलें और बैठते समय साँस छोड़ें; बिस्तर से उठते समय हर बार यही तरीका अपनाएँ। अगर स्कार में तेज़ दर्द हो, घाव खुले, चक्कर आए या खून बहना बढ़े तो रुकें और मदद लें।"
+            },
+            {
+                "name": "C-Section Pillow Cough Support",
+                "steps": "Sit upright and hug a pillow firmly over your scar before coughing, laughing or sneezing, leaning slightly forward as you cough. This support reduces pulling on the scar; repeat whenever needed. Seek medical advice if scar pain keeps increasing, the scar opens or leaks, you have fever, or coughing brings up blood.",
+                "video": "videos/c-section-pillow-cough-support.mp4",
+                "steps_hi": "सीधे बैठें और खाँसने, हँसने या छींकने से पहले स्कार के ऊपर तकिया कसकर पकड़ें, खाँसते समय थोड़ा आगे झुकें। यह सहारा स्कार पर खिंचाव कम करता है; ज़रूरत पड़ने पर हर बार करें। अगर स्कार का दर्द बढ़ता रहे, घाव खुले या रिसाव हो, बुखार हो या खाँसी में खून आए तो डॉक्टर से सलाह लें।"
+            },
+            {
+                "name": "C-Section Walking Progression",
+                "steps": "Walk upright for short, frequent walks, starting with a few minutes around the home and adding a little time each day as comfort allows, supporting the scar lightly if needed. Rest before you feel exhausted and keep breathing normally. Stop and seek advice if bleeding increases, scar pain worsens, you have fever, or you feel heaviness or leaking.",
+                "video": "videos/c-section-walking-progression.mp4",
+                "steps_hi": "सीधे खड़े होकर छोटी-छोटी, बार-बार सैर करें, घर में कुछ मिनट से शुरू करें और आराम के अनुसार हर दिन थोड़ा समय बढ़ाएँ, ज़रूरत हो तो स्कार को हल्का सहारा दें। थकने से पहले आराम करें और सामान्य साँस लें। अगर खून बहना बढ़े, स्कार का दर्द बढ़े, बुखार हो या भारीपन या लीक महसूस हो तो रुकें और सलाह लें।"
+            },
+            {
+                "name": "C-Section Abdominal Activation (Week 3)",
+                "steps": "Lying with knees bent and hands resting on the lower tummy, breathe out and gently draw the tummy in away from your hands, hold 3-5 seconds, then relax; repeat 8-10 times. Keep the movement gentle with no doming and keep breathing. Stop if scar pain increases, the scar opens, bleeding increases, or you feel heaviness.",
+                "video": "videos/c-section-abdominal-activation-week-3.mp4",
+                "steps_hi": "घुटने मोड़कर लेटें, हाथ पेट के निचले हिस्से पर रखें, साँस छोड़ते हुए पेट को हल्के से हाथों से दूर अंदर खींचें, 3-5 सेकंड रोकें, फिर ढीला छोड़ें; 8-10 बार दोहराएँ। हरकत हल्की रखें, पेट पर उभार न आने दें और साँस लेते रहें। अगर स्कार का दर्द बढ़े, घाव खुले, खून बहना बढ़े या भारीपन महसूस हो तो रुक जाएँ।"
+            }
+        ],
+        "Diastasis Recti — Pet ki Muscle ka Gap": [
+            {
+                "name": "Heel Tap Diastasis Safe",
+                "steps": "Lying with both legs in tabletop, breathe out, gently draw in the tummy and slowly tap one heel toward the floor, then return; alternate sides for 6-8 repetitions each. Keep the tummy flat with no doming and the back still; make the tap smaller if needed. Stop if you see doming, feel heaviness or leaking, or have pain.",
+                "video": "videos/heel-tap-diastasis-safe.mp4",
+                "steps_hi": "दोनों पैर टेबलटॉप स्थिति में रखकर लेटें, साँस छोड़ते हुए पेट हल्के से अंदर खींचें और धीरे-धीरे एक एड़ी फर्श की तरफ छुआएँ, फिर वापस लाएँ; बारी-बारी से हर तरफ 6-8 बार करें। पेट सपाट रखें, उभार न आने दें और कमर स्थिर रखें; ज़रूरत हो तो एड़ी कम नीचे ले जाएँ। अगर उभार दिखे, भारीपन या लीक महसूस हो या दर्द हो तो रुक जाएँ।"
+            },
+            {
+                "name": "Dead Bug Diastasis Safe",
+                "steps": "Lying with arms up and legs in tabletop, breathe out and slowly extend the opposite arm and leg only as far as the tummy stays flat, then return; alternate sides for 6-8 repetitions each. Move slowly with no doming and keep breathing throughout. Stop if doming appears, you feel heaviness or leaking, or back pain increases.",
+                "video": "videos/dead-bug-diastasis-safe.mp4",
+                "steps_hi": "बाज़ू ऊपर और पैर टेबलटॉप स्थिति में रखकर लेटें, साँस छोड़ते हुए विपरीत बाज़ू और पैर को उतना ही फैलाएँ जितना पेट सपाट रहे, फिर वापस लाएँ; बारी-बारी से हर तरफ 6-8 बार करें। धीरे-धीरे चलें, उभार न आने दें और पूरे समय साँस लेते रहें। अगर उभार आए, भारीपन या लीक महसूस हो या कमर दर्द बढ़े तो रुक जाएँ।"
+            },
+            {
+                "name": "Side Plank Knees Diastasis",
+                "steps": "Lie on your side on your forearm with knees bent, breathe out and lift the hips until the body forms a straight line from head to knees, hold 5-10 seconds, then lower; repeat 5-8 times each side. Keep the tummy flat with no doming and breathe normally. Stop if you see doming, feel heaviness or leaking, or shoulder or back pain increases.",
+                "video": "videos/side-plank-knees-diastasis.mp4",
+                "steps_hi": "करवट लेटकर बाज़ू के सहारे रहें, घुटने मोड़ें, साँस छोड़ते हुए कूल्हे उठाएँ जब तक शरीर सिर से घुटनों तक सीधी रेखा में न आ जाए, 5-10 सेकंड रोकें, फिर नीचे लाएँ; हर तरफ 5-8 बार दोहराएँ। पेट सपाट रखें, उभार न आने दें और सामान्य साँस लें। अगर उभार दिखे, भारीपन या लीक महसूस हो या कंधे या कमर का दर्द बढ़े तो रुक जाएँ।"
+            },
+            {
+                "name": "Standing Band Press Diastasis",
+                "steps": "Stand side-on to a band anchored at chest height, hold it at your chest, breathe out and press your hands straight forward without letting the trunk rotate, hold 2-3 seconds, then return; repeat 8-10 times each side. Keep hips and ribs facing forward with no tummy doming. Stop if doming appears, you feel heaviness or leaking, or pain increases.",
+                "video": "videos/standing-band-press-diastasis.mp4",
+                "steps_hi": "छाती की ऊँचाई पर बंधे बैंड के बगल में खड़े हों, बैंड छाती के पास पकड़ें, साँस छोड़ते हुए हाथ सीधे आगे दबाएँ बिना धड़ को घूमने दिए, 2-3 सेकंड रोकें, फिर वापस लाएँ; हर तरफ 8-10 बार दोहराएँ। कूल्हे और पसलियाँ आगे की ओर रखें, पेट पर उभार न आने दें। अगर उभार आए, भारीपन या लीक महसूस हो या दर्द बढ़े तो रुक जाएँ।"
+            }
+        ],
+        "Pelvic Floor — Peshab Leak / Prolapse": [
+            {
+                "name": "Knack Before Cough Practice",
+                "steps": "Sit tall and practise squeezing and lifting the pelvic floor first, then cough while holding the squeeze, and relax fully afterwards; repeat 5-8 times. Use this 'knack' before every real cough, sneeze or lift to prevent leaking. Stop and seek advice if leaking or heaviness worsens, or you have pain.",
+                "video": "videos/knack-before-cough-practice.mp4",
+                "steps_hi": "सीधे बैठें और पहले पेल्विक फ्लोर को दबाकर ऊपर उठाने का अभ्यास करें, फिर दबाव बनाए रखते हुए खाँसें, बाद में पूरी तरह ढीला छोड़ें; 5-8 बार दोहराएँ। लीक रोकने के लिए हर असली खाँसी, छींक या वज़न उठाने से पहले यह 'नैक' तकनीक अपनाएँ। अगर लीक या भारीपन बढ़े या दर्द हो तो रुकें और सलाह लें।"
+            },
+            {
+                "name": "Bladder Urge Calming Squeeze",
+                "steps": "When a strong urge comes, stop, sit or stand still, breathe slowly and do 5-6 quick pelvic floor squeezes until the urge wave passes, then walk calmly to the toilet. Practise this daily and do not rush or hover. Seek medical advice if leaking or heaviness worsens, you have pain or burning, fever, or blood in urine.",
+                "video": "videos/bladder-urge-calming-squeeze.mp4",
+                "steps_hi": "जब पेशाब की तेज़ इच्छा आए, रुक जाएँ, बैठे या खड़े स्थिर रहें, धीरे-धीरे साँस लें और इच्छा की लहर शांत होने तक पेल्विक फ्लोर के 5-6 तेज़ दबाव करें, फिर शांत होकर शौचालय जाएँ। रोज़ अभ्यास करें, जल्दबाज़ी न करें। अगर लीक या भारीपन बढ़े, दर्द या जलन हो, बुखार हो या पेशाब में खून आए तो डॉक्टर से सलाह लें।"
+            },
+            {
+                "name": "Prolapse Hip Elevation Rest",
+                "steps": "Lie on your back with two pillows under your hips so the pelvis is raised, knees bent and feet flat, and rest while breathing slowly for 5-10 minutes, 2-3 times a day. This eases heaviness or bulge feeling; get up slowly afterwards and stop and seek review if you have pain, bleeding or the bulge does not settle.",
+                "video": "videos/prolapse-hip-elevation-rest.mp4",
+                "steps_hi": "पीठ के बल लेटें और कूल्हों के नीचे दो तकिए रखकर पेल्विस को ऊँचा उठाएँ, घुटने मोड़कर पैर समतल रखें और धीरे-धीरे साँस लेते हुए 5-10 मिनट आराम करें, दिन में 2-3 बार। इससे भारीपन या उभार जैसा महसूस होना कम होता है; बाद में धीरे से उठें और दर्द, रक्तस्राव हो या उभार कम न हो तो रुककर डॉक्टर से सलाह लें।"
+            },
+            {
+                "name": "Pelvic Floor Endurance Hold",
+                "steps": "Sit tall and squeeze and lift the pelvic floor as if stopping urine and wind, holding steadily for up to 10 seconds while breathing normally, then relax fully; repeat 8-10 times. Keep buttocks and thighs relaxed, and stop if you feel pain, heaviness or bulge pressure increasing.",
+                "video": "videos/pelvic-floor-endurance-hold.mp4",
+                "steps_hi": "सीधे बैठें और पेशाब व हवा रोकने की तरह पेल्विक फ्लोर को कसकर ऊपर उठाएँ, सामान्य साँस लेते हुए 10 सेकंड तक स्थिर रखें, फिर पूरी तरह ढीला छोड़ें; 8-10 बार दोहराएँ। नितंब और जाँघें ढीली रखें, और दर्द, भारीपन या उभार का दबाव बढ़े तो रुक जाएँ।"
+            },
+            {
+                "name": "Standing Pelvic Floor Lift",
+                "steps": "Stand tall with one hand on your lower tummy, squeeze and lift the pelvic floor for 5 seconds, then relax completely; repeat 8-10 times. Breathe out gently as you lift and avoid holding your breath, stopping if heaviness, bulge or pain appears.",
+                "video": "videos/standing-pelvic-floor-lift.mp4",
+                "steps_hi": "एक हाथ निचले पेट पर रखकर सीधे खड़े हों, पेल्विक फ्लोर को कसकर 5 सेकंड ऊपर उठाएँ, फिर पूरी तरह ढीला छोड़ें; 8-10 बार दोहराएँ। उठाते समय धीरे से साँस छोड़ें और साँस न रोकें, भारीपन, उभार या दर्द हो तो रुक जाएँ।"
+            }
+        ],
+        "PCOS": [
+            {
+                "name": "PCOS Brisk Walk Intervals",
+                "steps": "Walk briskly for 1 minute so breathing is faster but you can still speak in short phrases, then walk easily for 2 minutes; repeat for 20-30 minutes total on most days. Wear supportive shoes, and slow down or stop if you feel chest pain, severe breathlessness or dizziness.",
+                "video": "videos/pcos-brisk-walk-intervals.mp4",
+                "steps_hi": "1 मिनट तेज़ चलें ताकि साँस तेज़ हो पर छोटे वाक्य बोल सकें, फिर 2 मिनट आसान गति से चलें; कुल 20-30 मिनट तक अधिकांश दिनों में दोहराएँ। सहायक जूते पहनें, और सीने में दर्द, तेज़ साँस फूलना या चक्कर आए तो धीरे करें या रुक जाएँ।"
+            },
+            {
+                "name": "PCOS Chair Squat Strength",
+                "steps": "Stand in front of a chair, sit back slowly until you lightly touch the seat, then push through your heels to stand; do 8-12 repetitions for 2-3 sets. Keep knees tracking over toes and chest lifted, and stop if you have sharp knee, hip or back pain or feel dizzy.",
+                "video": "videos/pcos-chair-squat-strength.mp4",
+                "steps_hi": "कुर्सी के सामने खड़े हों, धीरे से पीछे बैठकर सीट को हल्के से छुएँ, फिर एड़ियों से ज़ोर लगाकर खड़े हों; 8-12 बार, 2-3 सेट करें। घुटने पैरों की उँगलियों की दिशा में रखें और छाती उठी रखें, घुटने, कूल्हे या पीठ में तेज़ दर्द हो या चक्कर आए तो रुक जाएँ।"
+            },
+            {
+                "name": "PCOS Band Row Strength",
+                "steps": "Sit tall holding a resistance band anchored in front of you, pull your elbows back and squeeze the shoulder blades for 2 seconds, then return slowly; do 10-15 repetitions for 2-3 sets. Keep shoulders down away from ears, and stop if you feel shoulder, neck or back pain.",
+                "video": "videos/pcos-band-row-strength.mp4",
+                "steps_hi": "सामने बंधे रेजिस्टेंस बैंड को पकड़कर सीधे बैठें, कोहनियाँ पीछे खींचकर कंधों की हड्डियों को 2 सेकंड कसें, फिर धीरे से लौटें; 10-15 बार, 2-3 सेट करें। कंधे कानों से दूर नीचे रखें, और कंधे, गर्दन या पीठ में दर्द हो तो रुक जाएँ।"
+            }
+        ],
+        "Menopause / Haddi Kamzori": [
+            {
+                "name": "Menopause Balance Support",
+                "steps": "Stand beside a sturdy chair or counter with one hand lightly on it, lift one foot slightly and balance for up to 30 seconds, then change sides; repeat 3-4 times each side. Keep a support within reach at all times, and stop and sit down if you feel dizzy or unsteady.",
+                "video": "videos/menopause-balance-support.mp4",
+                "steps_hi": "मज़बूत कुर्सी या काउंटर के पास एक हाथ हल्के से उस पर रखकर खड़े हों, एक पैर थोड़ा उठाकर 30 सेकंड तक संतुलन बनाएँ, फिर दूसरी तरफ करें; हर तरफ 3-4 बार दोहराएँ। सहारा हमेशा पहुँच में रखें, और चक्कर आए या अस्थिर लगें तो रुककर बैठ जाएँ।"
+            },
+            {
+                "name": "Osteoporosis Heel Drop",
+                "steps": "Hold a counter for support, rise up onto your toes, then let your heels drop down with a small, controlled thud; repeat 10-15 times for 2 sets. Keep the drop small and knees soft, and avoid this exercise or stop if you have foot, ankle, knee or back pain, or feel dizzy.",
+                "video": "videos/osteoporosis-heel-drop.mp4",
+                "steps_hi": "काउंटर पकड़कर सहारा लें, पंजों पर ऊपर उठें, फिर एड़ियों को छोटे, नियंत्रित झटके के साथ नीचे गिरने दें; 10-15 बार, 2 सेट करें। गिराव छोटा रखें और घुटने ढीले रखें, पैर, टखने, घुटने या पीठ में दर्द हो या चक्कर आए तो यह व्यायाम न करें या रुक जाएँ।"
+            },
+            {
+                "name": "Menopause Band Squat",
+                "steps": "Place a loop band just above your knees, squat down slowly pressing knees gently out into the band, then stand; do 8-12 repetitions for 2-3 sets, holding support if needed. Keep heels down and back straight without rounding, and stop if you have knee or back pain or dizziness.",
+                "video": "videos/menopause-band-squat.mp4",
+                "steps_hi": "घुटनों के ठीक ऊपर लूप बैंड लगाएँ, घुटनों को बैंड में हल्के से बाहर दबाते हुए धीरे से स्क्वाट करें, फिर खड़े हों; ज़रूरत हो तो सहारा पकड़कर 8-12 बार, 2-3 सेट करें। एड़ियाँ नीचे और पीठ बिना झुकाए सीधी रखें, घुटने या पीठ में दर्द हो या चक्कर आए तो रुक जाएँ।"
+            },
+            {
+                "name": "Spine Extension Osteoporosis Safe",
+                "steps": "Lie face down with a small pillow under your hips, prop up gently on your forearms to lift the chest while keeping hips down, hold 5-10 seconds, then lower; repeat 6-10 times. Keep the movement pain-free and avoid rounding the back forward, stopping if back pain increases or you feel dizzy when getting up.",
+                "video": "videos/spine-extension-osteoporosis-safe.mp4",
+                "steps_hi": "कूल्हों के नीचे छोटा तकिया रखकर पेट के बल लेटें, कूल्हे नीचे रखते हुए बाजुओं के सहारे धीरे से छाती उठाएँ, 5-10 सेकंड रखें, फिर नीचे आएँ; 6-10 बार दोहराएँ। गति दर्द-रहित रखें और पीठ को आगे न झुकाएँ, पीठ दर्द बढ़े या उठते समय चक्कर आए तो रुक जाएँ।"
+            }
+        ],
+        "Breastfeeding / Breast Surgery": [
+            {
+                "name": "Breastfeeding Neck Stretch",
+                "steps": "Sit supported with your baby resting safely on a pillow, gently tilt one ear toward the shoulder with light hand pressure and hold 15-20 seconds, then change sides; repeat 2-3 times each side. Keep the stretch gentle with no pulling pain, and stop if you feel dizziness, arm tingling or neck pain.",
+                "video": "videos/breastfeeding-neck-stretch.mp4",
+                "steps_hi": "सहारे के साथ बैठें और बच्चे को तकिए पर सुरक्षित रखें, हल्के हाथ के दबाव से एक कान को कंधे की ओर झुकाकर 15-20 सेकंड रखें, फिर दूसरी तरफ करें; हर तरफ 2-3 बार दोहराएँ। खिंचाव हल्का रखें, खींचने वाला दर्द न हो, और चक्कर, बाजू में झुनझुनी या गर्दन दर्द हो तो रुक जाएँ।"
+            },
+            {
+                "name": "Breastfeeding Shoulder Blade Squeeze",
+                "steps": "Sit tall with your baby supported on a pillow, draw your elbows back and squeeze the shoulder blades together for 5 seconds, then relax; repeat 8-10 times. Keep shoulders down and breathe normally, stopping if you feel neck, shoulder or scar pain.",
+                "video": "videos/breastfeeding-shoulder-blade-squeeze.mp4",
+                "steps_hi": "बच्चे को तकिए पर सहारा देकर सीधे बैठें, कोहनियाँ पीछे खींचकर कंधों की हड्डियों को 5 सेकंड कसें, फिर ढीला छोड़ें; 8-10 बार दोहराएँ। कंधे नीचे रखें और सामान्य साँस लें, गर्दन, कंधे या निशान (स्कार) में दर्द हो तो रुक जाएँ।"
+            },
+            {
+                "name": "Post Mastectomy Wall Climb",
+                "steps": "Stand facing a wall and walk the fingers of the operated-side arm up the wall as high as comfortable, hold 5 seconds, then walk back down; repeat 5-8 times. Move only into a gentle stretch, and stop and seek advice if scar pain is sharp, the arm swells, or the wound pulls or opens.",
+                "video": "videos/post-mastectomy-wall-climb.mp4",
+                "steps_hi": "दीवार की ओर खड़े होकर ऑपरेशन वाली बाजू की उँगलियों को दीवार पर आरामदायक ऊँचाई तक ऊपर चलाएँ, 5 सेकंड रखें, फिर नीचे चलाएँ; 5-8 बार दोहराएँ। केवल हल्के खिंचाव तक जाएँ, और निशान में तेज़ दर्द हो, बाजू में सूजन आए या घाव खिंचे/खुले तो रुककर सलाह लें।"
+            },
+            {
+                "name": "Post Mastectomy Shoulder Pendulum",
+                "steps": "Lean forward supporting yourself with the other hand on a chair, let the operated-side arm hang relaxed and swing it in small gentle circles for 30-60 seconds each direction. Keep the movement small and pain-free, and stop if scar pain increases or the arm becomes swollen or heavy.",
+                "video": "videos/post-mastectomy-shoulder-pendulum.mp4",
+                "steps_hi": "दूसरे हाथ से कुर्सी का सहारा लेकर आगे झुकें, ऑपरेशन वाली बाजू को ढीला लटकाकर छोटे हल्के गोल घुमाव में हर दिशा में 30-60 सेकंड घुमाएँ। गति छोटी और दर्द-रहित रखें, और निशान का दर्द बढ़े या बाजू में सूजन/भारीपन आए तो रुक जाएँ।"
+            },
+            {
+                "name": "Arm Drainage Elevation Breast Surgery",
+                "steps": "Sit with the operated-side arm raised on pillows above heart level and gently stroke with the other hand from hand toward shoulder for 3-5 minutes, several times a day. Use very light pressure only, and seek medical advice promptly if arm swelling increases, or you notice redness, warmth, fever or scar pain.",
+                "video": "videos/arm-drainage-elevation-breast-surgery.mp4",
+                "steps_hi": "ऑपरेशन वाली बाजू को तकियों पर दिल के स्तर से ऊपर उठाकर बैठें और दूसरे हाथ से हाथ से कंधे की ओर 3-5 मिनट हल्के से सहलाएँ, दिन में कई बार। बहुत हल्का दबाव ही रखें, और बाजू की सूजन बढ़े, या लालिमा, गर्माहट, बुखार या निशान में दर्द हो तो तुरंत चिकित्सकीय सलाह लें।"
+            }
+        ]
+    },
+    "Pediatric": {
+        "0-3 Mahine — Tummy Time Progression": [
+            {
+                "name": "Tummy Time Chest Lift (2-3 Month)",
+                "steps": "Stay beside your baby and supervise at all times. Place your baby on the tummy on a firm mat with a toy in front. Encourage your baby to lift the head and chest and look at the toy, hold for 2-3 seconds, then rest. Repeat 5-8 times, 2-3 times a day. Stop if your baby cries, seems in pain, or looks tired.",
+                "video": "videos/tummy-time-chest-lift-2-3-month.mp4",
+                "steps_hi": "अपने बच्चे के पास रहें और हमेशा निगरानी करें। बच्चे को सख्त चटाई पर पेट के बल लिटाएँ और सामने खिलौना रखें। बच्चे को सिर और छाती उठाकर खिलौना देखने के लिए प्रोत्साहित करें, 2-3 सेकंड रोकें, फिर आराम दें। 5-8 बार करें, दिन में 2-3 बार। यदि बच्चा रोए, दर्द लगे या थका हुआ लगे तो रोक दें।"
+            },
+            {
+                "name": "Tummy Time Elbow Support (3 Month)",
+                "steps": "Stay beside your baby and supervise at all times. Place your baby on the tummy with elbows under the shoulders and a toy in front. Let your baby push up on the forearms and reach one hand towards the toy. Hold 5-10 seconds, rest, and repeat 5-8 times. Stop if your baby cries, seems in pain, or looks tired.",
+                "video": "videos/tummy-time-elbow-support-3-month.mp4",
+                "steps_hi": "अपने बच्चे के पास रहें और हमेशा निगरानी करें। बच्चे को पेट के बल लिटाएँ, कोहनियाँ कंधों के नीचे रखें और सामने खिलौना रखें। बच्चे को बाँहों के सहारे ऊपर उठने और एक हाथ खिलौने की ओर बढ़ाने दें। 5-10 सेकंड रोकें, आराम दें और 5-8 बार दोहराएँ। यदि बच्चा रोए, दर्द लगे या थका हुआ लगे तो रोक दें।"
+            },
+            {
+                "name": "Side Lying Play Reach (0-3 Month)",
+                "steps": "Stay beside your baby and supervise at all times. Lay your baby on one side on a mat with a small pillow under the head and support the back gently with your hand. Place a toy in front so your baby brings both hands together towards it. Play 1-2 minutes on each side. Stop if your baby cries, seems in pain, or looks tired.",
+                "video": "videos/side-lying-play-reach-0-3-month.mp4",
+                "steps_hi": "अपने बच्चे के पास रहें और हमेशा निगरानी करें। बच्चे को चटाई पर एक करवट लिटाएँ, सिर के नीचे छोटा तकिया रखें और पीठ को हाथ से हल्का सहारा दें। सामने खिलौना रखें ताकि बच्चा दोनों हाथ उसकी ओर लाए। हर तरफ 1-2 मिनट खेलें। यदि बच्चा रोए, दर्द लगे या थका हुआ लगे तो रोक दें।"
+            },
+            {
+                "name": "Visual Tracking Head Turn (0-3 Month)",
+                "steps": "Stay beside your baby and supervise at all times. Lay your baby on the back on a mat. Hold a bright toy about 25-30 cm above the face and move it slowly from side to side so your baby follows it with the eyes and turns the head. Repeat 5-6 times each side. Stop if your baby cries, seems in pain, or looks tired.",
+                "video": "videos/visual-tracking-head-turn-0-3-month.mp4",
+                "steps_hi": "अपने बच्चे के पास रहें और हमेशा निगरानी करें। बच्चे को चटाई पर पीठ के बल लिटाएँ। एक चमकीला खिलौना चेहरे से लगभग 25-30 सेमी ऊपर पकड़ें और धीरे-धीरे इधर-उधर घुमाएँ ताकि बच्चा आँखों से देखे और सिर घुमाए। हर तरफ 5-6 बार दोहराएँ। यदि बच्चा रोए, दर्द लगे या थका हुआ लगे तो रोक दें।"
+            },
+            {
+                "name": "Supported Head Control Sitting (3 Month)",
+                "steps": "Sit behind your baby and supervise at all times. Support your baby in sitting by holding the trunk firmly with both hands, with a toy in front. Let your baby practise holding the head up in the middle for 5-10 seconds, then rest against you. Repeat 5-8 times. Stop if your baby cries, seems in pain, or looks tired.",
+                "video": "videos/supported-head-control-sitting-3-month.mp4",
+                "steps_hi": "बच्चे के पीछे बैठें और हमेशा निगरानी करें। दोनों हाथों से बच्चे के धड़ को मज़बूती से पकड़कर बैठने में सहारा दें और सामने खिलौना रखें। बच्चे को सिर बीच में 5-10 सेकंड उठाकर रखने का अभ्यास कराएँ, फिर अपने सहारे आराम दें। 5-8 बार दोहराएँ। यदि बच्चा रोए, दर्द लगे या थका हुआ लगे तो रोक दें।"
+            }
+        ],
+        "4-6 Mahine — Palatna aur Baithna": [
+            {
+                "name": "Rolling Back to Tummy (4-6 Month)",
+                "steps": "Stay beside your baby and supervise at all times. Lay your baby on the back on a mat with a toy to one side. Gently guide one leg across the body and support at the hip while your baby turns the head and reaches towards the toy to roll onto the tummy. Practise 3-5 times to each side. Stop if your baby cries, seems in pain, or looks tired.",
+                "video": "videos/rolling-back-to-tummy-4-6-month.mp4",
+                "steps_hi": "अपने बच्चे के पास रहें और हमेशा निगरानी करें। बच्चे को चटाई पर पीठ के बल लिटाएँ और एक तरफ खिलौना रखें। एक पैर को धीरे से शरीर के पार ले जाएँ और कूल्हे पर सहारा दें, जबकि बच्चा सिर घुमाकर खिलौने की ओर हाथ बढ़ाकर पेट के बल पलटे। हर तरफ 3-5 बार अभ्यास करें। यदि बच्चा रोए, दर्द लगे या थका हुआ लगे तो रोक दें।"
+            },
+            {
+                "name": "Pivot in Tummy Time (5 Month)",
+                "steps": "Stay beside your baby and supervise at all times. Place your baby on the tummy on a mat and move a toy slowly to one side. Encourage your baby to push with the arms and turn the body around towards the toy. Practise 3-4 turns to each side. Stop if your baby cries, seems in pain, or looks tired.",
+                "video": "videos/pivot-in-tummy-time-5-month.mp4",
+                "steps_hi": "अपने बच्चे के पास रहें और हमेशा निगरानी करें। बच्चे को चटाई पर पेट के बल लिटाएँ और खिलौने को धीरे से एक तरफ ले जाएँ। बच्चे को हाथों से धक्का देकर शरीर को खिलौने की ओर घुमाने के लिए प्रोत्साहित करें। हर तरफ 3-4 बार घुमाने का अभ्यास करें। यदि बच्चा रोए, दर्द लगे या थका हुआ लगे तो रोक दें।"
+            },
+            {
+                "name": "Tripod Sitting Support (6 Month)",
+                "steps": "Sit behind your baby and supervise at all times. Sit your baby on a mat with legs wide apart and both hands on the floor in front for support, like a tripod. Keep your hands ready at the hips and place a toy in front. Hold 10-20 seconds, rest, and repeat 5 times. Stop if your baby cries, seems in pain, or looks tired.",
+                "video": "videos/tripod-sitting-support-6-month.mp4",
+                "steps_hi": "बच्चे के पीछे बैठें और हमेशा निगरानी करें। बच्चे को चटाई पर पैर फैलाकर बैठाएँ और दोनों हाथ सामने ज़मीन पर सहारे के लिए रखें, जैसे तिपाई। अपने हाथ कूल्हों के पास तैयार रखें और सामने खिलौना रखें। 10-20 सेकंड रोकें, आराम दें और 5 बार दोहराएँ। यदि बच्चा रोए, दर्द लगे या थका हुआ लगे तो रोक दें।"
+            },
+            {
+                "name": "Reaching in Sitting (6 Month)",
+                "steps": "Sit behind your baby and supervise at all times. Sit your baby on a mat and support at the hips. Place a toy in front and to the side so your baby leans and reaches for it with one hand while the other hand supports on the floor. Repeat 5 times to each side. Stop if your baby cries, seems in pain, or looks tired.",
+                "video": "videos/reaching-in-sitting-6-month.mp4",
+                "steps_hi": "बच्चे के पीछे बैठें और हमेशा निगरानी करें। बच्चे को चटाई पर बैठाएँ और कूल्हों पर सहारा दें। खिलौना सामने और बगल में रखें ताकि बच्चा झुककर एक हाथ से उसे पकड़े, जबकि दूसरा हाथ ज़मीन पर सहारा दे। हर तरफ 5 बार दोहराएँ। यदि बच्चा रोए, दर्द लगे या थका हुआ लगे तो रोक दें।"
+            },
+            {
+                "name": "Feet to Mouth Play (5 Month)",
+                "steps": "Stay beside your baby and supervise at all times. Lay your baby on the back on a mat. Gently help your baby lift the legs, hold the feet with the hands, and bring the feet towards the mouth in play. Hold 5 seconds, lower slowly, and repeat 5-8 times. Stop if your baby cries, seems in pain, or looks tired.",
+                "video": "videos/feet-to-mouth-play-5-month.mp4",
+                "steps_hi": "अपने बच्चे के पास रहें और हमेशा निगरानी करें। बच्चे को चटाई पर पीठ के बल लिटाएँ। धीरे से बच्चे के पैर उठाने, हाथों से पैर पकड़ने और खेल-खेल में पैरों को मुँह की ओर लाने में मदद करें। 5 सेकंड रोकें, धीरे से नीचे रखें और 5-8 बार दोहराएँ। यदि बच्चा रोए, दर्द लगे या थका हुआ लगे तो रोक दें।"
+            }
+        ],
+        "7-9 Mahine — Rengna": [
+            {
+                "name": "Commando Crawl Practice (7 Month)",
+                "steps": "Stay beside your baby and supervise at all times. Place your baby on the tummy on a mat with a toy just in front. Encourage your baby to pull with the forearms and push with the feet to crawl forward on the tummy towards the toy. Practise for 2-3 minutes with rests. Stop if your baby cries, seems in pain, or looks tired.",
+                "video": "videos/commando-crawl-practice-7-month.mp4",
+                "steps_hi": "अपने बच्चे के पास रहें और हमेशा निगरानी करें। बच्चे को चटाई पर पेट के बल लिटाएँ और ठीक सामने खिलौना रखें। बच्चे को बाँहों से खींचकर और पैरों से धक्का देकर पेट के बल खिलौने की ओर रेंगने के लिए प्रोत्साहित करें। आराम के साथ 2-3 मिनट अभ्यास करें। यदि बच्चा रोए, दर्द लगे या थका हुआ लगे तो रोक दें।"
+            },
+            {
+                "name": "Hands Knees Crawling (8-9 Month)",
+                "steps": "Stay beside your baby and supervise at all times. Place your baby on hands and knees on a mat with a toy in front. Encourage crawling forwards by moving opposite arm and leg together, supporting at the hips only if needed. Practise for 2-3 minutes with rests. Stop if your baby cries, seems in pain, or looks tired.",
+                "video": "videos/hands-knees-crawling-8-9-month.mp4",
+                "steps_hi": "अपने बच्चे के पास रहें और हमेशा निगरानी करें। बच्चे को चटाई पर हाथों और घुटनों के बल रखें और सामने खिलौना रखें। विपरीत हाथ और पैर एक साथ बढ़ाकर आगे रेंगने के लिए प्रोत्साहित करें, ज़रूरत हो तभी कूल्हों पर सहारा दें। आराम के साथ 2-3 मिनट अभ्यास करें। यदि बच्चा रोए, दर्द लगे या थका हुआ लगे तो रोक दें।"
+            },
+            {
+                "name": "Sitting to Hands Knees Transition",
+                "steps": "Stay beside your baby and supervise at all times. Sit your baby on a mat with a toy in front. Encourage your baby to lean forward, place both hands on the floor, and lift the bottom up onto hands and knees, supporting at the hip if needed. Repeat 5-8 times slowly. Stop if your baby cries, seems in pain, or looks tired.",
+                "video": "videos/sitting-to-hands-knees-transition.mp4",
+                "steps_hi": "अपने बच्चे के पास रहें और हमेशा निगरानी करें। बच्चे को चटाई पर बैठाएँ और सामने खिलौना रखें। बच्चे को आगे झुककर दोनों हाथ ज़मीन पर रखने और नितंब उठाकर हाथों-घुटनों पर आने के लिए प्रोत्साहित करें, ज़रूरत हो तो कूल्हे पर सहारा दें। धीरे-धीरे 5-8 बार दोहराएँ। यदि बच्चा रोए, दर्द लगे या थका हुआ लगे तो रोक दें।"
+            },
+            {
+                "name": "Kneeling at Sofa Play (9 Month)",
+                "steps": "Stay beside your baby and supervise at all times. Kneel your baby at a stable sofa with a toy on the seat and support at the hips. Encourage your baby to hold the sofa, lift the bottom up into tall kneeling, and reach for the toy. Hold 5-10 seconds and repeat 5-8 times. Stop if your baby cries, seems in pain, or looks tired.",
+                "video": "videos/kneeling-at-sofa-play-9-month.mp4",
+                "steps_hi": "अपने बच्चे के पास रहें और हमेशा निगरानी करें। बच्चे को स्थिर सोफ़े के पास घुटनों के बल रखें, सीट पर खिलौना रखें और कूल्हों पर सहारा दें। बच्चे को सोफ़ा पकड़कर नितंब उठाकर सीधे घुटनों पर आने और खिलौना पकड़ने के लिए प्रोत्साहित करें। 5-10 सेकंड रोकें और 5-8 बार दोहराएँ। यदि बच्चा रोए, दर्द लगे या थका हुआ लगे तो रोक दें।"
+            },
+            {
+                "name": "Pull to Stand Sofa (9 Month)",
+                "steps": "Place a favourite toy on the sofa seat and kneel close beside your baby on a soft mat. Let baby hold the sofa edge with both hands and pull up from kneeling to standing in their own time. Support gently at the hips only if needed; do not pull baby up by the arms. Let baby stand and play for 10-20 seconds, then help them lower down slowly. Repeat 3-5 times, always staying within arm's reach. Stop if baby cries, seems in pain, or is tired.",
+                "video": "videos/pull-to-stand-sofa-9-month.mp4",
+                "steps_hi": "सोफ़े की सीट पर बच्चे का पसंदीदा खिलौना रखें और नरम मैट पर बच्चे के पास घुटनों के बल बैठें। बच्चे को दोनों हाथों से सोफ़े का किनारा पकड़कर अपने समय पर घुटनों से खड़े होने दें। ज़रूरत हो तो कूल्हों पर हल्का सहारा दें; बच्चे को बाँहों से खींचकर न उठाएँ। बच्चे को 10-20 सेकंड खड़े होकर खेलने दें, फिर धीरे-धीरे नीचे बैठने में मदद करें। 3-5 बार करें और हमेशा हाथ की पहुँच में रहें। यदि बच्चा रोए, दर्द लगे या थक जाए तो रोक दें।"
+            }
+        ],
+        "10-12 Mahine — Khada Hona, Chalna": [
+            {
+                "name": "Cruising Along Sofa (10 Month)",
+                "steps": "Stand baby holding the sofa edge with both hands, with a favourite toy placed a little to one side on the seat. Encourage baby to take small side steps along the sofa towards the toy. Stay close behind baby with your hands ready near the hips, but let baby do the stepping. Practise 2-3 trips along the sofa in each direction, with rest in between. Keep the floor clear and soft. Stop if baby cries, seems in pain, or is tired.",
+                "video": "videos/cruising-along-sofa-10-month.mp4",
+                "steps_hi": "बच्चे को दोनों हाथों से सोफ़े का किनारा पकड़कर खड़ा करें और सीट पर एक तरफ़ थोड़ी दूरी पर पसंदीदा खिलौना रखें। बच्चे को खिलौने की ओर सोफ़े के साथ-साथ छोटे-छोटे बग़ल के कदम लेने के लिए प्रोत्साहित करें। बच्चे के पीछे कूल्हों के पास हाथ तैयार रखकर पास रहें, लेकिन कदम बच्चे को ही लेने दें। बीच में आराम देते हुए हर दिशा में सोफ़े के साथ 2-3 बार अभ्यास करें। फ़र्श साफ़ और नरम रखें। यदि बच्चा रोए, दर्द लगे या थक जाए तो रोक दें।"
+            },
+            {
+                "name": "Standing Without Support Practice (11 Month)",
+                "steps": "On a soft mat, help baby stand near the sofa, then let baby let go of the support when ready. Kneel in front of baby with your arms open and ready to catch, and encourage baby to stand alone for a few seconds, holding a small toy with both hands if it helps. Start with 3-5 seconds and build up slowly to 10-20 seconds. Repeat 4-6 times with sitting rest in between. Never leave baby standing alone. Stop if baby cries, seems in pain, or is tired.",
+                "video": "videos/standing-without-support-practice-11-month.mp4",
+                "steps_hi": "नरम मैट पर बच्चे को सोफ़े के पास खड़ा होने में मदद करें, फिर तैयार होने पर बच्चे को सहारा छोड़ने दें। बच्चे के सामने बाँहें खोलकर पकड़ने के लिए तैयार घुटनों के बल बैठें और बच्चे को कुछ सेकंड अकेले खड़े होने के लिए प्रोत्साहित करें; मदद मिले तो दोनों हाथों में छोटा खिलौना पकड़ा सकते हैं। 3-5 सेकंड से शुरू करें और धीरे-धीरे 10-20 सेकंड तक बढ़ाएँ। बीच में बैठकर आराम देते हुए 4-6 बार करें। बच्चे को खड़ा करके कभी अकेला न छोड़ें। यदि बच्चा रोए, दर्द लगे या थक जाए तो रोक दें।"
+            },
+            {
+                "name": "First Steps Between Parents (12 Month)",
+                "steps": "Two parents sit or kneel on a soft mat facing each other, about 2-3 small steps apart. One parent holds baby standing, facing the other parent, who calls baby with open arms and a favourite toy. Let go gently and let baby take 1-3 steps on their own; the receiving parent catches baby with a hug. Do not pull baby by the hands or rush them. Repeat 4-6 times, swapping sides, with rest in between. Stop if baby cries, seems in pain, or is tired.",
+                "video": "videos/first-steps-between-parents-12-month.mp4",
+                "steps_hi": "दोनों माता-पिता नरम मैट पर आमने-सामने, लगभग 2-3 छोटे कदमों की दूरी पर बैठें या घुटनों के बल बैठें। एक माता-पिता बच्चे को दूसरे की ओर मुँह करके खड़ा पकड़ें, और दूसरा बाँहें खोलकर पसंदीदा खिलौने के साथ बच्चे को बुलाए। धीरे से छोड़ें और बच्चे को अपने आप 1-3 कदम लेने दें; सामने वाला माता-पिता बच्चे को गले लगाकर पकड़ ले। बच्चे को हाथों से न खींचें और जल्दी न करें। बीच में आराम देते हुए तरफ़ बदलकर 4-6 बार करें। यदि बच्चा रोए, दर्द लगे या थक जाए तो रोक दें।"
+            },
+            {
+                "name": "Squat to Pick Toy (12 Month)",
+                "steps": "Place a toy on the floor in front of baby while baby stands holding the sofa or your hand with one hand. Encourage baby to bend the knees and squat down to pick up the toy, keeping heels down as much as possible, then stand back up. Stay close with a hand ready near baby's back. Repeat 4-6 times, placing the toy down again each time. Stop if baby cries, seems in pain, or is tired.",
+                "video": "videos/squat-to-pick-toy-12-month.mp4",
+                "steps_hi": "बच्चा एक हाथ से सोफ़ा या आपका हाथ पकड़कर खड़ा हो, तो उसके सामने फ़र्श पर खिलौना रखें। बच्चे को घुटने मोड़कर, एड़ियाँ जितना हो सके नीचे रखते हुए, उकड़ू बैठकर खिलौना उठाने और फिर खड़े होने के लिए प्रोत्साहित करें। बच्चे की पीठ के पास हाथ तैयार रखकर पास रहें। हर बार खिलौना फिर नीचे रखकर 4-6 बार करें। यदि बच्चा रोए, दर्द लगे या थक जाए तो रोक दें।"
+            },
+            {
+                "name": "Push Walker Toy Walk (12 Month)",
+                "steps": "Use a sturdy push-walker toy on a flat, clear floor, not a seated baby walker. Help baby stand behind it holding the handle with both hands, and let baby push it forward taking small steps. Walk beside baby with your hands ready, and slow the walker down if it rolls too fast. Practise for 2-3 short walks of a few steps, with sitting rest in between. Keep away from stairs and edges. Stop if baby cries, seems in pain, or is tired.",
+                "video": "videos/push-walker-toy-walk-12-month.mp4",
+                "steps_hi": "समतल, साफ़ फ़र्श पर मज़बूत धक्का देने वाला वॉकर खिलौना इस्तेमाल करें, बैठने वाला बेबी वॉकर नहीं। बच्चे को उसके पीछे दोनों हाथों से हैंडल पकड़कर खड़ा होने में मदद करें और छोटे कदम लेते हुए उसे आगे धकेलने दें। बच्चे के बग़ल में हाथ तैयार रखकर चलें, और वॉकर तेज़ लुढ़के तो उसे धीमा करें। बीच में बैठकर आराम देते हुए कुछ कदमों की 2-3 छोटी चाल का अभ्यास करें। सीढ़ियों और किनारों से दूर रखें। यदि बच्चा रोए, दर्द लगे या थक जाए तो रोक दें।"
+            }
+        ],
+        "CP — Stretching aur Positioning": [
+            {
+                "name": "Hamstring Stretch Lying (CP Child)",
+                "steps": "Lay your child on their back on a mat with a small pillow under the head and one knee bent with the foot flat. Gently lift the other leg, keeping the knee as straight as is comfortable, supporting the calf and heel with your hands. Stop at a gentle stretch feeling only; never force or bounce the leg. Hold for 20-30 seconds, then lower slowly. Repeat 2-3 times on each leg, as advised by your therapist. Stop if your child cries, resists strongly, or seems in pain.",
+                "video": "videos/hamstring-stretch-lying-cp-child.mp4",
+                "steps_hi": "अपने बच्चे को मैट पर पीठ के बल लिटाएँ, सिर के नीचे छोटा तकिया रखें और एक घुटना मोड़कर पैर समतल रखें। दूसरे पैर को धीरे से उठाएँ, घुटना जितना आरामदायक हो उतना सीधा रखें और पिंडली व एड़ी को हाथों से सहारा दें। केवल हल्का खिंचाव महसूस होने पर रुकें; पैर को कभी ज़बरदस्ती न करें और न झटका दें। 20-30 सेकंड रोकें, फिर धीरे से नीचे रखें। अपने थेरेपिस्ट की सलाह अनुसार हर पैर पर 2-3 बार करें। यदि बच्चा रोए, ज़ोर से विरोध करे या दर्द लगे तो रोक दें।"
+            },
+            {
+                "name": "Hip Adductor Stretch Butterfly (CP Child)",
+                "steps": "Sit your child with back support, soles of the feet together and knees bent out to the sides, with small pillows under the knees. Gently guide the knees down and out a little with your hands until you feel a gentle stretch in the inner thighs. Never press down hard or force the knees to the floor. Hold for 20-30 seconds, then relax. Repeat 2-3 times, as advised by your therapist, and keep your child entertained with a toy. Stop if your child cries, resists strongly, or seems in pain.",
+                "video": "videos/hip-adductor-stretch-butterfly-cp-child.mp4",
+                "steps_hi": "अपने बच्चे को पीठ के सहारे के साथ बिठाएँ, दोनों पैरों के तलवे आपस में मिलाएँ, घुटने दोनों ओर मोड़कर बाहर रखें और घुटनों के नीचे छोटे तकिए रखें। हाथों से घुटनों को धीरे से थोड़ा नीचे और बाहर की ओर ले जाएँ, जब तक जाँघों के अंदरूनी हिस्से में हल्का खिंचाव महसूस हो। कभी ज़ोर से न दबाएँ और घुटनों को फ़र्श तक ज़बरदस्ती न ले जाएँ। 20-30 सेकंड रोकें, फिर ढीला छोड़ें। अपने थेरेपिस्ट की सलाह अनुसार 2-3 बार करें और खिलौने से बच्चे का मन लगाए रखें। यदि बच्चा रोए, ज़ोर से विरोध करे या दर्द लगे तो रोक दें।"
+            },
+            {
+                "name": "Calf Stretch Standing Support (CP Child)",
+                "steps": "Stand your child holding a sofa or table with both hands, with your hands supporting the hips. Place one foot back with the knee straight and the heel pressed down on the floor, and bend the front knee a little until a gentle stretch is felt in the back calf. Never force the heel down or push through pain. Hold for 20-30 seconds, then relax. Repeat 2-3 times on each leg, as advised by your therapist. Stop if your child cries, resists strongly, or seems in pain.",
+                "video": "videos/calf-stretch-standing-support-cp-child.mp4",
+                "steps_hi": "अपने बच्चे को दोनों हाथों से सोफ़ा या मेज़ पकड़कर खड़ा करें और अपने हाथों से कूल्हों को सहारा दें। एक पैर पीछे रखें, घुटना सीधा रखें और एड़ी फ़र्श पर दबाकर रखें, फिर सामने वाला घुटना थोड़ा मोड़ें जब तक पीछे वाली पिंडली में हल्का खिंचाव महसूस हो। एड़ी को कभी ज़बरदस्ती नीचे न दबाएँ और दर्द के बावजूद आगे न बढ़ाएँ। 20-30 सेकंड रोकें, फिर ढीला छोड़ें। अपने थेरेपिस्ट की सलाह अनुसार हर पैर पर 2-3 बार करें। यदि बच्चा रोए, ज़ोर से विरोध करे या दर्द लगे तो रोक दें।"
+            },
+            {
+                "name": "Prone Lying Positioning (CP Child)",
+                "steps": "Place your child lying on their tummy on a mat, with a small pillow or rolled towel under the chest so the head can lift and look forward, arms forward and legs straight and slightly apart. Put a favourite toy in front to encourage looking up and reaching. Stay beside your child the whole time and check breathing and comfort. Start with 5 minutes and build up as advised by your therapist, a few times a day. Change position sooner if your child cries, seems in pain, or is uncomfortable.",
+                "video": "videos/prone-lying-positioning-cp-child.mp4",
+                "steps_hi": "अपने बच्चे को मैट पर पेट के बल लिटाएँ, छाती के नीचे छोटा तकिया या लिपटा तौलिया रखें ताकि सिर उठाकर आगे देख सके, बाँहें आगे रखें और पैर सीधे व थोड़े अलग रखें। ऊपर देखने और हाथ बढ़ाने के लिए प्रोत्साहित करने हेतु सामने पसंदीदा खिलौना रखें। पूरे समय बच्चे के पास रहें और साँस व आराम की जाँच करें। 5 मिनट से शुरू करें और थेरेपिस्ट की सलाह अनुसार दिन में कुछ बार धीरे-धीरे बढ़ाएँ। यदि बच्चा रोए, दर्द लगे या असहज हो तो पहले ही स्थिति बदल दें।"
+            },
+            {
+                "name": "Side Lying Positioning Pillow (CP Child)",
+                "steps": "Lay your child on one side on a mat or bed, with a pillow under the head keeping the neck straight, a pillow between the bent knees, and a pillow behind the back for support. Keep the top arm forward and check that your child is comfortable and breathing easily. Stay nearby and check the position regularly. Keep the position for 20-30 minutes at a time, or as advised by your therapist, and change sides through the day. Change position sooner if your child cries, seems in pain, or is uncomfortable.",
+                "video": "videos/side-lying-positioning-pillow-cp-child.mp4",
+                "steps_hi": "अपने बच्चे को मैट या बिस्तर पर एक करवट लिटाएँ, गर्दन सीधी रखने के लिए सिर के नीचे तकिया, मुड़े हुए घुटनों के बीच तकिया और सहारे के लिए पीठ के पीछे तकिया रखें। ऊपर वाली बाँह आगे रखें और जाँचें कि बच्चा आराम में है और साँस आसानी से ले रहा है। पास रहें और स्थिति की नियमित जाँच करें। एक बार में 20-30 मिनट, या थेरेपिस्ट की सलाह अनुसार, इस स्थिति में रखें और दिन भर करवट बदलते रहें। यदि बच्चा रोए, दर्द लगे या असहज हो तो पहले ही स्थिति बदल दें।"
+            },
+            {
+                "name": "Supported Standing Frame Time (CP Child)",
+                "steps": "Place your child in the standing frame exactly as fitted by your therapist, with feet flat on the footplates and chest, hip and knee supports snug but not tight. Stay beside your child the whole time, put a favourite toy on the tray, and check skin, breathing and comfort regularly. Start with 10-15 minutes and build up slowly as advised by your therapist. Never leave your child alone in the frame. Take your child out sooner if they cry, seem in pain, or look uncomfortable or pale.",
+                "video": "videos/supported-standing-frame-time-cp-child.mp4",
+                "steps_hi": "अपने बच्चे को थेरेपिस्ट द्वारा ठीक किए गए तरीके से स्टैंडिंग फ्रेम में रखें, पैर फुटप्लेट पर समतल रखें और छाती, कूल्हे व घुटने के सहारे ठीक से लगाएँ लेकिन कसकर नहीं। पूरे समय बच्चे के पास रहें, ट्रे पर पसंदीदा खिलौना रखें और त्वचा, साँस व आराम की नियमित जाँच करें। 10-15 मिनट से शुरू करें और थेरेपिस्ट की सलाह अनुसार धीरे-धीरे बढ़ाएँ। बच्चे को फ्रेम में कभी अकेला न छोड़ें। यदि बच्चा रोए, दर्द लगे, या असहज या पीला दिखे तो पहले ही बाहर निकाल लें।"
+            }
+        ],
+        "Torticollis — Gardan Tedhi": [
+            {
+                "name": "Torticollis Neck Side Stretch (Baby)",
+                "steps": "Hold baby sitting supported on your lap or on a mat, facing forward. With one hand gently steady baby's shoulder, and with the other hand softly guide baby's head so the ear moves a little away from the tight side, as shown by your therapist. Use only a small, gentle movement; never force or pull the head. Hold for 5-10 seconds, then return to the centre. Repeat 3-5 times, a few times a day, as advised by your therapist. Stop if baby cries, resists strongly, or seems in pain.",
+                "video": "videos/torticollis-neck-side-stretch-baby.mp4",
+                "steps_hi": "बच्चे को अपनी गोद में या मैट पर सहारे के साथ, सामने की ओर मुँह करके बिठाकर पकड़ें। एक हाथ से बच्चे के कंधे को धीरे से स्थिर रखें और दूसरे हाथ से बच्चे के सिर को नरमी से इस तरह ले जाएँ कि कान जकड़ी हुई तरफ़ से थोड़ा दूर जाए, जैसा आपके थेरेपिस्ट ने दिखाया हो। केवल छोटी, हल्की गति करें; सिर को कभी ज़बरदस्ती न करें और न खींचें। 5-10 सेकंड रोकें, फिर बीच में वापस लाएँ। थेरेपिस्ट की सलाह अनुसार दिन में कुछ बार, 3-5 बार करें। यदि बच्चा रोए, ज़ोर से विरोध करे या दर्द लगे तो रोक दें।"
+            },
+            {
+                "name": "Torticollis Head Turn Play (Baby)",
+                "steps": "Sit baby supported on a mat or on your lap, with your hand gently supporting baby's trunk. Hold a bright toy or rattle on the side baby finds hard to turn towards, as advised by your therapist, and move it slowly to encourage baby to turn the head and follow it. Keep baby's body still and let the head do the turning; never force the head around. Play for 1-2 minutes at a time, a few times a day. Stop if baby cries, resists strongly, or seems in pain.",
+                "video": "videos/torticollis-head-turn-play-baby.mp4",
+                "steps_hi": "बच्चे को मैट पर या अपनी गोद में सहारे के साथ बिठाएँ और हाथ से बच्चे के धड़ को हल्का सहारा दें। थेरेपिस्ट की सलाह अनुसार, जिस तरफ़ सिर घुमाना बच्चे के लिए कठिन है उस तरफ़ चमकीला खिलौना या झुनझुना पकड़ें और उसे धीरे-धीरे हिलाकर बच्चे को सिर घुमाकर उसे देखने के लिए प्रोत्साहित करें। बच्चे के शरीर को स्थिर रखें और सिर को ही घूमने दें; सिर को कभी ज़बरदस्ती न घुमाएँ। एक बार में 1-2 मिनट, दिन में कुछ बार खेलें। यदि बच्चा रोए, ज़ोर से विरोध करे या दर्द लगे तो रोक दें।"
+            },
+            {
+                "name": "Torticollis Tummy Time Turn",
+                "steps": "Lay your baby on the tummy on a firm mat, with you sitting close by at all times. Hold a colourful toy on the side your baby finds hard to turn towards, at eye level. Wait for your baby to lift the head and turn to look at the toy. Do not force the head. Repeat 5 to 8 turns, 2 to 3 times a day, with short rests in between. Stop if your baby cries a lot, seems in pain, or cannot lift the head. Ask your physiotherapist if unsure.",
+                "video": "videos/torticollis-tummy-time-turn.mp4",
+                "steps_hi": "बच्चे को सख्त चटाई पर पेट के बल लिटाएँ और हर समय पास बैठकर ध्यान रखें। एक रंग-बिरंगा खिलौना उस तरफ आँख की ऊँचाई पर रखें जिधर बच्चा सिर घुमाने में मुश्किल महसूस करता है। बच्चे के सिर उठाकर खिलौने की तरफ घुमाने का इंतज़ार करें, सिर को ज़बरदस्ती न घुमाएँ। 5 से 8 बार करें, दिन में 2 से 3 बार, बीच में छोटा आराम दें। यदि बच्चा बहुत रोए, दर्द लगे या सिर न उठा पाए तो रोक दें। शक हो तो अपने फिज़ियोथेरेपिस्ट से पूछें।"
+            }
+        ],
+        "Toe Walking — Panjo par Chalna": [
+            {
+                "name": "Heel Walking Game (Child)",
+                "steps": "Stand close beside your child on a flat, non-slippery floor and hold a hand if balance is poor. Make it a game: ask your child to walk slowly on the heels, with the toes lifted up. Walk 5 to 10 small steps, rest, then repeat 3 to 4 times. Praise every step where the heel touches the floor first. Stop if there is pain, repeated falling, or your child cries. Do not force the toes up.",
+                "video": "videos/heel-walking-game-child.mp4",
+                "steps_hi": "समतल, न फिसलने वाली ज़मीन पर बच्चे के पास खड़े हों और संतुलन कमज़ोर हो तो हाथ पकड़ें। खेल की तरह बच्चे को एड़ियों पर धीरे-धीरे चलने को कहें, पंजे ऊपर उठे रहें। 5 से 10 छोटे कदम चलें, आराम करें, फिर 3 से 4 बार दोहराएँ। हर उस कदम पर तारीफ़ करें जहाँ एड़ी पहले ज़मीन को छुए। दर्द, बार-बार गिरना या रोना हो तो रोक दें, पंजों को ज़बरदस्ती ऊपर न करें।"
+            },
+            {
+                "name": "Calf Stretch Wall Game (Child)",
+                "steps": "Stand your child facing a wall, hands on the wall, with you standing close behind for support. Put one foot back with the knee straight and the heel flat on the floor. Bend the front knee a little. Lean gently towards the wall until a mild stretch is felt in the back calf. Hold 15 to 20 seconds. Repeat 3 times on each leg, once or twice a day. Put a sticker on the wall as a target to make it fun. Stop if there is pain or crying. The heel must stay down; never bounce or push hard.",
+                "video": "videos/calf-stretch-wall-game-child.mp4",
+                "steps_hi": "बच्चे को दीवार की ओर मुँह करके खड़ा करें, हाथ दीवार पर रखें और आप सहारे के लिए पीछे पास खड़े हों। एक पैर पीछे रखें, घुटना सीधा और एड़ी ज़मीन पर सपाट रखें, आगे वाला घुटना थोड़ा मोड़ें। दीवार की ओर हल्का झुकें जब तक पीछे की पिंडली में हल्का खिंचाव महसूस हो, 15 से 20 सेकंड रोकें। हर पैर पर 3 बार करें, दिन में एक या दो बार। दर्द या रोना हो तो रोक दें, एड़ी नीचे रहनी चाहिए, उछालें या ज़ोर से न धकेलें।"
+            },
+            {
+                "name": "Squat Play Heels Down (Child)",
+                "steps": "Place a toy on the floor and stand close beside your child for support. Ask your child to squat down slowly to pick up the toy, keeping both heels flat on the floor. Hold the squat for 3 to 5 seconds while playing, then stand up slowly. Repeat 5 to 8 times, 2 sets, once a day. Hold a hand or a chair if balance is poor. Stop if there is pain, the heels keep lifting with distress, or your child cries.",
+                "video": "videos/squat-play-heels-down-child.mp4",
+                "steps_hi": "ज़मीन पर खिलौना रखें और सहारे के लिए बच्चे के पास खड़े हों। बच्चे को दोनों एड़ियाँ ज़मीन पर सपाट रखकर धीरे-धीरे बैठकर खिलौना उठाने को कहें। खेलते हुए 3 से 5 सेकंड उसी स्थिति में रहें, फिर धीरे-धीरे खड़े हों। 5 से 8 बार करें, 2 सेट, दिन में एक बार। संतुलन कमज़ोर हो तो हाथ या कुर्सी पकड़ें। दर्द हो, एड़ियाँ परेशानी के साथ उठती रहें या बच्चा रोए तो रोक दें।"
+            }
+        ],
+        "Flat Foot — Chapta Pair": [
+            {
+                "name": "Toe Yoga Arch Lift (Child)",
+                "steps": "Let your child stand barefoot holding a chair for balance, with you sitting close by to watch the feet. Ask your child to lift only the big toe up, keeping the small toes flat on the floor. Hold 3 seconds. Then press the big toe down and lift the small toes. Hold 3 seconds. Repeat 5 times on each foot, once a day. It should feel like a game, not a strain. Stop if there is pain, cramp, or crying. Small movements are fine in the beginning.",
+                "video": "videos/toe-yoga-arch-lift-child.mp4",
+                "steps_hi": "बच्चे को नंगे पैर कुर्सी पकड़कर खड़ा करें और आप पास बैठकर पैर देखें। बच्चे को केवल अँगूठा ऊपर उठाने को कहें, छोटी उँगलियाँ ज़मीन पर सपाट रहें, 3 सेकंड रोकें। फिर अँगूठा नीचे दबाकर छोटी उँगलियाँ उठाएँ, 3 सेकंड रोकें। हर पैर पर 5 बार करें, दिन में एक बार। यह खेल जैसा लगना चाहिए, ज़ोर जैसा नहीं। दर्द, ऐंठन या रोना हो तो रोक दें, शुरुआत में छोटी गति भी ठीक है।"
+            },
+            {
+                "name": "Short Foot Exercise (Child)",
+                "steps": "Let your child stand barefoot holding a chair, with you close by. The foot should be flat on the floor. Ask your child to gently pull the ball of the foot towards the heel, making a small arch, without curling the toes. Hold the arch for 5 seconds, then relax fully. Repeat 5 to 8 times on each foot, once a day. Stop if there is pain, cramp, or crying. Do not let the toes grip or curl hard.",
+                "video": "videos/short-foot-exercise-child.mp4",
+                "steps_hi": "बच्चे को नंगे पैर कुर्सी पकड़कर खड़ा करें, आप पास रहें और पैर ज़मीन पर सपाट रहे। बच्चे को पैर के अगले हिस्से को एड़ी की ओर हल्का खींचकर छोटी चाप बनाने को कहें, उँगलियाँ न मोड़ें। चाप को 5 सेकंड रोकें, फिर पूरी तरह ढीला छोड़ें। हर पैर पर 5 से 8 बार करें, दिन में एक बार। दर्द, ऐंठन या रोना हो तो रोक दें, उँगलियों को ज़ोर से पकड़ने या मोड़ने न दें।"
+            },
+            {
+                "name": "Heel Raise Arch Support (Child)",
+                "steps": "Let your child stand holding a chair or wall for balance, with you standing close by. Ask your child to rise slowly up onto the toes, keeping the ankles straight and not rolling out. Hold at the top for 3 seconds, then lower the heels down slowly. Repeat 8 to 10 times, 2 sets, once a day. Stop if there is pain, cramp, repeated loss of balance, or crying.",
+                "video": "videos/heel-raise-arch-support-child.mp4",
+                "steps_hi": "बच्चे को संतुलन के लिए कुर्सी या दीवार पकड़कर खड़ा करें और आप पास खड़े हों। बच्चे को धीरे-धीरे पंजों पर ऊपर उठने को कहें, टखने सीधे रहें और बाहर न मुड़ें। ऊपर 3 सेकंड रोकें, फिर एड़ियाँ धीरे-धीरे नीचे लाएँ। 8 से 10 बार करें, 2 सेट, दिन में एक बार। दर्द, ऐंठन, बार-बार संतुलन बिगड़ना या रोना हो तो रोक दें।"
+            }
+        ],
+        "Down Syndrome / Development Slow": [
+            {
+                "name": "Sit to Stand Repetition (Down Syndrome)",
+                "steps": "Sit your child on a firm chair with feet flat on the floor. Stand in front, close enough to support. Hold both hands lightly, or let your child push on the chair if able. Ask your child to lean forward a little and stand up slowly. Give only as much help as needed. Sit back down slowly and repeat 5 to 8 times, 2 sets, once a day, with rests. Stop if there is pain, breathlessness, dizziness, or crying. Never pull your child up by the arms.",
+                "video": "videos/sit-to-stand-repetition-down-syndrome.mp4",
+                "steps_hi": "बच्चे को सख्त कुर्सी पर बिठाएँ, पैर ज़मीन पर सपाट रहें और आप सामने सहारे के लिए पास खड़े हों। दोनों हाथ हल्के से पकड़ें, या बच्चा सक्षम हो तो कुर्सी पर धक्का देने दें। बच्चे को थोड़ा आगे झुककर धीरे-धीरे खड़े होने को कहें, केवल उतनी मदद दें जितनी ज़रूरी हो। धीरे-धीरे वापस बैठें और 5 से 8 बार करें, 2 सेट, दिन में एक बार, आराम के साथ। दर्द, साँस फूलना, चक्कर या रोना हो तो रोक दें, बच्चे को बाँहों से खींचकर कभी न उठाएँ।"
+            },
+            {
+                "name": "Stair Climbing Support (Child)",
+                "steps": "Use a low, safe step or staircase with a handrail. Stay right beside or behind your child at all times. Let your child hold the rail with one hand and your hand with the other. Step up slowly, one step at a time, placing the whole foot on the step. Practise 4 to 6 steps up and down, 2 to 3 rounds, once a day, with rests. Stop if there is pain, fear, breathlessness, or crying. Never leave your child alone on stairs.",
+                "video": "videos/stair-climbing-support-child.mp4",
+                "steps_hi": "रेलिंग वाली नीची, सुरक्षित सीढ़ी लें और हर समय बच्चे के ठीक बगल में या पीछे रहें। बच्चे को एक हाथ से रेलिंग और दूसरे से आपका हाथ पकड़ने दें। एक-एक सीढ़ी धीरे-धीरे चढ़ें, पूरा पैर सीढ़ी पर रखें। 4 से 6 सीढ़ियाँ ऊपर-नीचे करें, 2 से 3 चक्कर, दिन में एक बार, आराम के साथ। दर्द, डर, साँस फूलना या रोना हो तो रोक दें, बच्चे को सीढ़ियों पर कभी अकेला न छोड़ें।"
+            },
+            {
+                "name": "Ball Throw Catch Standing (Child)",
+                "steps": "Stand facing your child at a short distance on a flat floor. Use a soft, light ball. Ask your child to stand with feet a little apart for balance. Stay close enough to support if needed. Throw the ball gently to chest height and let your child catch with both hands. Throw and catch 8 to 10 times, 2 sets, once a day. Move a little farther only when it becomes easy. Stop if there is pain, repeated falling, fear, or crying.",
+                "video": "videos/ball-throw-catch-standing-child.mp4",
+                "steps_hi": "समतल ज़मीन पर थोड़ी दूरी पर बच्चे के सामने खड़े हों और नरम, हल्की गेंद लें। बच्चे को संतुलन के लिए पैर थोड़े फैलाकर खड़ा करें, ज़रूरत पर सहारे के लिए पास रहें। गेंद को छाती की ऊँचाई तक हल्के से फेंकें और बच्चे को दोनों हाथों से पकड़ने दें। 8 से 10 बार फेंकें-पकड़ें, 2 सेट, दिन में एक बार। दर्द, बार-बार गिरना, डर या रोना हो तो रोक दें।"
+            },
+            {
+                "name": "Balance Beam Line Walk (Child)",
+                "steps": "Stick a straight tape line on the floor, or use a very low beam. Walk right beside your child. Hold one hand lightly if balance is poor, and let the other arm stay out for balance. Ask your child to walk slowly along the line, placing one foot in front of the other. Walk 6 to 10 steps, turn with your help, and repeat 3 to 4 times. Stop if there is pain, fear, repeated falling, or crying. Keep the area clear of furniture edges.",
+                "video": "videos/balance-beam-line-walk-child.mp4",
+                "steps_hi": "ज़मीन पर सीधी टेप की रेखा लगाएँ या बहुत नीची बीम लें और बच्चे के ठीक बगल में चलें। संतुलन कमज़ोर हो तो एक हाथ हल्के से पकड़ें और दूसरी बाँह संतुलन के लिए बाहर रहने दें। बच्चे को रेखा पर धीरे-धीरे चलने को कहें, एक पैर दूसरे के आगे रखें। 6 से 10 कदम चलें, आपकी मदद से मुड़ें और 3 से 4 बार दोहराएँ। दर्द, डर, बार-बार गिरना या रोना हो तो रोक दें और आसपास फ़र्नीचर के किनारे न हों।"
+            }
+        ],
+        "School Posture": [
+            {
+                "name": "School Bag Posture Check",
+                "steps": "Check the bag weight first: it should not be more than about 10 percent of your child's body weight. Put both straps on both shoulders and tighten them so the bag sits snug on the upper back, not hanging low. Ask your child to stand tall: head up, shoulders back, tummy gently in. Stand nearby and check from the side. Practise this check every school morning for 1 minute before leaving home. Stop and see a doctor or physiotherapist if there is back, neck, or shoulder pain, or numbness in the arms.",
+                "video": "videos/school-bag-posture-check.mp4",
+                "steps_hi": "पहले बैग का वज़न जाँचें, यह बच्चे के शरीर के वज़न के लगभग 10 प्रतिशत से अधिक नहीं होना चाहिए। दोनों पट्टे दोनों कंधों पर डालें और कसें ताकि बैग पीठ के ऊपरी हिस्से पर ठीक बैठे, नीचे न लटके। बच्चे को सीधा खड़ा करें, सिर ऊपर, कंधे पीछे, पेट हल्का अंदर, आप पास खड़े होकर बगल से जाँचें। स्कूल जाने से पहले हर सुबह 1 मिनट यह जाँच करें। पीठ, गर्दन या कंधे में दर्द हो या बाँहों में सुन्नपन हो तो डॉक्टर या फिज़ियोथेरेपिस्ट को दिखाएँ।"
+            },
+            {
+                "name": "Desk Sitting Posture (Child)",
+                "steps": "Sit your child on a chair with the back supported and both feet flat on the floor or on a footrest. Keep hips and knees at about 90 degrees, and the book or copy at a comfortable reading distance. Ask your child to sit tall with shoulders relaxed, not leaning far over the desk. Practise good sitting for study time, with a movement break every 30 to 40 minutes. Check posture as a parent now and then. Stop and seek advice if there is neck, back, or shoulder pain, or headache while studying.",
+                "video": "videos/desk-sitting-posture-child.mp4",
+                "steps_hi": "बच्चे को कुर्सी पर बिठाएँ, पीठ को सहारा मिले और दोनों पैर ज़मीन या फुटरेस्ट पर सपाट रहें। कूल्हे और घुटने लगभग 90 डिग्री पर रखें और किताब आरामदायक पढ़ने की दूरी पर रखें। बच्चे को कंधे ढीले रखकर सीधा बैठने को कहें, मेज़ पर बहुत आगे न झुके। पढ़ाई के समय सही बैठने का अभ्यास करें और हर 30 से 40 मिनट में हिलने-डुलने का विराम लें। गर्दन, पीठ या कंधे में दर्द हो या पढ़ते समय सिरदर्द हो तो सलाह लें।"
+            },
+            {
+                "name": "Wall Posture Angel (Child)",
+                "steps": "Stand your child with the back against a wall, heels a little away from the wall, with you standing nearby. Touch the back of the head, upper back, and hips lightly to the wall. Keep the chin gently tucked. Bend the elbows like a goalpost, then slide the arms slowly up the wall like an angel, as far as comfortable. Slide back down slowly. Repeat 6 to 8 times, once a day. Stop if there is shoulder, neck, or back pain, or your child cries. Do not force the arms to touch the wall.",
+                "video": "videos/wall-posture-angel-child.mp4",
+                "steps_hi": "बच्चे को दीवार से पीठ लगाकर खड़ा करें, एड़ियाँ दीवार से थोड़ी दूर रहें और आप पास खड़े हों। सिर का पिछला हिस्सा, पीठ का ऊपरी हिस्सा और कूल्हे हल्के से दीवार को छुएँ, ठुड्डी हल्की अंदर रखें। कोहनियाँ गोलपोस्ट की तरह मोड़ें, फिर बाँहों को दीवार पर धीरे-धीरे ऊपर सरकाएँ, जितना आरामदायक हो। धीरे-धीरे वापस नीचे लाएँ, 6 से 8 बार करें, दिन में एक बार। कंधे, गर्दन या पीठ में दर्द हो या बच्चा रोए तो रोक दें, बाँहों को दीवार से छूने के लिए ज़बरदस्ती न करें।"
+            }
+        ]
+    },
+    "Post-Op Protocol": {
+        "TKR (Knee Replacement)": [
+            {
+                "name": "TKR Heel Slide Week 1",
+                "steps": "Week 1 after knee replacement. Lie on your back and slowly slide your heel towards you to bend the operated knee as far as comfortable, then slide it back straight. Repeat 10 times, 3 times a day. Keep the wound clean and dry; stop and inform your doctor if wound pain, redness or swelling increases.",
+                "video": "videos/tkr-heel-slide-week-1.mp4",
+                "steps_hi": "घुटना बदलने के पहले हफ्ते में। पीठ के बल लेटकर एड़ी धीरे-धीरे अपनी ओर खिसकाकर ऑपरेशन वाला घुटना आराम की सीमा तक मोड़ें, फिर सीधा करें। 10 बार करें, दिन में 3 बार। घाव साफ और सूखा रखें; घाव में दर्द, लालिमा या सूजन बढ़े तो रोककर डॉक्टर को बताएँ।"
+            },
+            {
+                "name": "TKR Straight Leg Raise Week 2",
+                "steps": "Week 2 after knee replacement. Lie on your back, tighten the thigh muscle, keep the knee fully straight and lift the leg about 6 inches. Hold 3 seconds and lower slowly. Repeat 10 times. Do not let the knee bend during the lift; stop if wound pain or swelling increases.",
+                "video": "videos/tkr-straight-leg-raise-week-2.mp4",
+                "steps_hi": "घुटना बदलने के दूसरे हफ्ते में। पीठ के बल लेटकर जाँघ की मांसपेशी कसें, घुटना पूरी तरह सीधा रखकर पैर लगभग 6 इंच उठाएँ। 3 सेकंड रोककर धीरे नीचे लाएँ। 10 बार करें। उठाते समय घुटना मुड़ने न दें; घाव का दर्द या सूजन बढ़े तो रोक दें।"
+            },
+            {
+                "name": "TKR Sit to Stand Week 4",
+                "steps": "Week 4 after knee replacement. Sit on a firm chair, feet flat under the knees. Lean slightly forward and stand up, using the chair arms only if needed. Sit down slowly. Repeat 8-10 times. Keep a support nearby and stop if pain or swelling increases the next day.",
+                "video": "videos/tkr-sit-to-stand-week-4.mp4",
+                "steps_hi": "घुटना बदलने के चौथे हफ्ते में। मजबूत कुर्सी पर बैठें, पैर घुटनों के नीचे जमीन पर रखें। थोड़ा आगे झुककर खड़े हों, ज़रूरत हो तभी कुर्सी के बाजू का सहारा लें। धीरे बैठें। 8-10 बार करें। पास में सहारा रखें; अगले दिन दर्द या सूजन बढ़े तो रोक दें।"
+            },
+            {
+                "name": "TKR Stair Training Week 6",
+                "steps": "Week 6 after knee replacement. Hold the rail. Going up, place the non-operated leg first, then the operated leg, one step at a time. Coming down, place the operated leg first. Practise 5 steps, rest, and repeat. Always use the rail and stop if pain or swelling increases.",
+                "video": "videos/tkr-stair-training-week-6.mp4",
+                "steps_hi": "घुटना बदलने के छठे हफ्ते में। रेलिंग पकड़ें। ऊपर चढ़ते समय पहले बिना ऑपरेशन वाला पैर, फिर ऑपरेशन वाला पैर एक-एक सीढ़ी रखें। नीचे उतरते समय पहले ऑपरेशन वाला पैर रखें। 5 सीढ़ी करके आराम करें, फिर दोहराएँ। हमेशा रेलिंग पकड़ें; दर्द या सूजन बढ़े तो रोक दें।"
+            }
+        ],
+        "THR (Hip Replacement)": [
+            {
+                "name": "THR Ankle Pump Week 1",
+                "steps": "Week 1 after hip replacement. Lie on your back with a pillow between your legs. Move both ankles up and down like a pump, 20 times every hour while awake. This helps blood flow and reduces swelling. Follow hip precautions: do not bend the hip beyond 90 degrees, do not cross your legs and do not turn the foot inward.",
+                "video": "videos/thr-ankle-pump-week-1.mp4",
+                "steps_hi": "कूल्हा बदलने के पहले हफ्ते में। पैरों के बीच तकिया रखकर पीठ के बल लेटें। दोनों टखने पंप की तरह ऊपर-नीचे करें, जागते समय हर घंटे 20 बार। इससे खून का बहाव बना रहता है और सूजन कम होती है। कूल्हे की सावधानी रखें: कूल्हा 90 डिग्री से ज़्यादा न मोड़ें, पैर एक-दूसरे पर न चढ़ाएँ और पंजा अंदर न घुमाएँ।"
+            },
+            {
+                "name": "THR Hip Abduction Lying Week 2",
+                "steps": "Week 2 after hip replacement. Lie on your back and slowly slide the operated leg out to the side, keeping the toes pointing up, then slide it back. Repeat 10 times. Follow hip precautions: do not cross the midline, do not bend the hip beyond 90 degrees and do not turn the foot inward. Stop if wound pain or swelling increases.",
+                "video": "videos/thr-hip-abduction-lying-week-2.mp4",
+                "steps_hi": "कूल्हा बदलने के दूसरे हफ्ते में। पीठ के बल लेटकर ऑपरेशन वाला पैर पंजा ऊपर रखते हुए धीरे-धीरे बगल में खिसकाएँ, फिर वापस लाएँ। 10 बार करें। कूल्हे की सावधानी रखें: पैर बीच की रेखा पार न करे, कूल्हा 90 डिग्री से ज़्यादा न मोड़ें, पंजा अंदर न घुमाएँ। घाव का दर्द या सूजन बढ़े तो रोक दें।"
+            },
+            {
+                "name": "THR Standing Hip Extension Week 4",
+                "steps": "Week 4 after hip replacement. Stand holding a counter. Slowly move the operated leg backward, keeping the knee straight and body upright. Hold 3 seconds and return. Repeat 10 times. Follow hip precautions and do not lean forward from the hip beyond 90 degrees.",
+                "video": "videos/thr-standing-hip-extension-week-4.mp4",
+                "steps_hi": "कूल्हा बदलने के चौथे हफ्ते में। काउंटर पकड़कर खड़े हों। घुटना सीधा और शरीर सीधा रखते हुए ऑपरेशन वाला पैर धीरे पीछे ले जाएँ। 3 सेकंड रोककर वापस लाएँ। 10 बार करें। कूल्हे की सावधानी रखें और कूल्हे से 90 डिग्री से ज़्यादा आगे न झुकें।"
+            },
+            {
+                "name": "THR Gait Training Walker to Stick",
+                "steps": "After hip replacement, walk with the walker first, taking small even steps and putting weight through the operated leg as your doctor allows. When your physiotherapist says you are ready, progress to a stick in the opposite hand. Walk 5-10 minutes, rest, and repeat. Follow hip precautions; stop if wound pain or swelling increases.",
+                "video": "videos/thr-gait-training-walker-to-stick.mp4",
+                "steps_hi": "कूल्हा बदलने के बाद पहले वॉकर से छोटे बराबर कदम लेकर चलें और डॉक्टर की अनुमति के अनुसार ऑपरेशन वाले पैर पर वज़न डालें। जब फिजियोथेरेपिस्ट कहें, तब उल्टे हाथ में छड़ी पर आएँ। 5-10 मिनट चलकर आराम करें, फिर दोहराएँ। कूल्हे की सावधानी रखें; घाव का दर्द या सूजन बढ़े तो रोक दें।"
+            }
+        ],
+        "ACL Surgery": [
+            {
+                "name": "ACL Knee Extension Towel Week 1",
+                "steps": "Week 1 after ACL surgery. Sit or lie with a rolled towel under your heel so the knee hangs straight. Let gravity straighten the knee fully for 5-10 minutes. Full straightening early is very important. Repeat 3-4 times a day. Stop and inform your doctor if wound pain or swelling increases.",
+                "video": "videos/acl-knee-extension-towel-week-1.mp4",
+                "steps_hi": "ACL सर्जरी के पहले हफ्ते में। एड़ी के नीचे लिपटा तौलिया रखकर बैठें या लेटें ताकि घुटना सीधा लटके। गुरुत्व से घुटना 5-10 मिनट पूरी तरह सीधा होने दें। शुरू में घुटना पूरा सीधा होना बहुत ज़रूरी है। दिन में 3-4 बार करें। घाव का दर्द या सूजन बढ़े तो रोककर डॉक्टर को बताएँ।"
+            },
+            {
+                "name": "ACL Quad Activation Week 1",
+                "steps": "Week 1 after ACL surgery. Lie on your back with a small towel under the knee. Tighten the front thigh muscle and press the knee down into the towel. Hold 5 seconds and relax. Repeat 15 times, several times a day. Keep breathing normally; stop if wound pain or swelling increases.",
+                "video": "videos/acl-quad-activation-week-1.mp4",
+                "steps_hi": "ACL सर्जरी के पहले हफ्ते में। घुटने के नीचे छोटा तौलिया रखकर पीठ के बल लेटें। जाँघ की आगे वाली मांसपेशी कसकर घुटना तौलिए में दबाएँ। 5 सेकंड रोककर ढीला छोड़ें। 15 बार करें, दिन में कई बार। साँस सामान्य रखें; घाव का दर्द या सूजन बढ़े तो रोक दें।"
+            },
+            {
+                "name": "ACL Single Leg Balance Week 6",
+                "steps": "Week 6 after ACL surgery, only if your physiotherapist allows. Stand near a counter and balance on the operated leg with the knee slightly bent. Hold 20-30 seconds, repeat 5 times. Keep support within reach. Stop if the knee gives way, or pain or swelling increases.",
+                "video": "videos/acl-single-leg-balance-week-6.mp4",
+                "steps_hi": "ACL सर्जरी के छठे हफ्ते में, केवल फिजियोथेरेपिस्ट की अनुमति से। काउंटर के पास खड़े होकर ऑपरेशन वाले पैर पर घुटना हल्का मोड़कर संतुलन बनाएँ। 20-30 सेकंड रोकें, 5 बार करें। सहारा हाथ की पहुँच में रखें। घुटना लड़खड़ाए या दर्द-सूजन बढ़े तो रोक दें।"
+            },
+            {
+                "name": "ACL Hop Landing Practice Month 4",
+                "steps": "Month 4 after ACL surgery, only after strength and balance tests and your physiotherapist's clearance. Hop forward a short distance and land softly on the operated leg, knee bent and in line with the toes. Hold the landing 3 seconds. Repeat 5 times. Stop if pain or swelling increases; do not return to sport without clearance.",
+                "video": "videos/acl-hop-landing-practice-month-4.mp4",
+                "steps_hi": "ACL सर्जरी के चौथे महीने में, केवल ताकत-संतुलन की जाँच और फिजियोथेरेपिस्ट की अनुमति के बाद। थोड़ी दूरी आगे कूदकर ऑपरेशन वाले पैर पर नरम उतरें, घुटना मुड़ा और पंजे की सीध में रहे। उतरकर 3 सेकंड रुकें। 5 बार करें। दर्द या सूजन बढ़े तो रोक दें; अनुमति बिना खेल में न लौटें।"
+            }
+        ],
+        "Spine Surgery": [
+            {
+                "name": "Spine Surgery Log Roll Technique",
+                "steps": "After spine surgery, roll like a log: bend your knees, keep shoulders and hips moving together as one unit, and roll to your side without twisting the back. Then push up with your arms to sit, keeping the back straight. Practise slowly with help nearby. Do not bend, twist or lift.",
+                "video": "videos/spine-surgery-log-roll-technique.mp4",
+                "steps_hi": "रीढ़ की सर्जरी के बाद लट्ठे की तरह करवट लें: घुटने मोड़ें, कंधे और कूल्हे एक साथ एक ही इकाई की तरह घुमाकर करवट लें, पीठ न मरोड़ें। फिर बाँहों से धक्का देकर पीठ सीधी रखते हुए बैठें। पास में मदद रखकर धीरे अभ्यास करें। झुकना, मरोड़ना या वज़न उठाना नहीं है।"
+            },
+            {
+                "name": "Spine Surgery Walking Program Week 1",
+                "steps": "Week 1 after spine surgery. Walk short distances inside the home several times a day, standing tall, and increase a little each day as comfortable. Rest before you get tired. Do not bend, twist or lift anything heavy. Stop and inform your doctor if leg pain, numbness or wound pain increases.",
+                "video": "videos/spine-surgery-walking-program-week-1.mp4",
+                "steps_hi": "रीढ़ की सर्जरी के पहले हफ्ते में। दिन में कई बार घर के अंदर छोटी दूरी सीधे खड़े होकर चलें और आराम के अनुसार रोज़ थोड़ा बढ़ाएँ। थकने से पहले आराम करें। झुकना, मरोड़ना या भारी वज़न उठाना नहीं है। पैर का दर्द, सुन्नपन या घाव का दर्द बढ़े तो रोककर डॉक्टर को बताएँ।"
+            },
+            {
+                "name": "Spine Surgery Core Activation Week 4",
+                "steps": "Week 4 after spine surgery, only if your doctor allows. Lie on your back with knees bent. Gently draw the lower tummy in as if tightening a belt, keep breathing, hold 5 seconds and relax. Repeat 10 times. Keep the back still; do not bend, twist or lift. Stop if pain increases.",
+                "video": "videos/spine-surgery-core-activation-week-4.mp4",
+                "steps_hi": "रीढ़ की सर्जरी के चौथे हफ्ते में, केवल डॉक्टर की अनुमति से। घुटने मोड़कर पीठ के बल लेटें। पेटी कसने की तरह निचला पेट हल्का अंदर खींचें, साँस लेते रहें, 5 सेकंड रोककर ढीला छोड़ें। 10 बार करें। पीठ स्थिर रखें; झुकना, मरोड़ना या वज़न उठाना नहीं है। दर्द बढ़े तो रोक दें।"
+            },
+            {
+                "name": "Spine Surgery Hip Hinge Training",
+                "steps": "After spine surgery, learn to bend from the hips, not the back. Stand tall, push your hips backward with a straight back and slightly bent knees, as if closing a door with your hips, then stand up by squeezing the buttocks. Repeat 8-10 times. Do not round or twist the back, and do not lift heavy weight.",
+                "video": "videos/spine-surgery-hip-hinge-training.mp4",
+                "steps_hi": "रीढ़ की सर्जरी के बाद पीठ से नहीं, कूल्हों से झुकना सीखें। सीधे खड़े होकर पीठ सीधी और घुटने हल्के मोड़कर कूल्हे पीछे धकेलें, जैसे कूल्हों से दरवाज़ा बंद कर रहे हों, फिर नितंब कसकर खड़े हों। 8-10 बार करें। पीठ गोल या मरोड़ें नहीं और भारी वज़न न उठाएँ।"
+            }
+        ],
+        "Rotator Cuff Surgery": [
+            {
+                "name": "Rotator Cuff Pendulum Week 1",
+                "steps": "Week 1 after rotator cuff surgery. Keep the sling on except for exercises your surgeon allows. Lean on a table with the good arm, let the operated arm hang loose and move it in small gentle circles using body movement, not shoulder muscle. Do 20 circles each way. Do not lift the arm actively; stop if wound pain increases.",
+                "video": "videos/rotator-cuff-pendulum-week-1.mp4",
+                "steps_hi": "रोटेटर कफ सर्जरी के पहले हफ्ते में। स्लिंग पहने रखें, केवल सर्जन की अनुमति वाले व्यायाम के समय उतारें। अच्छे हाथ से मेज़ का सहारा लेकर ऑपरेशन वाली बाँह ढीली लटकाएँ और शरीर की गति से छोटे हल्के गोले बनाएँ, कंधे की मांसपेशी से नहीं। हर दिशा में 20 गोले करें। बाँह खुद ऊपर न उठाएँ; घाव का दर्द बढ़े तो रोक दें।"
+            },
+            {
+                "name": "Rotator Cuff Assisted Elevation Week 3",
+                "steps": "Week 3 after rotator cuff surgery, within the limit your surgeon sets. Lie on your back and use the good arm, holding a stick, to slowly lift the operated arm up as far as allowed. Lower slowly. Repeat 10 times. The operated arm stays relaxed; do not push through sharp pain or beyond the allowed range.",
+                "video": "videos/rotator-cuff-assisted-elevation-week-3.mp4",
+                "steps_hi": "रोटेटर कफ सर्जरी के तीसरे हफ्ते में, सर्जन की तय सीमा के अंदर। पीठ के बल लेटकर अच्छे हाथ से डंडी पकड़कर ऑपरेशन वाली बाँह धीरे-धीरे अनुमत सीमा तक उठाएँ। धीरे नीचे लाएँ। 10 बार करें। ऑपरेशन वाली बाँह ढीली रहे; तेज़ दर्द के बावजूद या सीमा से आगे ज़ोर न लगाएँ।"
+            },
+            {
+                "name": "Rotator Cuff Isometric Week 6",
+                "steps": "Week 6 after rotator cuff surgery, only if your surgeon allows. Stand in a doorway with the operated elbow bent and close to your body. Gently press the back of the wrist outward into the door frame without moving the arm. Hold 5 seconds and relax. Repeat 10 times with light effort only. Stop if pain increases.",
+                "video": "videos/rotator-cuff-isometric-week-6.mp4",
+                "steps_hi": "रोटेटर कफ सर्जरी के छठे हफ्ते में, केवल सर्जन की अनुमति से। दरवाज़े के बीच खड़े हों, ऑपरेशन वाली कोहनी मोड़कर शरीर से लगाएँ। बाँह हिलाए बिना कलाई का पिछला हिस्सा हल्का बाहर की ओर चौखट में दबाएँ। 5 सेकंड रोककर ढीला छोड़ें। केवल हल्का ज़ोर लगाकर 10 बार करें। दर्द बढ़े तो रोक दें।"
+            },
+            {
+                "name": "Rotator Cuff Band External Rotation Week 8",
+                "steps": "Week 8 after rotator cuff surgery, only if your physiotherapist allows. Stand with elbow bent and tucked to your side, a towel between elbow and body. Hold a light band and rotate the forearm outward, keeping the elbow still. Return slowly. Repeat 10 times. Use light resistance; stop if pain increases.",
+                "video": "videos/rotator-cuff-band-external-rotation-week-8.mp4",
+                "steps_hi": "रोटेटर कफ सर्जरी के आठवें हफ्ते में, केवल फिजियोथेरेपिस्ट की अनुमति से। कोहनी मोड़कर शरीर से लगाएँ, कोहनी और शरीर के बीच तौलिया रखें। हल्का बैंड पकड़कर कोहनी स्थिर रखते हुए अग्रबाँह बाहर घुमाएँ। धीरे वापस लाएँ। 10 बार करें। हल्का प्रतिरोध रखें; दर्द बढ़े तो रोक दें।"
+            }
+        ]
+    },
+    "Sports": {
+        "Running — Calf, Achilles & Shin": [
+            {
+                "name": "Soleus Calf Raise Bent Knee (Runner)",
+                "steps": "Stand facing a wall with fingertips lightly touching for balance, bend both knees about 30 degrees and keep them bent as you rise onto the balls of your feet, pushing through the big toe, then lower slowly over 3 seconds. Do 3 sets of 12-15 repetitions, progressing to one leg or adding a backpack load when it feels easy. Calf effort and Achilles pain up to 3-4/10 are acceptable if they settle by the next morning, but stop if there is sharp pain, swelling, or pain that is worse the next day.",
+                "video": "videos/soleus-calf-raise-bent-knee-runner.mp4",
+                "steps_hi": "दीवार की ओर मुँह करके खड़े हों और संतुलन के लिए उंगलियों से हल्का सहारा लें, दोनों घुटने लगभग 30 डिग्री मोड़ें और घुटने मुड़े रखते हुए पंजों पर ऊपर उठें, बड़े अंगूठे से धक्का दें, फिर 3 सेकंड में धीरे-धीरे नीचे आएँ। 3 सेट में 12-15 बार करें, आसान लगने पर एक पैर से करें या पीठ पर बैग का भार बढ़ाएँ। पिंडली में मेहनत और एड़ी के पीछे 3-4/10 तक दर्द ठीक है यदि अगली सुबह तक शांत हो जाए, लेकिन तेज़ दर्द, सूजन या अगले दिन दर्द बढ़ने पर रोक दें।"
+            },
+            {
+                "name": "Achilles Eccentric Heel Drop (Runner)",
+                "steps": "Stand with the forefoot on the edge of a step, rise up on both feet, lift the good foot, then slowly lower the affected heel below the step over 3-4 seconds, first with the knee straight and then with the knee slightly bent. Do 3 sets of 15 repetitions of each version once or twice daily as advised, adding backpack load only when body weight becomes easy. Achilles pain up to 3-4/10 during the exercise is acceptable for tendon loading if it settles within 24 hours, but stop and seek review if there is sharp pain, swelling, or morning stiffness that keeps worsening.",
+                "video": "videos/achilles-eccentric-heel-drop-runner.mp4",
+                "steps_hi": "सीढ़ी के किनारे पर पंजा रखकर खड़े हों, दोनों पैरों से ऊपर उठें, अच्छा पैर उठा लें, फिर प्रभावित एड़ी को 3-4 सेकंड में धीरे-धीरे सीढ़ी से नीचे ले जाएँ, पहले घुटना सीधा रखकर और फिर घुटना हल्का मोड़कर। सलाह के अनुसार हर तरीके से 3 सेट में 15 बार दिन में एक या दो बार करें, शरीर का भार आसान होने पर ही बैग का भार बढ़ाएँ। टेंडन पर भार डालते समय 3-4/10 तक दर्द ठीक है यदि 24 घंटे में शांत हो जाए, लेकिन तेज़ दर्द, सूजन या सुबह की अकड़न लगातार बढ़ने पर रोककर जाँच कराएँ।"
+            },
+            {
+                "name": "Return to Run Hop in Place",
+                "steps": "Once you can walk briskly without a limp, stand tall and do small, quiet hops in place on both feet landing softly on the forefoot with knees tracking over the toes, progressing to hopping on one leg when advised. Do 3 sets of 20-30 seconds or about 30 hops, on alternate days, before progressing to run-walk intervals. Pain should stay at 2-3/10 or less with no limp or swelling, and stop if there is sharp pain or symptoms are worse the next day.",
+                "video": "videos/return-to-run-hop-in-place.mp4",
+                "steps_hi": "जब आप बिना लंगड़ाए तेज़ चल सकें, तो सीधे खड़े होकर दोनों पैरों पर जगह पर छोटे, हल्के उछाल लें, पंजे पर नरम उतरें और घुटने पैर की उंगलियों की दिशा में रखें, सलाह मिलने पर एक पैर पर उछलने की ओर बढ़ें। एक दिन छोड़कर 3 सेट में 20-30 सेकंड या लगभग 30 उछाल करें, फिर दौड़-चाल के अंतराल की ओर बढ़ें। दर्द 2-3/10 या उससे कम रहना चाहिए, लंगड़ाहट या सूजन नहीं होनी चाहिए, और तेज़ दर्द होने या अगले दिन लक्षण बढ़ने पर रोक दें।"
+            },
+            {
+                "name": "Tibialis Toe Raise Wall (Shin Pain)",
+                "steps": "Stand with your back against a wall and heels about 30 centimetres away from it, then lift the toes and front of the feet up towards the shins and lower them slowly without bending the knees. Do 3 sets of 15-20 repetitions daily, moving the feet further from the wall to make it harder. A burn in the front of the shin is expected, but stop if there is sharp shin pain, numbness, tingling, or swelling, or if shin pain is worse the next day.",
+                "video": "videos/tibialis-toe-raise-wall-shin-pain.mp4",
+                "steps_hi": "पीठ दीवार से लगाकर खड़े हों और एड़ियाँ दीवार से लगभग 30 सेंटीमीटर दूर रखें, फिर घुटने मोड़े बिना पैर की उंगलियाँ और पंजे का आगे का हिस्सा पिंडली की ओर उठाएँ और धीरे-धीरे नीचे लाएँ। रोज़ 3 सेट में 15-20 बार करें, कठिन बनाने के लिए पैर दीवार से और दूर रखें। पिंडली के आगे जलन महसूस होना सामान्य है, लेकिन तेज़ पिंडली दर्द, सुन्नपन, झुनझुनी या सूजन होने पर, या अगले दिन पिंडली का दर्द बढ़ने पर रोक दें।"
+            },
+            {
+                "name": "Bent Knee Calf Hold Isometric (Runner)",
+                "steps": "Stand on one or both feet with the knee bent about 30 degrees, rise to about mid-height onto the forefoot and hold still without letting the heel drop or the knee straighten, using a wall for balance. Hold for 30-45 seconds, rest for 1 minute, and repeat 5 times once or twice daily. Pain should ease during the hold or stay at 3-4/10 or less, and stop if there is sharp Achilles pain, swelling, or pain that is worse the next day.",
+                "video": "videos/bent-knee-calf-hold-isometric-runner.mp4",
+                "steps_hi": "एक या दोनों पैरों पर खड़े हों, घुटना लगभग 30 डिग्री मोड़ें, पंजे पर लगभग आधी ऊँचाई तक उठें और एड़ी गिराए या घुटना सीधा किए बिना स्थिर रोकें, संतुलन के लिए दीवार का सहारा लें। 30-45 सेकंड रोकें, 1 मिनट आराम करें और दिन में एक या दो बार 5 बार दोहराएँ। रोकने के दौरान दर्द कम होना चाहिए या 3-4/10 या उससे कम रहना चाहिए, और एड़ी के पीछे तेज़ दर्द, सूजन या अगले दिन दर्द बढ़ने पर रोक दें।"
+            },
+            {
+                "name": "Single Leg Calf Raise Endurance Test",
+                "steps": "Stand on one leg with the knee straight and fingertips lightly on a wall, then rise as high as possible onto the forefoot and lower fully at a steady pace of about one repetition every 2 seconds. Count the repetitions until the height drops, the knee bends, or you cannot continue, then repeat on the other side to compare, doing only one test per side. Stop the test if there is sharp Achilles or calf pain, swelling, or loss of balance, and do not retest daily if soreness is worse the next day.",
+                "video": "videos/single-leg-calf-raise-endurance-test.mp4",
+                "steps_hi": "एक पैर पर घुटना सीधा रखकर खड़े हों और उंगलियों से दीवार का हल्का सहारा लें, फिर पंजे पर जितना हो सके ऊँचा उठें और लगभग हर 2 सेकंड में एक बार की स्थिर गति से पूरी तरह नीचे आएँ। ऊँचाई घटने, घुटना मुड़ने या आगे न कर पाने तक गिनती करें, फिर तुलना के लिए दूसरे पैर से करें, हर पैर से केवल एक बार जाँच करें। एड़ी के पीछे या पिंडली में तेज़ दर्द, सूजन या संतुलन बिगड़ने पर जाँच रोक दें, और अगले दिन दर्द बढ़ा हो तो रोज़ दोबारा जाँच न करें।"
+            },
+            {
+                "name": "Pogo Jump Ankle Stiffness (Runner)",
+                "steps": "Stand tall with fairly stiff ankles and only a slight bend in the knees and hips, then do small, quick, springy bounces on the forefoot, spending as little time on the ground as possible and landing quietly. Do 3-5 sets of 10-20 contacts with full rest between sets, 2-3 times per week, only when calf raises and hopping in place are comfortable. Pain should stay at 2-3/10 or less, and stop if there is sharp Achilles or shin pain, swelling, or symptoms that are worse the next day.",
+                "video": "videos/pogo-jump-ankle-stiffness-runner.mp4",
+                "steps_hi": "सीधे खड़े हों, टखने काफी कड़े रखें और घुटनों व कूल्हों में केवल हल्का मोड़ रखें, फिर पंजे पर छोटे, तेज़, उछालदार बाउंस करें, ज़मीन पर कम से कम समय बिताएँ और हल्के से उतरें। सेट के बीच पूरा आराम लेकर 3-5 सेट में 10-20 बार करें, हफ्ते में 2-3 बार, केवल तब जब पिंडली उठाना और जगह पर उछलना आरामदायक हो। दर्द 2-3/10 या उससे कम रहना चाहिए, और एड़ी के पीछे या पिंडली में तेज़ दर्द, सूजन या अगले दिन लक्षण बढ़ने पर रोक दें।"
+            }
+        ],
+        "Running — Hamstring, Hip & IT Band": [
+            {
+                "name": "Nordic Hamstring Lowering Partner Hold",
+                "steps": "Kneel on a cushion with a partner firmly holding your ankles or your feet anchored, keep the body in a straight line from knees to head with hips extended, and lower yourself slowly towards the floor from the knees as far as you can control before catching yourself with your hands and pushing back up. Do 3 sets of 3-5 slow repetitions twice a week, gradually increasing the lowering range over weeks. Strong hamstring effort and mild soreness for 24-48 hours are expected, but stop if there is a sharp pull, cramp that does not settle, or pain above 4/10.",
+                "video": "videos/nordic-hamstring-lowering-partner-hold.mp4",
+                "steps_hi": "गद्दी पर घुटनों के बल बैठें, साथी आपके टखने मज़बूती से पकड़े या पैर कहीं अटके हों, कूल्हे सीधे रखकर घुटनों से सिर तक शरीर एक सीधी रेखा में रखें, और घुटनों से धीरे-धीरे ज़मीन की ओर उतना झुकें जितना नियंत्रित कर सकें, फिर हाथों से सहारा लेकर वापस ऊपर आएँ। हफ्ते में दो बार 3 सेट में 3-5 धीमे दोहराव करें, हफ्तों में धीरे-धीरे झुकने की सीमा बढ़ाएँ। जांघ के पीछे तेज़ मेहनत और 24-48 घंटे हल्का दर्द सामान्य है, लेकिन तेज़ खिंचाव, न रुकने वाली ऐंठन या 4/10 से अधिक दर्द होने पर रोक दें।"
+            },
+            {
+                "name": "Runner Single Leg Hip Hinge Reach",
+                "steps": "Stand on one leg with a soft knee, hinge from the hips sending the other leg straight behind you while reaching the opposite hand towards the standing foot or a cone, keeping the pelvis level and the standing knee tracking over the toes, then return by squeezing the glute. Do 3 sets of 6-8 slow repetitions on each side. A mild hamstring stretch and balance wobble are normal, but stop if there is sharp hamstring, hip, or back pain, swelling, or pain that is worse the next day.",
+                "video": "videos/runner-single-leg-hip-hinge-reach.mp4",
+                "steps_hi": "एक पैर पर घुटना हल्का मोड़कर खड़े हों, कूल्हों से झुकते हुए दूसरा पैर सीधा पीछे ले जाएँ और विपरीत हाथ खड़े पैर या कोन की ओर बढ़ाएँ, श्रोणि समतल रखें और खड़ा घुटना पैर की उंगलियों की दिशा में रखें, फिर नितंब दबाकर वापस आएँ। हर पैर से 3 सेट में 6-8 धीमे दोहराव करें। जांघ के पीछे हल्का खिंचाव और संतुलन का डगमगाना सामान्य है, लेकिन जांघ के पीछे, कूल्हे या पीठ में तेज़ दर्द, सूजन या अगले दिन दर्द बढ़ने पर रोक दें।"
+            },
+            {
+                "name": "IT Band Side Plank Hip Drop",
+                "steps": "Lie in a side plank on your forearm with the body in a straight line, slowly lower the hips a few centimetres towards the floor without rolling forwards or backwards, then lift back up by pushing through the underneath hip. Do 3 sets of 8-12 repetitions on each side, or hold the top position for up to 30 seconds if repetitions are too hard. Effort in the outer hip is expected, but stop if there is sharp outer knee, hip, or shoulder pain, or if pain is worse the next day.",
+                "video": "videos/it-band-side-plank-hip-drop.mp4",
+                "steps_hi": "कोहनी के सहारे करवट प्लैंक में लेटें, शरीर एक सीधी रेखा में रखें, आगे या पीछे लुढ़के बिना कूल्हों को कुछ सेंटीमीटर ज़मीन की ओर धीरे-धीरे नीचे ले जाएँ, फिर नीचे वाले कूल्हे से धक्का देकर वापस ऊपर उठाएँ। हर तरफ 3 सेट में 8-12 बार करें, या दोहराव कठिन हो तो ऊपरी स्थिति 30 सेकंड तक रोकें। कूल्हे के बाहरी हिस्से में मेहनत महसूस होना सामान्य है, लेकिन घुटने के बाहरी हिस्से, कूल्हे या कंधे में तेज़ दर्द होने पर, या अगले दिन दर्द बढ़ने पर रोक दें।"
+            },
+            {
+                "name": "Hamstring Bridge Walkout (Runner)",
+                "steps": "Lie on your back with knees bent and feet flat, lift the hips into a bridge, then walk the heels out in small steps keeping the hips level and the pelvis from tilting, and walk the feet back in before lowering down. Do 3 sets of 4-6 walkouts, resting between sets. A hamstring burn or mild cramp that eases with rest is common, but stop if there is a sharp pull in the hamstring, back pain, or soreness that is clearly worse the next day.",
+                "video": "videos/hamstring-bridge-walkout-runner.mp4",
+                "steps_hi": "पीठ के बल लेटें, घुटने मोड़ें और पैर सपाट रखें, कूल्हे उठाकर ब्रिज बनाएँ, फिर कूल्हे समतल रखते हुए और श्रोणि झुकाए बिना एड़ियों को छोटे कदमों से आगे ले जाएँ, और नीचे आने से पहले पैर वापस लाएँ। सेट के बीच आराम लेकर 3 सेट में 4-6 बार करें। जांघ के पीछे जलन या आराम से ठीक होने वाली हल्की ऐंठन आम है, लेकिन जांघ के पीछे तेज़ खिंचाव, पीठ दर्द, या अगले दिन स्पष्ट रूप से बढ़ा दर्द होने पर रोक दें।"
+            },
+            {
+                "name": "Standing Hip Aeroplane Rotation",
+                "steps": "Stand on one leg and hinge forwards with the other leg behind you and arms out to the sides like aeroplane wings, then slowly rotate the pelvis and trunk open towards the standing leg side and back closed while keeping the standing knee aligned over the toes. Do 3 sets of 5-6 rotations in each direction on each side. Balance wobble and hip effort are normal, but stop if there is sharp hip, groin, or back pain, or pain that is worse the next day.",
+                "video": "videos/standing-hip-aeroplane-rotation.mp4",
+                "steps_hi": "एक पैर पर खड़े होकर आगे झुकें, दूसरा पैर पीछे रखें और बाँहें हवाई जहाज़ के पंखों की तरह बगल में फैलाएँ, फिर खड़े घुटने को पैर की उंगलियों की दिशा में रखते हुए श्रोणि और धड़ को धीरे-धीरे खुले और बंद घुमाएँ। हर पैर पर हर दिशा में 3 सेट में 5-6 बार घुमाएँ। संतुलन का डगमगाना और कूल्हे में मेहनत सामान्य है, लेकिन कूल्हे, जांघ के जोड़ या पीठ में तेज़ दर्द होने पर, या अगले दिन दर्द बढ़ने पर रोक दें।"
+            },
+            {
+                "name": "Lateral Band Walk Runner",
+                "steps": "Place a resistance band just above the knees or around the ankles, sit into a quarter squat with toes pointing forwards, and step sideways keeping tension on the band and knees pushed out over the toes without letting the feet come together. Do 3 sets of 10-12 steps in each direction. A burn in the outer hips is expected, but stop if there is sharp outer knee or hip pain, the knees keep caving in despite slowing down, or pain is worse the next day.",
+                "video": "videos/lateral-band-walk-runner.mp4",
+                "steps_hi": "प्रतिरोध बैंड घुटनों के ठीक ऊपर या टखनों के चारों ओर लगाएँ, पैर की उंगलियाँ आगे रखकर चौथाई स्क्वाट में बैठें, और बैंड में तनाव बनाए रखते हुए तथा घुटने उंगलियों की दिशा में बाहर रखते हुए बगल की ओर कदम बढ़ाएँ, पैर आपस में न मिलने दें। हर दिशा में 3 सेट में 10-12 कदम करें। कूल्हों के बाहरी हिस्से में जलन सामान्य है, लेकिन घुटने के बाहरी हिस्से या कूल्हे में तेज़ दर्द होने, धीमा करने पर भी घुटने अंदर गिरते रहने, या अगले दिन दर्द बढ़ने पर रोक दें।"
+            }
+        ],
+        "Cricket — Bowler, Thrower & Batting": [
+            {
+                "name": "Fast Bowler Shoulder External Rotation Band",
+                "steps": "Stand side-on to a band anchored at elbow height, tuck the elbow into your side with a small towel between elbow and ribs and the elbow bent to 90 degrees, then rotate the forearm outwards like opening a gate while keeping the elbow still and the wrist straight, and return slowly. Do 3 sets of 12-15 repetitions on each side, progressing the band resistance gradually. Mild shoulder effort is acceptable, but stop if there is sharp or pinching shoulder pain, numbness or tingling down the arm, or pain that is worse the next day.",
+                "video": "videos/fast-bowler-shoulder-external-rotation-band.mp4",
+                "steps_hi": "कोहनी की ऊँचाई पर लगे बैंड की ओर करवट करके खड़े हों, कोहनी को बगल में रखें, कोहनी और पसलियों के बीच छोटा तौलिया रखें और कोहनी 90 डिग्री मोड़ें, फिर कोहनी स्थिर और कलाई सीधी रखते हुए बाँह को दरवाज़ा खोलने की तरह बाहर घुमाएँ और धीरे-धीरे वापस लाएँ। हर तरफ 3 सेट में 12-15 बार करें, बैंड का प्रतिरोध धीरे-धीरे बढ़ाएँ। कंधे में हल्की मेहनत ठीक है, लेकिन कंधे में तेज़ या चुभने वाला दर्द, बाँह में सुन्नपन या झुनझुनी, या अगले दिन दर्द बढ़ने पर रोक दें।"
+            },
+            {
+                "name": "Cricket Side Strain Oblique Hold",
+                "steps": "Lie in a side plank on your forearm with knees bent for an easier version or legs straight for a harder version, lift the hips so the body forms a straight line, keep the ribs down and breathe steadily without letting the pelvis drop or roll. Hold for 20-40 seconds, rest, and repeat 4-5 times on each side. Effort in the side abdominal muscles is expected, but stop if there is sharp pain in the side, ribs, or groin, pain above 3-4/10, or pain that is worse the next day.",
+                "video": "videos/cricket-side-strain-oblique-hold.mp4",
+                "steps_hi": "कोहनी के सहारे करवट प्लैंक में लेटें, आसान तरीके के लिए घुटने मोड़ें या कठिन तरीके के लिए पैर सीधे रखें, कूल्हे उठाकर शरीर को एक सीधी रेखा में रखें, पसलियाँ नीचे रखें और श्रोणि गिराए या लुढ़काए बिना स्थिर साँस लें। 20-40 सेकंड रोकें, आराम करें और हर तरफ 4-5 बार दोहराएँ। पेट की बगल वाली मांसपेशियों में मेहनत सामान्य है, लेकिन बगल, पसलियों या जांघ के जोड़ में तेज़ दर्द, 3-4/10 से अधिक दर्द, या अगले दिन दर्द बढ़ने पर रोक दें।"
+            },
+            {
+                "name": "Thrower Sleeper Stretch Shoulder",
+                "steps": "Lie on the affected side with the shoulder and elbow both bent to 90 degrees and the upper arm in line with the body, then use the other hand to gently push the forearm down towards the floor until you feel a stretch at the back of the shoulder, keeping the shoulder blade from rolling forwards. Hold gently for 30 seconds and repeat 3-4 times daily, using only light pressure. A mild stretch is acceptable, but stop if there is sharp or pinching pain at the front of the shoulder, numbness or tingling, or pain lasting into the next day.",
+                "video": "videos/thrower-sleeper-stretch-shoulder.mp4",
+                "steps_hi": "प्रभावित तरफ करवट लेटें, कंधा और कोहनी दोनों 90 डिग्री मोड़ें और ऊपरी बाँह शरीर की रेखा में रखें, फिर दूसरे हाथ से बाँह को धीरे-धीरे ज़मीन की ओर दबाएँ जब तक कंधे के पीछे खिंचाव महसूस हो, कंधे की हड्डी को आगे न लुढ़कने दें। हल्के दबाव से 30 सेकंड रोकें और रोज़ 3-4 बार दोहराएँ। हल्का खिंचाव ठीक है, लेकिन कंधे के आगे तेज़ या चुभने वाला दर्द, सुन्नपन या झुनझुनी, या अगले दिन तक रहने वाला दर्द होने पर रोक दें।"
+            },
+            {
+                "name": "Bowler Landing Leg Single Leg Squat",
+                "steps": "Stand on the landing leg in front of a chair or box, squat down slowly touching the chair lightly while keeping the knee tracking over the toes, the pelvis level and the trunk leaning slightly forwards, then drive up through the whole foot. Do 3 sets of 6-10 repetitions on each side, lowering the chair height as control improves. Mild thigh effort and pain up to 3/10 are acceptable, but stop if there is sharp knee or Achilles pain, swelling, the knee repeatedly caves inwards, or pain is worse the next day.",
+                "video": "videos/bowler-landing-leg-single-leg-squat.mp4",
+                "steps_hi": "कुर्सी या बॉक्स के सामने लैंडिंग वाले पैर पर खड़े हों, घुटना पैर की उंगलियों की दिशा में, श्रोणि समतल और धड़ हल्का आगे झुकाकर धीरे-धीरे नीचे बैठें और कुर्सी को हल्का छुएँ, फिर पूरे पैर से धक्का देकर ऊपर उठें। हर पैर से 3 सेट में 6-10 बार करें, नियंत्रण सुधरने पर कुर्सी की ऊँचाई घटाएँ। जांघ में हल्की मेहनत और 3/10 तक दर्द ठीक है, लेकिन घुटने या एड़ी के पीछे तेज़ दर्द, सूजन, घुटना बार-बार अंदर गिरने, या अगले दिन दर्द बढ़ने पर रोक दें।"
+            },
+            {
+                "name": "Batting Rotation Medicine Ball Throw",
+                "steps": "Stand side-on to a wall in an athletic stance holding a light medicine ball of about 2-3 kilograms at hip height, rotate the hips first and then the trunk to throw the ball against the wall as in a batting swing, then catch or collect it and reset fully before the next throw. Do 3 sets of 6-8 throws on each side with rest between sets, focusing on speed without losing balance. Stop if there is sharp pain in the side, back, or shoulder, or if side soreness is clearly worse the next day.",
+                "video": "videos/batting-rotation-medicine-ball-throw.mp4",
+                "steps_hi": "दीवार की ओर करवट करके खेल की मुद्रा में खड़े हों, कूल्हे की ऊँचाई पर लगभग 2-3 किलोग्राम की हल्की मेडिसिन बॉल पकड़ें, पहले कूल्हे और फिर धड़ घुमाकर बल्लेबाज़ी के स्विंग की तरह गेंद दीवार पर फेंकें, फिर गेंद पकड़ें या उठाएँ और अगले फेंक से पहले पूरी तरह तैयार हों। सेट के बीच आराम लेकर हर तरफ 3 सेट में 6-8 बार फेंकें, संतुलन खोए बिना गति पर ध्यान दें। बगल, पीठ या कंधे में तेज़ दर्द होने पर, या अगले दिन बगल का दर्द स्पष्ट रूप से बढ़ने पर रोक दें।"
+            },
+            {
+                "name": "Wicket Keeper Deep Squat Mobility",
+                "steps": "Stand with feet slightly wider than hip width and toes turned out, hold a support if needed, and sit down into a deep squat keeping the heels down as far as possible and the chest up, then gently shift weight from side to side or lift one heel at a time before standing back up. Do 3 sets of 6-8 slow squats or hold the deep position for 30-45 seconds. A stretch in the hips and ankles is acceptable, but stop if there is sharp knee pain, a pinching pain in the hip or groin, numbness, or swelling afterwards.",
+                "video": "videos/wicket-keeper-deep-squat-mobility.mp4",
+                "steps_hi": "पैर कूल्हों की चौड़ाई से थोड़े अधिक खोलकर और उंगलियाँ बाहर की ओर करके खड़े हों, ज़रूरत हो तो सहारा पकड़ें, और एड़ियाँ जितना हो सके ज़मीन पर तथा छाती ऊपर रखते हुए गहरे स्क्वाट में बैठें, फिर धीरे-धीरे भार एक तरफ से दूसरी तरफ ले जाएँ या एक-एक एड़ी उठाएँ और वापस खड़े हों। 3 सेट में 6-8 धीमे स्क्वाट करें या गहरी स्थिति 30-45 सेकंड रोकें। कूल्हों और टखनों में खिंचाव ठीक है, लेकिन घुटने में तेज़ दर्द, कूल्हे या जांघ के जोड़ में चुभन, सुन्नपन, या बाद में सूजन होने पर रोक दें।"
+            }
+        ],
+        "Football — Groin, Ankle & ACL Return": [
+            {
+                "name": "Copenhagen Plank Straight Leg (Football)",
+                "steps": "Lie in a side plank on your forearm with the top straight leg resting on a bench or chair and the body in a straight line, then lift the lower leg up to meet the top leg and lower it slowly without letting the hips drop, starting with a bent top knee if the straight leg version is too hard. Do 3 sets of 6-10 repetitions or 20-30 second holds on each side, 2-3 times per week. Groin effort, mild soreness, and pain up to 3-4/10 are acceptable if they settle within 24 hours, but stop if there is a sharp groin pull or pain that is worse the next day.",
+                "video": "videos/copenhagen-plank-straight-leg-football.mp4",
+                "steps_hi": "कोहनी के सहारे करवट प्लैंक में लेटें, ऊपर वाला सीधा पैर बेंच या कुर्सी पर रखें और शरीर एक सीधी रेखा में रखें, फिर कूल्हे गिराए बिना नीचे वाला पैर ऊपर वाले पैर तक उठाएँ और धीरे-धीरे नीचे लाएँ, सीधा पैर कठिन हो तो ऊपर वाला घुटना मोड़कर शुरू करें। हर तरफ 3 सेट में 6-10 बार या 20-30 सेकंड रोककर करें, हफ्ते में 2-3 बार। जांघ के जोड़ में मेहनत, हल्का दर्द और 3-4/10 तक दर्द ठीक है यदि 24 घंटे में शांत हो जाए, लेकिन जांघ के जोड़ में तेज़ खिंचाव या अगले दिन दर्द बढ़ने पर रोक दें।"
+            },
+            {
+                "name": "Ankle Sprain Balance Reach Progression",
+                "steps": "Stand on the injured leg with a soft knee and reach the other foot as far as you can forwards, sideways and diagonally, tapping lightly without putting weight through it, keeping your knee in line with your toes. Do 6-8 reaches in each direction for 2-3 sets on each side, progressing to eyes closed or an unstable surface only when steady. Stop if you feel sharp pain, giving way or increased swelling afterwards, and hold support nearby until your balance is reliable.",
+                "video": "videos/ankle-sprain-balance-reach-progression.mp4",
+                "steps_hi": "चोट वाले पैर पर घुटना हल्का मोड़कर खड़े हों और दूसरे पैर को आगे, बगल में और तिरछा जितना हो सके उतना ले जाकर बिना वजन डाले हल्के से छुएं, घुटने को पंजे की दिशा में रखें। हर दिशा में 6-8 बार, 2-3 सेट दोनों तरफ करें, और संतुलन पक्का होने पर ही आँखें बंद करके या अस्थिर सतह पर आगे बढ़ें। तेज दर्द, पैर मुड़ने या बाद में सूजन बढ़ने पर रुक जाएं, और संतुलन विश्वसनीय होने तक पास में सहारा रखें।"
+            },
+            {
+                "name": "ACL Return to Sport Lateral Hop",
+                "steps": "Only when cleared by your surgeon or physiotherapist, hop sideways off one leg and land on the other, absorbing the landing with hip and knee bent and the knee tracking over the second toe, not caving inwards. Stick each landing for 2 seconds, doing 4-6 hops each way for 3 sets with full rest between sets. Stop if you feel sharp pain, swelling, instability or loss of landing control, and do not progress distance or speed until landings are quiet and aligned.",
+                "video": "videos/acl-return-to-sport-lateral-hop.mp4",
+                "steps_hi": "केवल सर्जन या फिजियोथेरेपिस्ट की अनुमति मिलने पर ही एक पैर से बगल में उछलें और दूसरे पैर पर उतरें, कूल्हा और घुटना मोड़कर लैंडिंग संभालें और घुटने को दूसरे पंजे की दिशा में रखें, अंदर न गिरने दें। हर लैंडिंग पर 2 सेकंड रुकें, हर दिशा में 4-6 उछाल के 3 सेट करें और सेटों के बीच पूरा आराम लें। तेज दर्द, सूजन, अस्थिरता या लैंडिंग पर नियंत्रण खोने पर रुक जाएं, और लैंडिंग शांत व सीधी होने तक दूरी या गति न बढ़ाएं।"
+            },
+            {
+                "name": "Football Groin Squeeze Ball Between Knees",
+                "steps": "Lie on your back with knees bent and a ball or pillow between your knees, then squeeze it firmly by bringing your thighs together without holding your breath. Hold each squeeze for 5-10 seconds and repeat 8-12 times for 2-3 sets, building effort gradually as pain allows. You should feel work in the inner thigh, not sharp groin pain; stop and seek review if pain is sharp, worsening or lingers into the next day.",
+                "video": "videos/football-groin-squeeze-ball-between-knees.mp4",
+                "steps_hi": "पीठ के बल लेटें, घुटने मोड़ें और घुटनों के बीच गेंद या तकिया रखें, फिर सांस रोके बिना जांघों को आपस में लाकर उसे मजबूती से दबाएं। हर दबाव 5-10 सेकंड रोकें और 8-12 बार, 2-3 सेट दोहराएं, दर्द की अनुमति के अनुसार धीरे-धीरे जोर बढ़ाएं। मेहनत जांघ के अंदर महसूस होनी चाहिए, कमर के जोड़ में तेज दर्द नहीं; दर्द तेज हो, बढ़ता जाए या अगले दिन तक बना रहे तो रुककर जांच कराएं।"
+            },
+            {
+                "name": "Change of Direction Plant and Cut Drill",
+                "steps": "Jog forwards, plant your outside foot firmly, lower your hips and push off to cut at 45 degrees, keeping your planted knee aligned over your toes and not collapsing inwards as you change direction. Start at half speed with 4-6 cuts each side for 3 sets, increasing speed only when every plant is controlled and pain-free. Stop if you feel sharp pain, swelling or instability, and return to straight-line running drills if cutting form breaks down.",
+                "video": "videos/change-of-direction-plant-and-cut-drill.mp4",
+                "steps_hi": "आगे हल्का दौड़ें, बाहरी पैर मजबूती से जमाएं, कूल्हे नीचे करें और 45 डिग्री पर दिशा बदलने के लिए धक्का दें, जमे हुए घुटने को पंजे की दिशा में रखें और अंदर न गिरने दें। आधी गति से शुरू करके हर तरफ 4-6 कट के 3 सेट करें, और हर कदम नियंत्रित व दर्द-रहित होने पर ही गति बढ़ाएं। तेज दर्द, सूजन या अस्थिरता महसूस हो तो रुक जाएं, और दिशा बदलने का तरीका बिगड़े तो सीधी दौड़ के अभ्यास पर वापस जाएं।"
+            },
+            {
+                "name": "Single Leg Landing Soft Knee Drill",
+                "steps": "Step or hop off a low step and land on one leg, landing quietly on the forefoot then heel with hip and knee bending to absorb force and the knee tracking over the second toe. Hold the landing still for 3 seconds, doing 5-8 landings per leg for 3 sets, progressing height only when landings stay soft and aligned. Stop if you feel sharp pain, swelling or the knee repeatedly caves inwards, and do not attempt higher jumps until cleared.",
+                "video": "videos/single-leg-landing-soft-knee-drill.mp4",
+                "steps_hi": "नीची सीढ़ी से कदम रखें या उछलकर एक पैर पर उतरें, पहले पंजे के अगले भाग फिर एड़ी पर शांति से उतरें और कूल्हा-घुटना मोड़कर झटका संभालें, घुटने को दूसरे पंजे की दिशा में रखें। लैंडिंग पर 3 सेकंड स्थिर रुकें, हर पैर से 5-8 लैंडिंग के 3 सेट करें, और लैंडिंग नरम व सीधी रहने पर ही ऊंचाई बढ़ाएं। तेज दर्द, सूजन हो या घुटना बार-बार अंदर गिरे तो रुक जाएं, और अनुमति मिलने तक ऊंची छलांग का प्रयास न करें।"
+            }
+        ],
+        "Gym — Squat, Deadlift, Bench & Lower Back": [
+            {
+                "name": "Goblet Squat Form Check Heels Down",
+                "steps": "Hold a dumbbell or kettlebell at your chest, stand with feet shoulder-width apart, and squat by sitting your hips down between your heels while keeping your whole foot flat, chest tall and knees tracking over your toes. Do 8-12 slow reps for 3 sets, using a depth you can control without your heels lifting or lower back rounding. Stop if you feel sharp knee, hip or back pain, and reduce the weight or depth if your form breaks down.",
+                "video": "videos/goblet-squat-form-check-heels-down.mp4",
+                "steps_hi": "डंबल या केटलबेल छाती पर पकड़ें, पैर कंधों जितने चौड़े रखकर खड़े हों और पूरा तलवा जमीन पर, छाती उठी हुई व घुटने पंजों की दिशा में रखते हुए कूल्हों को एड़ियों के बीच नीचे बैठाएं। धीरे-धीरे 8-12 बार के 3 सेट करें, उतनी ही गहराई तक जाएं जितनी एड़ी उठे बिना या कमर गोल हुए बिना संभाल सकें। घुटने, कूल्हे या पीठ में तेज दर्द हो तो रुक जाएं, और तरीका बिगड़े तो वजन या गहराई कम करें।"
+            },
+            {
+                "name": "Hip Hinge Deadlift Dowel Drill",
+                "steps": "Hold a dowel or broomstick along your back touching your head, upper back and tailbone, then push your hips backwards with soft knees until you feel a hamstring stretch, keeping all three contact points on the stick. Do 8-10 slow reps for 3 sets, standing tall by squeezing your glutes at the top. Stop if you feel sharp back or hamstring pain, and shorten the range if the dowel lifts away from your back.",
+                "video": "videos/hip-hinge-deadlift-dowel-drill.mp4",
+                "steps_hi": "एक छड़ी या झाड़ू की डंडी पीठ पर सिर, ऊपरी पीठ और पूंछ की हड्डी से छूती हुई पकड़ें, फिर घुटने हल्के मोड़कर कूल्हों को पीछे धकेलें जब तक जांघ के पीछे खिंचाव महसूस हो, तीनों संपर्क बिंदु छड़ी पर बनाए रखें। धीरे-धीरे 8-10 बार के 3 सेट करें और ऊपर आकर कूल्हे दबाते हुए सीधे खड़े हों। पीठ या जांघ के पीछे तेज दर्द हो तो रुक जाएं, और छड़ी पीठ से हटे तो गति की सीमा कम करें।"
+            },
+            {
+                "name": "Bench Press Shoulder Blade Set Up",
+                "steps": "Lie on the bench with feet planted, squeeze your shoulder blades together and down into the bench, and keep a small natural arch as you unrack the bar and lower it under control to mid-chest with wrists straight. Press up for 6-10 reps for 3 sets, keeping your shoulder blades set and elbows at about 45-75 degrees from your body. Stop if you feel sharp shoulder pain or pinching, use a spotter or safety arms, and reduce load if your shoulders roll forwards.",
+                "video": "videos/bench-press-shoulder-blade-set-up.mp4",
+                "steps_hi": "बेंच पर लेटें, पैर जमीन पर जमाएं, कंधों की हड्डियों को आपस में और नीचे बेंच में दबाएं और हल्का स्वाभाविक मोड़ रखते हुए बार उठाकर कलाई सीधी रखते हुए नियंत्रण से छाती के बीच तक नीचे लाएं। 6-10 बार के 3 सेट ऊपर धकेलें, कंधों की हड्डियां जमी हुई और कोहनियां शरीर से लगभग 45-75 डिग्री पर रखें। कंधे में तेज दर्द या चुभन हो तो रुक जाएं, सहायक या सुरक्षा भुजाओं का उपयोग करें, और कंधे आगे लुढ़कें तो वजन कम करें।"
+            },
+            {
+                "name": "Romanian Deadlift Band Form",
+                "steps": "Stand on a resistance band holding the ends at your thighs, then push your hips back with soft knees and a flat back, sliding your hands down your legs until you feel a strong hamstring stretch. Drive your hips forwards to stand tall for 10-12 reps for 3 sets, keeping the band close to your body throughout. Stop if you feel sharp back or hamstring pain, and reduce range or band tension if your back rounds.",
+                "video": "videos/romanian-deadlift-band-form.mp4",
+                "steps_hi": "रेजिस्टेंस बैंड पर खड़े होकर उसके सिरे जांघों के पास पकड़ें, फिर घुटने हल्के मोड़कर और पीठ सीधी रखकर कूल्हे पीछे धकेलें, हाथ पैरों पर नीचे सरकाते हुए जब तक जांघ के पीछे तेज खिंचाव महसूस हो। कूल्हों को आगे लाकर सीधे खड़े हों, 10-12 बार के 3 सेट करें और बैंड को पूरे समय शरीर के पास रखें। पीठ या जांघ के पीछे तेज दर्द हो तो रुक जाएं, और पीठ गोल हो तो सीमा या बैंड का तनाव कम करें।"
+            },
+            {
+                "name": "Overhead Press Ribs Down Control",
+                "steps": "Stand tall holding dumbbells at shoulder height, squeeze your glutes and brace your core with ribs down, then press overhead without arching your lower back or flaring your ribs. Lower slowly for 8-10 reps for 3 sets, finishing with biceps near your ears and wrists stacked over elbows. Stop if you feel sharp shoulder or back pain, and reduce the weight if you have to lean back to complete a rep.",
+                "video": "videos/overhead-press-ribs-down-control.mp4",
+                "steps_hi": "डंबल कंधों की ऊंचाई पर पकड़कर सीधे खड़े हों, कूल्हे दबाएं और पसलियां नीचे रखते हुए पेट कसें, फिर कमर मोड़े या पसलियां फैलाए बिना सिर के ऊपर धकेलें। धीरे-धीरे नीचे लाते हुए 8-10 बार के 3 सेट करें, अंत में बाजू कानों के पास और कलाई कोहनी के ऊपर रखें। कंधे या पीठ में तेज दर्द हो तो रुक जाएं, और कोई बार पूरा करने के लिए पीछे झुकना पड़े तो वजन कम करें।"
+            },
+            {
+                "name": "Gym Lower Back Extension Hold Prone",
+                "steps": "Lie face down with arms by your sides or crossed on your chest, gently lift your chest and head a small amount by using your back and glute muscles while keeping your neck neutral and hips on the floor. Hold for 5-10 seconds and repeat 6-10 times for 2-3 sets, breathing normally throughout. Stop if you feel sharp back pain, leg pain, numbness or tingling, and keep the lift small rather than forcing height.",
+                "video": "videos/gym-lower-back-extension-hold-prone.mp4",
+                "steps_hi": "पेट के बल लेटें, बाजू बगल में या छाती पर क्रॉस रखें, गर्दन सीधी और कूल्हे जमीन पर रखते हुए पीठ व कूल्हों की मांसपेशियों से छाती और सिर हल्का सा उठाएं। 5-10 सेकंड रोकें और 6-10 बार, 2-3 सेट दोहराएं, पूरे समय सामान्य सांस लेते रहें। पीठ में तेज दर्द, पैर में दर्द, सुन्नपन या झुनझुनी हो तो रुक जाएं, और ऊंचाई जबरदस्ती बढ़ाने के बजाय उठान छोटा रखें।"
+            }
+        ],
+        "Racket & Golf — Tennis, Badminton, Golf": [
+            {
+                "name": "Tennis Elbow Eccentric Wrist Lowering",
+                "steps": "Rest your forearm on a table with wrist over the edge, palm down, holding a light weight, use your other hand to lift the wrist up, then slowly lower it over 3-4 seconds using only the affected side. Do 10-15 slow lowerings for 2-3 sets once daily, increasing weight only when pain during and after stays mild. Stop if pain is sharp or clearly worse the next day, and seek review if elbow pain persists or grip weakens.",
+                "video": "videos/tennis-elbow-eccentric-wrist-lowering.mp4",
+                "steps_hi": "बाजू का अगला हिस्सा मेज पर रखें, कलाई किनारे से बाहर और हथेली नीचे रखकर हल्का वजन पकड़ें, दूसरे हाथ से कलाई ऊपर उठाएं, फिर केवल प्रभावित तरफ से 3-4 सेकंड में धीरे-धीरे नीचे लाएं। धीरे-धीरे 10-15 बार नीचे लाने के 2-3 सेट दिन में एक बार करें, और दौरान व बाद में दर्द हल्का रहे तभी वजन बढ़ाएं। दर्द तेज हो या अगले दिन स्पष्ट रूप से बढ़ा हो तो रुक जाएं, और कोहनी का दर्द बना रहे या पकड़ कमजोर हो तो जांच कराएं।"
+            },
+            {
+                "name": "Badminton Overhead Smash Shoulder Band",
+                "steps": "Anchor a band low behind you, hold it with your racket arm in a cocked overhead position with elbow bent, then pull forwards and down as in a smash while rotating your trunk and keeping your shoulder down away from your ear. Do 10-12 controlled reps for 2-3 sets, returning slowly to the start each time. Stop if you feel sharp shoulder pain, pinching or clicking with pain, and lighten the band if you shrug or arch your back.",
+                "video": "videos/badminton-overhead-smash-shoulder-band.mp4",
+                "steps_hi": "बैंड को पीछे नीचे बांधें, रैकेट वाले हाथ से कोहनी मोड़कर सिर के ऊपर स्मैश वाली स्थिति में पकड़ें, फिर धड़ घुमाते हुए और कंधे को कान से दूर नीचे रखते हुए आगे व नीचे खींचें। नियंत्रण से 10-12 बार के 2-3 सेट करें और हर बार धीरे-धीरे शुरुआती स्थिति में लौटें। कंधे में तेज दर्द, चुभन या दर्द के साथ आवाज हो तो रुक जाएं, और कंधा उठे या कमर मुड़े तो बैंड हल्का करें।"
+            },
+            {
+                "name": "Golf Rotation Hip Shoulder Separation",
+                "steps": "Stand in a golf stance with arms crossed over your chest, keep your hips facing forwards and rotate your shoulders and upper back as far as comfortable, then reverse by rotating your hips while keeping your shoulders still. Do 8-10 slow rotations each way for 2-3 sets, moving only through a pain-free range. Stop if you feel sharp back, hip or shoulder pain, and make the movement smaller if you lose balance or hold your breath.",
+                "video": "videos/golf-rotation-hip-shoulder-separation.mp4",
+                "steps_hi": "गोल्फ की मुद्रा में बाजू छाती पर क्रॉस करके खड़े हों, कूल्हों को आगे की ओर रखकर कंधे व ऊपरी पीठ आरामदायक सीमा तक घुमाएं, फिर कंधे स्थिर रखकर कूल्हे घुमाकर उल्टा करें। हर दिशा में धीरे-धीरे 8-10 घुमाव के 2-3 सेट करें और केवल दर्द-रहित सीमा में चलें। पीठ, कूल्हे या कंधे में तेज दर्द हो तो रुक जाएं, और संतुलन बिगड़े या सांस रुके तो गति छोटी करें।"
+            },
+            {
+                "name": "Racket Player Split Step Reaction",
+                "steps": "Do a small two-footed split-step hop and land softly on the balls of your feet with knees bent and aligned over your toes, then immediately push off one step forwards, sideways or backwards as if reacting to a shot. Repeat for 20-30 seconds for 3-4 sets with rest between sets, staying light and balanced on each landing. Stop if you feel sharp pain, swelling or instability, and slow down if landings become heavy or knees cave inwards.",
+                "video": "videos/racket-player-split-step-reaction.mp4",
+                "steps_hi": "दोनों पैरों से छोटी स्प्लिट-स्टेप उछाल करें और घुटने मोड़कर पंजों की दिशा में रखते हुए पैरों के अगले भाग पर नरम उतरें, फिर शॉट पर प्रतिक्रिया की तरह तुरंत एक कदम आगे, बगल में या पीछे धक्का दें। 20-30 सेकंड दोहराएं, 3-4 सेट करें और सेटों के बीच आराम लें, हर लैंडिंग हल्की व संतुलित रखें। तेज दर्द, सूजन या अस्थिरता हो तो रुक जाएं, और लैंडिंग भारी हो या घुटने अंदर गिरें तो गति धीमी करें।"
+            }
+        ],
+        "Warm-Up, Mobility & Return-to-Sport Test": [
+            {
+                "name": "Dynamic Warm Up Leg Swing Front Side",
+                "steps": "Hold a wall or fence for balance and swing one leg forwards and backwards like a pendulum, keeping your trunk tall and hips facing forwards, then swing it across your body side to side. Do 10-15 easy swings in each direction per leg for 2 sets, gradually increasing range as you warm up without forcing the stretch. Stop if you feel sharp groin, hip or hamstring pain, and keep swings smaller if you have to twist or lean to gain height.",
+                "video": "videos/dynamic-warm-up-leg-swing-front-side.mp4",
+                "steps_hi": "संतुलन के लिए दीवार या बाड़ पकड़ें और एक पैर को पेंडुलम की तरह आगे-पीछे झुलाएं, धड़ सीधा और कूल्हे आगे की ओर रखें, फिर उसे शरीर के आर-पार बगल में झुलाएं। हर पैर से हर दिशा में 10-15 आसान झुलाव के 2 सेट करें और गर्म होते हुए बिना जबरदस्ती खिंचाव के सीमा धीरे-धीरे बढ़ाएं। कमर के जोड़, कूल्हे या जांघ के पीछे तेज दर्द हो तो रुक जाएं, और ऊंचाई के लिए मुड़ना या झुकना पड़े तो झुलाव छोटा रखें।"
+            },
+            {
+                "name": "Single Leg Hop for Distance Test",
+                "steps": "Only when cleared for hop testing, stand on one leg behind a line, hop as far forwards as you can and land on the same leg, sticking the landing for 2 seconds with knee aligned over your toes before measuring the distance. Do up to 3 measured hops per leg after a practice hop, comparing sides rather than chasing a single best effort. Stop the test if you feel sharp pain, swelling, instability or cannot stick the landing, and do not test if you have not been cleared.",
+                "video": "videos/single-leg-hop-for-distance-test.mp4",
+                "steps_hi": "केवल हॉप परीक्षण की अनुमति मिलने पर एक पैर पर रेखा के पीछे खड़े हों, जितना हो सके उतना आगे उछलें और उसी पैर पर उतरें, दूरी नापने से पहले घुटना पंजे की दिशा में रखकर 2 सेकंड स्थिर रुकें। एक अभ्यास उछाल के बाद हर पैर से अधिकतम 3 नापी हुई उछाल करें और एक सर्वश्रेष्ठ प्रयास के पीछे भागने के बजाय दोनों तरफ की तुलना करें। तेज दर्द, सूजन, अस्थिरता हो या लैंडिंग पर रुक न पाएं तो परीक्षण बंद करें, और अनुमति न मिली हो तो परीक्षण न करें।"
+            },
+            {
+                "name": "Y Reach Balance Test Sport",
+                "steps": "Stand on one leg at the centre of a Y shape taped on the floor and reach the other foot as far as possible forwards, then back-inside and back-outside, tapping lightly while keeping your stance knee aligned over your toes. Do 3 measured reaches in each direction per leg after practice attempts, recording the best controlled reach on each side. Stop if you feel sharp pain, swelling or repeated loss of balance, and do not use this as a return-to-sport pass mark without professional guidance.",
+                "video": "videos/y-reach-balance-test-sport.mp4",
+                "steps_hi": "फर्श पर टेप से बने Y आकार के केंद्र में एक पैर पर खड़े हों और दूसरे पैर को आगे, फिर पीछे-अंदर और पीछे-बाहर जितना हो सके उतना ले जाकर हल्के से छुएं, खड़े पैर का घुटना पंजे की दिशा में रखें। अभ्यास प्रयासों के बाद हर पैर से हर दिशा में 3 नापी हुई पहुंच करें और हर तरफ की सर्वश्रेष्ठ नियंत्रित पहुंच दर्ज करें। तेज दर्द, सूजन या बार-बार संतुलन खोने पर रुक जाएं, और पेशेवर मार्गदर्शन के बिना इसे खेल में वापसी का उत्तीर्ण मानक न मानें।"
+            },
+            {
+                "name": "World Greatest Stretch Athlete",
+                "steps": "Step into a deep lunge, place both hands inside your front foot, drop your back knee if needed, then rotate your chest open by reaching one arm to the ceiling while keeping your front knee tracking over your toes. Hold each position for 3-5 seconds and repeat 4-6 times per side for 2 sets, moving slowly between the lunge, rotation and hamstring stretch. Stop if you feel sharp hip, groin, knee or back pain, and shorten the lunge if you cannot keep your heel down or trunk steady.",
+                "video": "videos/world-greatest-stretch-athlete.mp4",
+                "steps_hi": "गहरे लंज में कदम रखें, दोनों हाथ आगे वाले पैर के अंदर रखें, जरूरत हो तो पिछला घुटना नीचे रखें, फिर आगे वाला घुटना पंजे की दिशा में रखते हुए एक बाजू छत की ओर ले जाकर छाती खोलते हुए घुमाएं। हर स्थिति 3-5 सेकंड रोकें और हर तरफ 4-6 बार, 2 सेट दोहराएं, लंज, घुमाव और जांघ के पीछे के खिंचाव के बीच धीरे-धीरे चलें। कूल्हे, कमर के जोड़, घुटने या पीठ में तेज दर्द हो तो रुक जाएं, और एड़ी नीचे या धड़ स्थिर न रख पाएं तो लंज छोटा करें।"
+            },
+            {
+                "name": "Triple Hop Landing Control Test",
+                "steps": "Only when cleared for hop testing, perform three consecutive forward hops on the same leg, landing each time with hip and knee bent, knee aligned over your toes and trunk steady, then stick the final landing for 2 seconds and measure the total distance. Do up to 3 attempts per leg after a practice run, comparing distance and landing quality between sides. Stop the test if you feel sharp pain, swelling, instability or the knee repeatedly caves inwards, and do not test without clearance.",
+                "video": "videos/triple-hop-landing-control-test.mp4",
+                "steps_hi": "केवल हॉप परीक्षण की अनुमति मिलने पर उसी पैर से लगातार तीन आगे की उछाल करें, हर बार कूल्हा-घुटना मोड़कर, घुटना पंजे की दिशा में और धड़ स्थिर रखकर उतरें, फिर अंतिम लैंडिंग पर 2 सेकंड रुककर कुल दूरी नापें। अभ्यास के बाद हर पैर से अधिकतम 3 प्रयास करें और दोनों तरफ की दूरी व लैंडिंग की गुणवत्ता की तुलना करें। तेज दर्द, सूजन, अस्थिरता हो या घुटना बार-बार अंदर गिरे तो परीक्षण बंद करें, और अनुमति के बिना परीक्षण न करें।"
+            }
+        ]
+    },
+    "Desk Worker": {
+        "2-Minute Desk Break Routine": [
+            {
+                "name": "Two Minute Desk Break Full Routine",
+                "steps": "Every hour, stand up for 2 minutes. Reach both arms overhead, bend gently to each side, roll your shoulders and march on the spot. Sit back down tall and relaxed.",
+                "video": "videos/two-minute-desk-break-full-routine.mp4",
+                "steps_hi": "हर घंटे 2 मिनट के लिए खड़े हो जाइए। दोनों बाजू सिर के ऊपर उठाइए, धीरे-धीरे दोनों तरफ झुकिए, कंधे घुमाइए और जगह पर मार्च कीजिए। फिर सीधे बैठ जाइए।"
+            },
+            {
+                "name": "Desk Sit to Stand Every Hour",
+                "steps": "Stand up from your chair without pushing with your hands, stand tall for 5 seconds, then sit down slowly. Repeat 5 times every hour.",
+                "video": "videos/desk-sit-to-stand-every-hour.mp4",
+                "steps_hi": "कुर्सी से बिना हाथों का सहारा लिए खड़े हो जाइए, 5 सेकंड सीधे खड़े रहिए, फिर धीरे से बैठ जाइए। हर घंटे 5 बार दोहराइए।"
+            },
+            {
+                "name": "Desk March and Arm Swing Break",
+                "steps": "Stand beside your desk and march on the spot for 1 minute, lifting your knees comfortably and swinging your arms. Breathe normally throughout.",
+                "video": "videos/desk-march-and-arm-swing-break.mp4",
+                "steps_hi": "मेज़ के पास खड़े होकर 1 मिनट जगह पर मार्च कीजिए, घुटने आराम से उठाइए और बाजू झुलाइए। सामान्य रूप से सांस लेते रहिए।"
+            },
+            {
+                "name": "Water Break Walk Reminder Drill",
+                "steps": "Keep a water bottle away from your desk. Every hour, walk to refill it, drink a glass of water and walk back slowly. Repeat through the working day.",
+                "video": "videos/water-break-walk-reminder-drill.mp4",
+                "steps_hi": "पानी की बोतल मेज़ से दूर रखिए। हर घंटे उठकर बोतल भरिए, एक गिलास पानी पीजिए और धीरे-धीरे वापस आइए। पूरे कार्य दिवस में दोहराइए।"
+            }
+        ],
+        "Neck, Shoulder and Headache": [
+            {
+                "name": "Desk Neck Side Stretch Ear to Shoulder",
+                "steps": "Sit tall. Tilt your ear toward one shoulder until you feel a gentle stretch, using your hand lightly. Hold 20 seconds, then repeat on the other side.",
+                "video": "videos/desk-neck-side-stretch-ear-to-shoulder.mp4",
+                "steps_hi": "सीधे बैठिए। कान को एक कंधे की ओर झुकाइए जब तक हल्का खिंचाव महसूस हो, हाथ का हल्का सहारा लीजिए। 20 सेकंड रोकिए, फिर दूसरी तरफ दोहराइए।"
+            },
+            {
+                "name": "Desk Shoulder Shrug Drop Release",
+                "steps": "Lift both shoulders up toward your ears, hold 3 seconds, then drop them down and relax completely. Repeat 8 times.",
+                "video": "videos/desk-shoulder-shrug-drop-release.mp4",
+                "steps_hi": "दोनों कंधे कानों की ओर उठाइए, 3 सेकंड रोकिए, फिर नीचे छोड़कर पूरी तरह ढीला कर दीजिए। 8 बार दोहराइए।"
+            },
+            {
+                "name": "Screen Headache Suboccipital Release",
+                "steps": "Place your fingertips at the base of your skull. Press gently and nod your chin down a little. Hold 20-30 seconds and breathe slowly. Stop if pain increases.",
+                "video": "videos/screen-headache-suboccipital-release.mp4",
+                "steps_hi": "उंगलियों के सिरे खोपड़ी के नीचे वाले हिस्से पर रखिए। हल्का दबाव दीजिए और ठुड्डी थोड़ा नीचे झुकाइए। 20-30 सेकंड रोककर धीरे सांस लीजिए। दर्द बढ़े तो रुक जाइए।"
+            },
+            {
+                "name": "Desk Chin Tuck Screen Distance",
+                "steps": "Sit tall looking at the screen. Gently draw your chin straight back, making a double chin, hold 5 seconds, then relax. Repeat 10 times.",
+                "video": "videos/desk-chin-tuck-screen-distance.mp4",
+                "steps_hi": "स्क्रीन की ओर देखते हुए सीधे बैठिए। ठुड्डी को धीरे से सीधा पीछे खींचिए, 5 सेकंड रोकिए, फिर ढीला छोड़िए। 10 बार दोहराइए।"
+            },
+            {
+                "name": "Desk Upper Trap Stretch Hand Under Chair",
+                "steps": "Hold the side of your chair with one hand. Tilt your head away from that side until the neck and shoulder stretch. Hold 20 seconds each side.",
+                "video": "videos/desk-upper-trap-stretch-hand-under-chair.mp4",
+                "steps_hi": "एक हाथ से कुर्सी का किनारा पकड़िए। सिर को उस तरफ से दूर झुकाइए जब तक गर्दन-कंधे में खिंचाव आए। हर तरफ 20 सेकंड रोकिए।"
+            },
+            {
+                "name": "Desk Shoulder Blade Pinch Hold",
+                "steps": "Sit tall with elbows bent. Squeeze your shoulder blades together and slightly down, hold 5 seconds, then relax. Repeat 10 times.",
+                "video": "videos/desk-shoulder-blade-pinch-hold.mp4",
+                "steps_hi": "कोहनियां मोड़कर सीधे बैठिए। कंधों की हड्डियों को आपस में और हल्का नीचे दबाइए, 5 सेकंड रोकिए, फिर ढीला छोड़िए। 10 बार दोहराइए।"
+            }
+        ],
+        "Wrist, Hand and Forearm": [
+            {
+                "name": "Desk Wrist Prayer Stretch Break",
+                "steps": "Press your palms together in front of your chest and slowly lower your hands until the wrists stretch gently. Hold 20 seconds. Repeat 3 times.",
+                "video": "videos/desk-wrist-prayer-stretch-break.mp4",
+                "steps_hi": "छाती के सामने हथेलियां जोड़िए और हाथों को धीरे-धीरे नीचे लाइए जब तक कलाई में हल्का खिंचाव आए। 20 सेकंड रोकिए। 3 बार दोहराइए।"
+            },
+            {
+                "name": "Mouse Hand Finger Spread Band",
+                "steps": "Place a rubber band around your fingers and thumb. Spread your fingers wide against the band, hold 3 seconds, then close slowly. Repeat 10 times.",
+                "video": "videos/mouse-hand-finger-spread-band.mp4",
+                "steps_hi": "उंगलियों और अंगूठे के चारों ओर रबर बैंड लगाइए। बैंड के खिलाफ उंगलियां चौड़ी फैलाइए, 3 सेकंड रोकिए, फिर धीरे बंद कीजिए। 10 बार दोहराइए।"
+            },
+            {
+                "name": "Desk Forearm Rotation Palm Up Down",
+                "steps": "Keep your elbow tucked at your side and bent. Slowly turn your palm up, then palm down, moving only the forearm. Repeat 10 times each way.",
+                "video": "videos/desk-forearm-rotation-palm-up-down.mp4",
+                "steps_hi": "कोहनी को शरीर से सटाकर मोड़े रखिए। केवल अग्रबाहु घुमाते हुए हथेली धीरे-धीरे ऊपर, फिर नीचे कीजिए। हर तरफ 10 बार दोहराइए।"
+            },
+            {
+                "name": "Typing Wrist Neutral Position Check",
+                "steps": "While typing, keep your wrists straight and floating, not bent up or resting on the desk edge. Check every 20 minutes and shake your hands out.",
+                "video": "videos/typing-wrist-neutral-position-check.mp4",
+                "steps_hi": "टाइप करते समय कलाइयां सीधी और हवा में रखिए, न ऊपर मुड़ी हों न मेज़ के किनारे पर टिकी हों। हर 20 मिनट में जांचिए और हाथ झटक लीजिए।"
+            },
+            {
+                "name": "Desk Thumb Stretch Screen Hand",
+                "steps": "Gently pull your thumb away from your palm with the other hand until the base of the thumb stretches. Hold 20 seconds each side.",
+                "video": "videos/desk-thumb-stretch-screen-hand.mp4",
+                "steps_hi": "दूसरे हाथ से अंगूठे को हथेली से धीरे दूर खींचिए जब तक अंगूठे के आधार में खिंचाव आए। हर तरफ 20 सेकंड रोकिए।"
+            }
+        ],
+        "Eye Strain": [
+            {
+                "name": "Eye Strain 20-20-20 Rule Practice",
+                "steps": "Every 20 minutes, look away from the screen at something about 20 feet away for 20 seconds. Blink slowly a few times, then return to work.",
+                "video": "videos/eye-strain-20-20-20-rule-practice.mp4",
+                "steps_hi": "हर 20 मिनट में स्क्रीन से नजर हटाकर लगभग 20 फीट दूर की किसी चीज को 20 सेकंड देखिए। धीरे-धीरे कुछ बार पलकें झपकाइए, फिर काम पर लौटिए।"
+            },
+            {
+                "name": "Desk Eye Palming Relaxation",
+                "steps": "Rub your palms warm, then cup them gently over your closed eyes without pressing. Rest for 30-60 seconds and breathe slowly.",
+                "video": "videos/desk-eye-palming-relaxation.mp4",
+                "steps_hi": "हथेलियां रगड़कर गर्म कीजिए, फिर बंद आंखों पर बिना दबाए हल्के से रखिए। 30-60 सेकंड आराम कीजिए और धीरे सांस लीजिए।"
+            }
+        ],
+        "Back, Thoracic and Sitting Posture": [
+            {
+                "name": "Desk Thoracic Extension Chair Back",
+                "steps": "Sit with the chair back at your mid-back, hands behind your head. Gently arch backwards over the chair, hold 5 seconds, then return. Repeat 8 times.",
+                "video": "videos/desk-thoracic-extension-chair-back.mp4",
+                "steps_hi": "कुर्सी की पीठ को पीठ के बीच में रखकर बैठिए, हाथ सिर के पीछे रखिए। कुर्सी के सहारे धीरे पीछे झुकिए, 5 सेकंड रोकिए, फिर वापस आइए। 8 बार दोहराइए।"
+            },
+            {
+                "name": "Sitting Posture Feet Flat Screen Eye Level",
+                "steps": "Set your chair so feet rest flat, knees level with hips, and the top of the screen is at eye level about an arm's length away. Recheck whenever you sit down.",
+                "video": "videos/sitting-posture-feet-flat-screen-eye-level.mp4",
+                "steps_hi": "कुर्सी ऐसी रखिए कि पैर जमीन पर सपाट रहें, घुटने कूल्हों के बराबर हों और स्क्रीन का ऊपरी हिस्सा आंखों के बराबर, लगभग एक बाजू की दूरी पर हो। हर बार बैठने पर जांचिए।"
+            },
+            {
+                "name": "Desk Seated Cat Cow Chair",
+                "steps": "Sit near the front of the chair, hands on knees. Round your back and tuck your chin, then arch your back and lift your chest. Move slowly 8 times.",
+                "video": "videos/desk-seated-cat-cow-chair.mp4",
+                "steps_hi": "कुर्सी के आगे वाले हिस्से पर बैठिए, हाथ घुटनों पर रखिए। पीठ गोल करके ठुड्डी झुकाइए, फिर पीठ मोड़कर छाती उठाइए। धीरे-धीरे 8 बार कीजिए।"
+            },
+            {
+                "name": "Desk Lumbar Roll Support Set Up",
+                "steps": "Place a small roll or cushion in the curve of your lower back. Sit back into it so your back stays supported and tall while you work.",
+                "video": "videos/desk-lumbar-roll-support-set-up.mp4",
+                "steps_hi": "कमर के मोड़ में छोटा रोल या कुशन रखिए। उससे सटकर बैठिए ताकि काम करते समय पीठ को सहारा मिले और आप सीधे बैठे रहें।"
+            },
+            {
+                "name": "Desk Seated Figure Four Hip Open",
+                "steps": "Sit tall and rest one ankle on the opposite knee. Lean forward gently from the hips until the buttock stretches. Hold 20 seconds each side.",
+                "video": "videos/desk-seated-figure-four-hip-open.mp4",
+                "steps_hi": "सीधे बैठकर एक टखना दूसरे घुटने पर रखिए। कूल्हों से धीरे आगे झुकिए जब तक नितंब में खिंचाव आए। हर तरफ 20 सेकंड रोकिए।"
+            },
+            {
+                "name": "Desk Standing Back Extension Hands on Hips",
+                "steps": "Stand with hands on your hips. Gently lean backwards, looking slightly up, hold 3 seconds, then return to standing tall. Repeat 8 times.",
+                "video": "videos/desk-standing-back-extension-hands-on-hips.mp4",
+                "steps_hi": "हाथ कूल्हों पर रखकर खड़े होइए। धीरे-धीरे पीछे झुकिए, नजर हल्की ऊपर रखिए, 3 सेकंड रोकिए, फिर सीधे खड़े हो जाइए। 8 बार दोहराइए।"
+            }
+        ],
+        "Hip Flexor, Glute and Legs": [
+            {
+                "name": "Desk Hip Flexor Lunge Stretch Standing",
+                "steps": "Step one foot back into a small lunge, tuck your tailbone under and shift forward until the front of the back hip stretches. Hold 20 seconds each side.",
+                "video": "videos/desk-hip-flexor-lunge-stretch-standing.mp4",
+                "steps_hi": "एक पैर पीछे रखकर छोटा लंज बनाइए, पूंछ की हड्डी अंदर दबाइए और आगे बढ़िए जब तक पीछे वाले कूल्हे के आगे खिंचाव आए। हर तरफ 20 सेकंड रोकिए।"
+            },
+            {
+                "name": "Desk Glute Squeeze Standing Break",
+                "steps": "Stand tall and squeeze both buttocks firmly for 5 seconds, then relax fully. Repeat 10 times during a standing break.",
+                "video": "videos/desk-glute-squeeze-standing-break.mp4",
+                "steps_hi": "सीधे खड़े होकर दोनों नितंब 5 सेकंड कसकर दबाइए, फिर पूरी तरह ढीला छोड़िए। खड़े होने के विराम में 10 बार दोहराइए।"
+            },
+            {
+                "name": "Desk Calf Raise Behind Chair",
+                "steps": "Hold the back of a chair for balance. Rise up onto your toes, hold 2 seconds, then lower slowly. Repeat 12 times.",
+                "video": "videos/desk-calf-raise-behind-chair.mp4",
+                "steps_hi": "संतुलन के लिए कुर्सी की पीठ पकड़िए। पंजों पर ऊपर उठिए, 2 सेकंड रोकिए, फिर धीरे नीचे आइए। 12 बार दोहराइए।"
+            },
+            {
+                "name": "Desk Ankle Pump Under Table",
+                "steps": "While seated, pump your feet up and down from the ankles, toes up then toes down. Continue for 30 seconds every hour to reduce swelling.",
+                "video": "videos/desk-ankle-pump-under-table.mp4",
+                "steps_hi": "बैठे-बैठे टखनों से पैर ऊपर-नीचे कीजिए, पंजे ऊपर फिर पंजे नीचे। सूजन कम करने के लिए हर घंटे 30 सेकंड कीजिए।"
+            }
+        ],
+        "Standing Desk, Walking and Stairs": [
+            {
+                "name": "Standing Desk Weight Shift Routine",
+                "steps": "While working standing, shift your weight slowly from one foot to the other every few minutes. Keep knees soft and stand tall.",
+                "video": "videos/standing-desk-weight-shift-routine.mp4",
+                "steps_hi": "खड़े होकर काम करते समय हर कुछ मिनट में वजन धीरे-धीरे एक पैर से दूसरे पैर पर बदलिए। घुटने हल्के ढीले और शरीर सीधा रखिए।"
+            },
+            {
+                "name": "Walking Meeting Posture Walk",
+                "steps": "Walk tall with chin level, shoulders relaxed and arms swinging naturally. Take comfortable steps and breathe steadily through the meeting.",
+                "video": "videos/walking-meeting-posture-walk.mp4",
+                "steps_hi": "ठुड्डी बराबर, कंधे ढीले और बाजू स्वाभाविक रूप से झुलाते हुए सीधे चलिए। आरामदायक कदम लीजिए और पूरी बैठक में स्थिर सांस लीजिए।"
+            },
+            {
+                "name": "Office Stair Climb Two Flights",
+                "steps": "Use the stairs instead of the lift for two flights. Hold the rail lightly, place your whole foot on each step and climb at a comfortable pace.",
+                "video": "videos/office-stair-climb-two-flights.mp4",
+                "steps_hi": "लिफ्ट की जगह दो मंजिल सीढ़ियां चढ़िए। रेलिंग हल्के से पकड़िए, हर सीढ़ी पर पूरा पैर रखिए और आरामदायक गति से चढ़िए।"
             }
         ]
     }
