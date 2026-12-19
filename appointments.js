@@ -575,7 +575,7 @@
       + '<div class="flex gap-2 mt-1.5"><span class="appt-pill" style="background:#f5f3ff;color:#7c3aed">' + esc(a.type||'Session') + '</span>' + statusChip(a._status) + '</div></div>'
       + '<button class="appt-btn" style="background:#f1f5f9;color:#334155" onclick="PrismAppt.closeDetail()">✕</button></div>'
       + '<div class="space-y-1.5 text-sm font-bold text-slate-600 mb-4">'
-      + '<div>Patient ID: <span class="text-slate-900">' + esc(a.patientId||'—') + '</span></div>'
+      + '<div>Patient ID: <span class="prism-patient-id">' + esc(a.patientId||'—') + '</span></div>'
       + '<div>Phone: <span class="text-slate-900">' + esc(a.phone||'—') + '</span></div>'
       + '<div>Diagnosis: <span class="text-slate-900">' + esc((a._patient && a._patient.diag) || '—') + '</span></div>'
       + '<div>Doctor: <span class="text-slate-900">' + esc(a.doctor||'—') + '</span></div>'
@@ -664,7 +664,7 @@
       var b = document.createElement('button');
       b.type = 'button'; b.id = 'dash-book-appt-btn';
       b.className = logBtn.className;
-      b.style.background = 'linear-gradient(135deg,#4f46e5,#2563eb)';
+      b.style.background = '#2563eb';
       b.style.color = '#fff';
       b.innerHTML = '<span style="font-weight:900">+ Book Appointment</span>';
       b.addEventListener('click', function(){ openQuickBook(); });

@@ -202,13 +202,11 @@ setInterval(updateLiveClock, 1000);
     if (lockEl) {
         lockEl.classList.add('hidden');
         lockEl.style.setProperty('display', 'none', 'important');
-        lockEl.style.display = 'none';
     }
     const root = document.getElementById('app-root');
     if (root) {
         root.classList.remove('hidden');
         root.style.setProperty('display', 'flex', 'important');
-        root.style.display = 'flex';
     }
     try {
         localStorage.setItem('prism_unlocked', '1');
@@ -5146,6 +5144,12 @@ document.addEventListener('click', function(e) {
             if (typeof autoCloseInactiveCases === 'function') {
                 autoCloseInactiveCases({ skipSync: Boolean(isFromCache) });
             }
+            // EXDEL15: prescribed exercises auto-delete 15 days after case
+            // close/discharge, or after 15 days inactive (7 absent + 8 more).
+            // Fresh data only — never delete from a stale cache snapshot.
+            if (!isFromCache && typeof autoDeleteExpiredExercises === 'function') {
+                autoDeleteExpiredExercises();
+            }
 
             // Apply revenue stats
             if (statsResult) {
@@ -7640,7 +7644,7 @@ renderTables();
                         : `<button onclick="closePatientCase('${safeId}', event)" class="bg-rose-500 text-white px-4 py-2 rounded-lg text-[9px] font-black uppercase hover:bg-rose-600 transition-all cursor-pointer">Close Case</button>`;
                     return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                         <td class="p-4 font-bold uppercase cursor-pointer hover:text-indigo-600 hover:underline" onclick="closeCaseModal(); switchTab('log-session', document.querySelector('[onclick*=\\'log-session\\']')); setTimeout(() => selectPatient('${safeId}'), 300);">${cleanName}</td>
-                        <td class="p-4 font-black text-indigo-500 text-xs">${p.id || '—'}</td>
+                        <td class="p-4 font-black prism-patient-id text-xs">${p.id || '—'}</td>
                         <td class="p-4 text-xs italic text-slate-600 dark:text-slate-400">${p.diag || '—'}</td>
                         <td class="p-4 text-center">${actionBtn}</td>
                     </tr>`;
@@ -9118,7 +9122,7 @@ function showEnrollmentSuccessPopup(patient) {
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem;">
                     <span style="font-size:0.62rem; font-weight:800; text-transform:uppercase; color:#94a3b8; letter-spacing:0.6px;">Patient ID</span>
-                    <span style="font-size:0.8rem; font-weight:900; color:#4f46e5;">${patient.id}</span>
+                    <span class="prism-patient-id" style="font-size:0.8rem; font-weight:900; color:#000;">${patient.id}</span>
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem;">
                     <span style="font-size:0.62rem; font-weight:800; text-transform:uppercase; color:#94a3b8; letter-spacing:0.6px;">Diagnosis</span>
@@ -9934,7 +9938,7 @@ function openMidPackage() {
                                         ${branchBadge}
                                     </div>
                                     <div class="flex items-center gap-2 mt-0.5 text-[10px]">
-                                        <span class="text-indigo-600 dark:text-indigo-400 font-bold">${p.id || '-'}</span>
+                                        <span class="prism-patient-id font-bold">${p.id || '-'}</span>
                                         ${p.phone ? `<span class="text-slate-400">• ${p.phone}</span>` : ''}
                                         <span class="text-slate-400 dark:text-slate-500 truncate max-w-[140px] sm:max-w-[200px]">• ${p.diag || 'General Session'}</span>
                                     </div>
@@ -11518,7 +11522,7 @@ function openMidPackage() {
                         : `<span class="${paidClass}">₹${totalAmount.toLocaleString('en-IN')} paid</span><span class="text-slate-300 dark:text-slate-600">•</span>`;
 
                     pHtml += `<tr class="hover:bg-slate-50/50 ${p.closed ? 'bg-slate-50/40' : ''}" data-search-tag="${String(cleanName).toUpperCase()} ${String(p.name || name).toUpperCase()} ${String(p.id || '').toUpperCase()} ${String(p.phone || '').toUpperCase()} ${String(p.secondaryPhone || '').toUpperCase()} ${String(p.diag || '').toUpperCase()}">
-                                <td class="p-5 font-black text-indigo-500 text-xs col-reg-no whitespace-nowrap">${rankBadge}${p.id}</td>
+                                <td class="p-5 font-black prism-patient-id text-xs col-reg-no whitespace-nowrap">${rankBadge}${p.id}</td>
                                 <td class="p-5 text-xs">
                                     <div class="font-bold uppercase cursor-pointer hover:text-indigo-600 hover:underline inline-block" onclick="viewPatientDetail('${name.replace(/'/g, "\\'")}')" title="Click to view sessions">${cleanName}</div>
                                     <div class="flex items-center gap-1.5 mt-0.5 text-[10px]">
@@ -11555,7 +11559,7 @@ function openMidPackage() {
                                     <div class="font-bold uppercase">${cleanName}</div>
                                     <div class="text-[10px] font-bold text-slate-400 dark:text-slate-500 mt-0.5">${p.id || ''} \u00B7 ${sessionsCount} ${sessionsCount === 1 ? 'session' : 'sessions'}</div>
                                 </td>
-                                <td class="p-5 font-black text-xs text-slate-600 hidden lg:table-cell">${p.id}</td>
+                                <td class="p-5 font-black text-xs prism-patient-id hidden lg:table-cell">${p.id}</td>
                                 <td class="p-5">
                                     <div class="text-base sm:text-lg font-black text-indigo-600 dark:text-indigo-400 leading-tight">\u20B9${(typeof p.paidIn === 'number' ? p.paidIn : received.total).toLocaleString('en-IN')}</div>
                                     <div class="text-[10px] font-bold text-slate-400 dark:text-slate-500 mt-0.5">${billSub}</div>
@@ -15117,7 +15121,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                         return `<div class="due-soon-row flex items-center gap-2 opacity-50">
                             <div class="flex-1 min-w-0">
                                 <span class="font-black text-xs uppercase text-slate-400 dark:text-slate-500 truncate block sm:inline">${stripSalutation(r.name)}</span>
-                                <span class="text-[9px] font-bold text-slate-400 ml-0 sm:ml-2">${r.id}</span>
+                                <span class="text-[9px] font-bold prism-patient-id ml-0 sm:ml-2">${r.id}</span>
                             </div>
                             <div class="flex items-center gap-1.5 flex-shrink-0">
                                 <span class="text-[9px] font-black uppercase px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 line-through">₹${r.due.toLocaleString()}</span>
@@ -15134,7 +15138,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                         <input type="checkbox" class="due-batch-chk cursor-pointer accent-emerald-600 rounded flex-shrink-0" data-name="${encodedName}" onchange="updateDueBatchCount()" checked>
                         <div class="flex-1 min-w-0 cursor-pointer group" onclick="openDueSessionsModal('${safeName}')">
                             <span class="font-black text-xs uppercase text-slate-700 dark:text-slate-200 group-hover:text-indigo-600 transition-colors truncate block sm:inline">${stripSalutation(r.name)}</span>
-                            <span class="text-[9px] font-bold text-indigo-500 ml-0 sm:ml-2">${r.id}</span>
+                            <span class="text-[9px] font-bold prism-patient-id ml-0 sm:ml-2">${r.id}</span>
                             <span class="text-[8px] font-bold text-slate-400 ml-1 sm:ml-2 uppercase group-hover:text-indigo-400">↗ View Sessions</span>
                         </div>
                         <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
@@ -15226,7 +15230,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 return `<div class="due-soon-row flex items-center gap-2">
                     <div class="flex-1 min-w-0 cursor-pointer" onclick="viewPatientDetail('${safeName}')">
                         <span class="font-black text-xs uppercase text-slate-700 dark:text-slate-200 hover:text-indigo-600 truncate block sm:inline">${stripSalutation(r.name)}</span>
-                        <span class="text-[9px] font-bold text-indigo-500 ml-0 sm:ml-2">${r.id}</span>
+                        <span class="text-[9px] font-bold prism-patient-id ml-0 sm:ml-2">${r.id}</span>
                         <span class="text-[9px] font-bold text-slate-400 ml-0 sm:ml-2">Wallet ₹${r.wallet.toLocaleString()}</span>
                         ${expMeta}
                     </div>
@@ -18634,6 +18638,102 @@ async function confirmMarkPaid() {
             return closedCount;
         }
         window.autoCloseInactiveCases = autoCloseInactiveCases;
+        // ---------- EXDEL15: AUTO-DELETE PRESCRIBED EXERCISES ----------
+        // Rule (user-confirmed 2026-12-19): delete a patient's prescribed
+        // exercises ONLY when the case is Closed/Discharged AND either
+        //   (a) 15+ days have passed since the case-close date, OR
+        //   (b) 15+ days have passed since the last session/restart
+        //       (inactive: auto-close happens at 7 days, +8 more = 15).
+        // Patient record, sessions and billing history are never touched.
+        function prismExerciseAutoDeleteDecision(p, todayMidnightMs) {
+            if (!p || !p.closed) return { del: false, reason: 'active' };
+            const dayMs = 1000 * 60 * 60 * 24;
+            const closedMs = p.closedDate ? parseLocalDayMs(p.closedDate) : NaN;
+            const closedAge = isNaN(closedMs) ? null : Math.floor((todayMidnightMs - closedMs) / dayMs);
+            const lastAct = (typeof getPatientLastActivityDate === 'function') ? getPatientLastActivityDate(p) : null;
+            const actMs = lastAct ? new Date(lastAct.getFullYear(), lastAct.getMonth(), lastAct.getDate()).getTime() : NaN;
+            const inactiveAge = isNaN(actMs) ? null : Math.floor((todayMidnightMs - actMs) / dayMs);
+            // A session/restart AFTER the close date means the case came back
+            // to life — the old close date must not trigger deletion.
+            const activityAfterClose = (!isNaN(closedMs) && !isNaN(actMs) && actMs > closedMs);
+            if (!activityAfterClose && closedAge !== null && closedAge >= 15) return { del: true, reason: 'closed-15d', closedAge, inactiveAge };
+            if (inactiveAge !== null && inactiveAge >= 15) return { del: true, reason: 'inactive-15d', closedAge, inactiveAge };
+            return { del: false, reason: 'recent', closedAge, inactiveAge };
+        }
+        window.__prismExerciseAutoDeleteDecision = prismExerciseAutoDeleteDecision;
+
+        let _exAutoDeleteRunning = false;
+        async function autoDeleteExpiredExercises() {
+            if (_exAutoDeleteRunning) return 0;
+            if (!patientLookup || typeof patientLookup !== 'object') return 0;
+            const plansRoot = (window.exercisePlans && typeof window.exercisePlans === 'object') ? window.exercisePlans
+                : ((typeof exercisePlans !== 'undefined') ? exercisePlans : null);
+            if (!plansRoot) return 0;
+            const now = new Date();
+            const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            let doneSet;
+            try { doneSet = new Set(JSON.parse(localStorage.getItem('prism_exercise_autodeleted_v1') || '[]')); }
+            catch (e) { doneSet = new Set(); }
+            const seen = new Set();
+            const targets = [];
+            Object.values(patientLookup).forEach(p => {
+                if (!p || !p.id) return;
+                const pid = normId(p.id);
+                if (!pid || seen.has(pid)) return;
+                seen.add(pid);
+                const plans = plansRoot[pid];
+                if (!Array.isArray(plans) || !plans.length) return;
+                const d = prismExerciseAutoDeleteDecision(p, todayMidnight);
+                if (!d.del) return;
+                const key = pid + '@' + (p.closedDate || '') + '@' + d.reason;
+                if (doneSet.has(key)) return;
+                targets.push({ p, pid, plans: [...plans], key, reason: d.reason });
+            });
+            if (!targets.length) return 0;
+            _exAutoDeleteRunning = true;
+            let deletedPatients = 0, deletedExercises = 0;
+            try {
+                // Cap per load so a large backlog never hammers the backend;
+                // the rest are cleared on subsequent PMS loads (idempotent).
+                for (const t of targets.slice(0, 50)) {
+                    // Clear locally first (prescription only)
+                    if (window.exercisePlans) window.exercisePlans[t.pid] = [];
+                    if (typeof exercisePlans !== 'undefined') exercisePlans[t.pid] = [];
+                    let ok = false;
+                    try {
+                        const res = await syncToBackend({ action: "deleteAllExercises", id: t.pid, exerciseName: "ALL" });
+                        ok = !!(res && res.status === 'success');
+                    } catch (e) { ok = false; }
+                    if (!ok) {
+                        // Fallback: existing per-exercise delete API
+                        try {
+                            const results = await Promise.all(t.plans.map(ex =>
+                                syncToBackend({ action: "deleteExercise", id: t.pid, exerciseName: ex.name })
+                                    .then(r => !!(r && r.status === 'success')).catch(() => false)
+                            ));
+                            ok = results.every(Boolean);
+                        } catch (e) { ok = false; }
+                    }
+                    if (ok) {
+                        doneSet.add(t.key);
+                        deletedPatients++;
+                        deletedExercises += t.plans.length;
+                    } else {
+                        console.warn('EXDEL15: backend delete pending for', t.pid, t.reason, '- will retry next load');
+                    }
+                }
+            } finally {
+                _exAutoDeleteRunning = false;
+                try { localStorage.setItem('prism_exercise_autodeleted_v1', JSON.stringify([...doneSet].slice(-1000))); } catch (e) {}
+            }
+            if (deletedPatients > 0) {
+                console.log(`EXDEL15: auto-deleted ${deletedExercises} prescribed exercises for ${deletedPatients} closed/inactive patients (15-day rule).`);
+                if (typeof showToast === 'function') showToast(`Auto-deleted exercises for ${deletedPatients} closed/inactive patient(s)`, 'info');
+            }
+            return deletedPatients;
+        }
+        window.autoDeleteExpiredExercises = autoDeleteExpiredExercises;
+
         window.getPatientLastActivityDate = getPatientLastActivityDate;
 
         async function restartPatientCase(nameOrId, event) {
@@ -20382,7 +20482,7 @@ window.shareExTabViaWhatsApp = function() {
 
                         const deleteBtn = document.createElement('button');
                         deleteBtn.innerHTML = '<i data-lucide="trash-2" class="w-3 h-3"></i> Delete';
-                        deleteBtn.className = "flex items-center gap-1 text-[9px] font-black text-rose-500 hover:text-rose-700 hover:bg-rose-50 uppercase transition-all px-2.5 py-1.5 rounded-lg cursor-pointer";
+                        deleteBtn.className = "session-delete-btn flex items-center gap-1 text-[9px] font-black uppercase transition-all px-2.5 py-1.5 rounded-lg cursor-pointer";
                         deleteBtn.onclick = async () => {
                             const sessionDate = logData[8];
                             const dateNorm = normDateYMD(sessionDate);
@@ -20627,7 +20727,7 @@ window.shareExTabViaWhatsApp = function() {
 
                         const editBtn = document.createElement('button');
                         editBtn.innerHTML = '<i data-lucide="edit-2" class="w-3 h-3"></i> Edit Session';
-                        editBtn.className = "flex items-center gap-1 text-[9px] font-black text-indigo-500 hover:text-indigo-700 hover:bg-indigo-50 uppercase px-2.5 py-1.5 rounded-lg cursor-pointer";
+                        editBtn.className = "session-edit-btn flex items-center gap-1 text-[9px] font-black uppercase px-2.5 py-1.5 rounded-lg cursor-pointer";
                         editBtn.onclick = () => {
                             if (typeof window.openEditSessionModal === 'function') {
                                 window.openEditSessionModal(name, p, logData);
@@ -21352,7 +21452,7 @@ function showWelcomeScreen() {
     openWelcomeScreensaverOverlay('welcome');
     csWelcomeHideTimer = setTimeout(() => {
         hideWelcomeScreensaver(false);
-    }, 2350);
+    }, 1650); // PASTELFINAL3: welcome auto-cut, fully gone by 2s
 }
 function startScreensaver() {
     try {
@@ -22766,7 +22866,7 @@ window.unlockApp = function() {
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;">
                             <div>
                                 <span style="font-weight:900;font-size:.8rem;color:#0f172a;text-transform:uppercase;">${name}</span>
-                                <span style="margin-left:8px;font-size:.65rem;font-weight:800;color:#6366f1;">${p.id}</span>
+                                <span class="prism-patient-id" style="margin-left:8px;font-size:.65rem;font-weight:800;color:#000;">${p.id}</span>
                             </div>
                             ${status}
                         </div>
@@ -22819,7 +22919,7 @@ window.unlockApp = function() {
                     <div style="background:#fff;border:1px solid #c7d2fe;border-radius:.75rem;padding:.75rem 1rem;margin-bottom:.5rem;display:flex;align-items:center;justify-content:space-between;gap:10px;">
                         <div>
                             <span style="font-weight:900;font-size:.78rem;color:#0f172a;text-transform:uppercase;">${name}</span>
-                            <span style="margin-left:6px;font-size:.62rem;font-weight:800;color:#6366f1;">${p.id}</span>
+                            <span class="prism-patient-id" style="margin-left:6px;font-size:.62rem;font-weight:800;color:#000;">${p.id}</span>
                             <div style="font-size:.65rem;color:#64748b;margin-top:2px;">${p.diag || '—'} • ${consumed} session(s) • Phone: ${p.phone || '—'}</div>
                         </div>
                         <button onclick="dupLoadPatient('${name.replace(/'/g,"\\'")}');document.getElementById('dup-detect-banner').remove();"

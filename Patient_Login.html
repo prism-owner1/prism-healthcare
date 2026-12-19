@@ -8,6 +8,7 @@
     <!-- PWA & Mobile App Support -->
     <link rel="manifest" href="patient-manifest.json">
     <meta name="theme-color" content="#4f46e5">
+    <meta name="portal-version" content="PORTAL15-20261219">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -204,7 +205,7 @@
             width: 34px; height: 34px; border-radius: 10px; font-size: 16px; font-weight: 800; flex: none; }
         #portal-video-el { width: 100%; max-height: 72vh; display: block; background: #000; }
 
-        /* UIFIX32: plan inactive (>15 days / closed) - exercises page shows
+        /* PORTAL15: plan inactive (15+ days after close / 15+ days inactive) - exercises page shows
            only attend-session message; portal itself stays accessible */
         body.portal-plan-inactive #home-instructions-section,
         body.portal-plan-inactive #portal-precaution-fallback { display: none !important; }
@@ -1714,9 +1715,9 @@
             setPortalLanguage(initial);
         })();
 
-        // EXERCISE EXPIRY (UIFIX25-20261216): exercises expire only when the
-        // patient has continuously not attended a session for more than
-        // 15 days. Anchor = latest of (a) most recent attended session,
+        // EXERCISE EXPIRY (UIFIX25-20261216, PORTAL15-20261219): exercises
+        // expire only when the patient has continuously not attended a
+        // session for 15+ days (same boundary as PMS EXDEL15 deletion). Anchor = latest of (a) most recent attended session,
         // (b) latest exercise prescription date (ex[7]) — a plan prescribed
         // today can never be expired today — and (c) earliest log/enrollment
         // date only when neither of the above exists. Missing/unparseable
@@ -1777,7 +1778,7 @@
                 const daysSince = Math.round((Date.UTC(+todayYMD.slice(0, 4), +todayYMD.slice(5, 7) - 1, +todayYMD.slice(8, 10)) - Date.UTC(+anchor.slice(0, 4), +anchor.slice(5, 7) - 1, +anchor.slice(8, 10))) / 86400000);
                 const exp = new Date(Date.UTC(+anchor.slice(0, 4), +anchor.slice(5, 7) - 1, +anchor.slice(8, 10)) + 15 * 86400000);
                 const expiredOn = exp.getUTCFullYear() + '-' + String(exp.getUTCMonth() + 1).padStart(2, '0') + '-' + String(exp.getUTCDate()).padStart(2, '0');
-                return { anchorDate: anchor, anchorKind: anchorKind, lastSessionDate: lastSession, lastPrescribedDate: lastPrescribed, daysSince: daysSince, daysLeft: 15 - daysSince, expired: daysSince > 15, expiredOn: expiredOn };
+                return { anchorDate: anchor, anchorKind: anchorKind, lastSessionDate: lastSession, lastPrescribedDate: lastPrescribed, daysSince: daysSince, daysLeft: 15 - daysSince, expired: daysSince >= 15, expiredOn: expiredOn };
             } catch (e) { return null; }
         }
 
@@ -1874,8 +1875,9 @@ Thank you!`;
         }
 
 
-        // UIFIX32: only message on Exercises page when plan inactive
-        // (closed case or >15 days without attending). No exercise list,
+        // PORTAL15: only message on Exercises page when plan inactive
+        // (15+ days after case close, or 15+ days without attending).
+        // No exercise list,
         // videos or instructions are rendered in this state.
         function inactiveExerciseHtml(isHi, info) {
             const lastTxt = (info && (info.lastSessionDate || info.anchorDate)) ? formatDate(info.lastSessionDate || info.anchorDate) : '';
@@ -1906,9 +1908,13 @@ Thank you!`;
             // EXERCISE EXPIRY (2026-11-14): no badge, and an expired routine is
             // never shown to the patient — only the booking prompt below.
             const expInfo = getPatientExerciseExpiry();
-            // UIFIX32: closed case or >15 continuous days without attending:
-            // exercises are NOT shown at all, only attend-session message.
-            const planInactive = (typeof portalCaseIsClosed === 'function' && portalCaseIsClosed()) || !!(expInfo && expInfo.expired);
+            // PORTAL15 (2026-12-19): a closed/discharged case does NOT hide
+            // exercises immediately. They stay visible until 15+ days after
+            // the case-close date, or 15+ days inactive, whichever first
+            // (same rule as PMS EXDEL15 auto-delete). Active/recent = visible.
+            const planInactive = (typeof portalExercisePlanInactive === 'function')
+                ? portalExercisePlanInactive(expInfo)
+                : !!(expInfo && expInfo.expired);
             document.body.classList.toggle('portal-plan-inactive', planInactive);
             if (planInactive) {
                 if (badgeCountEl) badgeCountEl.innerText = 0;
@@ -2878,6 +2884,80 @@ Thank you!`;
                 return seen ? closed : false;
             } catch (e) { return false; }
         }
+
+        /* PORTAL15 (2026-12-19): exercise visibility after case close.
+           Root cause of "case close ke 2 din baad exercise nahi dikh raha":
+           renderExerciseList treated portalCaseIsClosed() alone as inactive,
+           hiding exercises the moment a case closed, ignoring the date.
+           Fix: closed/discharged hides exercises only at 15+ days after the
+           close date, or 15+ days since last session/prescription anchor
+           (inactive), whichever comes first — matching PMS EXDEL15.
+           Close date sources, in order: balance.closedDate (and aliases)
+           from backend, else latest 'Case Closed' log row that is not
+           followed by a restart/session. No usable date = fail open
+           (visible), relying on the inactive-anchor rule to hide later. */
+        function portalParseDayMs(v) {
+            try {
+                if (!v) return NaN;
+                var str = String(v).trim();
+                var m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+                var d = new Date(str);
+                if (isNaN(d.getTime())) return NaN;
+                return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+            } catch (e) { return NaN; }
+        }
+        function portalCaseClosedDateMs() {
+            try {
+                var bal = patientBalance || {};
+                var fields = [bal.closedDate, bal.closeDate, bal.dischargeDate, bal.dischargedDate, bal.caseClosedDate, bal.statusDate];
+                for (var i = 0; i < fields.length; i++) {
+                    var ms = portalParseDayMs(fields[i]);
+                    if (!isNaN(ms)) return ms;
+                }
+                var latestClose = NaN, latestReopen = NaN;
+                (patientLogs || []).forEach(function(r) {
+                    if (!r) return;
+                    var t = String(r[7] || '').trim().toLowerCase();
+                    var ms = portalParseDayMs(r[8]) ;
+                    if (isNaN(ms)) ms = portalParseDayMs(r[0]);
+                    if (isNaN(ms)) return;
+                    if (t === 'case closed' || t === 'discharged' || t === 'case discharged') {
+                        if (isNaN(latestClose) || ms > latestClose) latestClose = ms;
+                    } else if (t === 'case restarted' || t === 'case reopened' || t === 'enrollment' || t.indexOf('session') !== -1 || t.indexOf('rehab') !== -1) {
+                        if (isNaN(latestReopen) || ms > latestReopen) latestReopen = ms;
+                    }
+                });
+                // A session/restart after the close means the case came back
+                // to life; that old close date must not hide exercises.
+                if (!isNaN(latestClose) && !isNaN(latestReopen) && latestReopen > latestClose) return NaN;
+                return latestClose;
+            } catch (e) { return NaN; }
+        }
+        function portalExercisePlanInactive(expInfo) {
+            try {
+                var inactive15 = !!(expInfo && expInfo.expired);
+                if (!(typeof portalCaseIsClosed === 'function' && portalCaseIsClosed())) {
+                    return inactive15;
+                }
+                var closedMs = portalCaseClosedDateMs();
+                if (!isNaN(closedMs)) {
+                    var now = new Date();
+                    var todayMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+                    var closedAge = Math.round((todayMs - closedMs) / 86400000);
+                    var anchorMs = expInfo ? portalParseDayMs(expInfo.anchorDate) : NaN;
+                    var activityAfterClose = (!isNaN(anchorMs) && anchorMs > closedMs);
+                    if (!activityAfterClose && closedAge >= 15) return true;
+                    // Closed recently: still hide if already 15+ days inactive.
+                    return inactive15;
+                }
+                // Closed but no close date available: fall back to the
+                // 15-day inactive anchor only (fail open when no dates).
+                return inactive15;
+            } catch (e) { return !!(expInfo && expInfo.expired); }
+        }
+        window.__portalExercisePlanInactive = portalExercisePlanInactive;
+        window.__portalCaseClosedDateMs = portalCaseClosedDateMs;
 
 
         /* UIFIX43 FINAL: mobile-only v9 profile redesign. Rendered from the

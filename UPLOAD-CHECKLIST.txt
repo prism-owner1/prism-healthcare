@@ -1,0 +1,53 @@
+Prism PMS - FINAL pack (19 Dec 2026, shaam ke saare badlav)
+Purane saare pack chhodo, sirf ye wala use karo.
+
+Repo root me ye 6 file upload karo:
+1. pms.html
+2. dashboard.js
+3. appointments.js
+4. app-main.js
+5. service-worker.js   <- ye mat bhoolna, purana cache yahi saaf karega
+6. Patient_Login.html  <- patient portal exercise fix (PORTAL15)
+
+Phir commit karke Ctrl+Shift+R karo.
+Ek baar purani screen aaye to page band karke dobara kholo.
+
+Is pack me hai:
+- Fixed login screen, dashboard pastel card, Total Sessions neela, Outstanding Dues laal
+- Appointment drag-and-drop (Booked + attended/walk-in dono), text select nahi hoga
+- Today Timeline poora hataya, Week Calendar full width
+- Mobile par Upcoming Appointments list
+- Popup saaf, button chhote; Mark Arrived, Reschedule Series, Stop Repeat hataye
+- Popup me Log Session pehla button, bahar click par popup band
+- Log me attended session card drag karke date/time badalna
+- EDIT SESSION button safed text me saaf
+
+Upload ke baad check:
+1. Appointment me Today Timeline na dikhe
+2. Mobile par Upcoming list dikhe
+3. Ek attended patient drag karke dusre time par le jao
+- Refresh par blue splash screen nahi aayegi, seedha app ya lock screen
+- Attended/walk-in Correct time ab reload ke baad bhi naya time rakhega
+- Log Sessions selected patient white card, black text; Edit Session black on white, hover blue; Delete red, hover red
+- Log buttons screenshot jaise: REMIND amber, TOPUP mint, PACKAGE lavender, EDIT DETAILS solid purple, CLOSE plain grey; Edit Session plain blue, Delete plain red
+- Log buttons click/active/focus par background nahi badlega, sirf same colour me halka hover
+- Recent Sessions card safed/halka mint, teal border
+- Log Session form bilkul screenshot jaisa: ADD ROM / RE-ASSESSMENT halka lavender, neela text (MODWHITE1-20261219)
+- ADD MODALITIES bar ADD ROM / RE-ASSESSMENT line jaisa: halka lavender, neela text, "0 selected" grey right me (PASTELFINAL2-20261219, verified computed lavender)
+- Sidebar neeche version dikhega: v19Dec-PASTELFINAL2 — ye dikhe to latest file load hui hai
+- Billing date-range panel safed, labels grey/kale padhe jayenge, CLEAR RANGE halka grey kala text, Export CSV neela safed text (PASTELFINAL2-20261219)
+- Login FINAL pastel design: MOVE BETTER bada text + safed box, mobile/tablet box center gradient ke saath, neeche switch/staff text nahi (PASTELFINAL2-20261219)
+- Login ke baad main PMS screen pastel background (pink/blue/mint), saari details/cards waisi hi
+
+- Idle screen saver pastel (5 minute khali rehne par, logo ke peeche white wala nahi, tap par wapas PMS)
+- Dashboard ke 4 card par hover effect (lift + shadow)
+- Sidebar version: v19Dec-PASTELFINAL2
+- Welcome screen FINAL v3 minimal pastel: plain logo, sirf Good evening + naam gradient, zoom-out open, 2 second me auto-cut, koi details nahi (PASTELFINAL3-20261219)
+- Patient ID (POC26/1094 / PHC...) har jagah BLACK bold — list, search, detail, billing, due cards (PASTELFINAL3-20261219)
+- Sidebar version: v19Dec-PASTELFINAL3
+
+- EXDEL15: case close/discharge ke 15 din baad, ya 15 din inactive (7 din na aaye + 8 aur) rehne par patient ki prescribed exercise apne aap delete (sirf exercise, patient/session/billing history nahi) (EXDEL15-20261219)
+- Sidebar version: v19Dec-EXDEL15
+
+- PORTAL15: patient portal me case close/discharge ke 2 din baad exercise gayab nahi hogi; exercise 15 din tak dikhegi, 15+ din baad (ya 15+ din inactive) hide hogi (PORTAL15-20261219)
+- Upload ke baad patient portal hard-refresh (Ctrl+Shift+R) karke check karo

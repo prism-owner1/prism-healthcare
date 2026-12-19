@@ -5,7 +5,7 @@
     plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
     card:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/></svg>',
     activity:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h4l2.5-6 4 12L17 12h3"/></svg>',
-    rupee:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M6 3h12M6 8h12M9 13c6.5 0 6.5-5 0-5H6l6.5 5L6 21"/></svg>',
+    rupee:'<span class="dash-rupee-ico" aria-hidden="true">₹</span>',
     users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M16 5.2a3.5 3.5 0 0 1 0 5.9M18.5 15.4c1.6.7 2.6 2.2 3 4.6"/></svg>',
     warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 20h18.4Z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>',
     chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V11M10 20V5M16 20v-7M21 20H3"/></svg>',
@@ -170,11 +170,20 @@
       svg.appendChild(el("text",{x:padL-9,y:y+4,"text-anchor":"end","font-size":12,"font-weight":600,fill:"#8a99b0"},
         fmtShort(Math.round(max*g/4))));
     }
+    var defs = el("defs",{});
+    [["dash-stripe-poc","#037fc0","#2b97cf"],["dash-stripe-phc","#f08a24","#f6a24d"]].forEach(function(p){
+      var pat = el("pattern",{id:p[0],width:11,height:11,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"});
+      pat.appendChild(el("rect",{x:0,y:0,width:11,height:11,fill:p[1]}));
+      pat.appendChild(el("rect",{x:0,y:0,width:2.2,height:11,fill:p[2]}));
+      defs.appendChild(pat);
+    });
+    svg.appendChild(defs);
     var slot = plotW/data.length, barW = Math.min(64, slot*0.52);
+    var maxIdx = totals.indexOf(Math.max.apply(null, totals));
     data.forEach(function(b,i){
       var cx = padL + slot*i + slot/2, x = cx - barW/2, base = padT + plotH;
       var hPoc = plotH*b.poc/max, hPhc = plotH*b.phc/max;
-      var r = Math.min(9, barW/3), topY = base-hPoc-hPhc;
+      var r = barW/2, topY = base-hPoc-hPhc;
       var gEl = el("g",{"class":"dash-bar",tabindex:"0",role:"button",
         "aria-label":(b.title || b.label)+" collection details, total "+inr(totals[i]),
         "data-dash-period-key":b.key,"data-dash-period-type":b.period});
@@ -190,13 +199,29 @@
           }
         });
       })(b);
-      if (hPoc > 0)
-        gEl.appendChild(el("path",{d:"M"+x+" "+base+" V"+(base-hPoc)+" H"+(x+barW)+" V"+base+" Z",fill:"#0d9488"}));
+      gEl.appendChild(el("rect",{x:x,y:padT,width:barW,height:plotH,rx:r,fill:"#e9edeb"}));
+      if (hPoc > 0){
+        var pocTop = base-hPoc, pocRx = hPhc > 0 ? 0 : r;
+        gEl.appendChild(el("path",{d:"M"+x+" "+(base-r)+" Q"+x+" "+base+" "+(x+r)+" "+base+
+          " H"+(x+barW-r)+" Q"+(x+barW)+" "+base+" "+(x+barW)+" "+(base-r)+
+          " V"+(pocTop+pocRx)+(pocRx?" Q"+(x+barW)+" "+pocTop+" "+(x+barW-r)+" "+pocTop+
+          " H"+(x+r)+" Q"+x+" "+pocTop+" "+x+" "+(pocTop+pocRx):" H"+x)+" Z",fill:"url(#dash-stripe-poc)"}));
+      }
       if (hPhc > 0)
         gEl.appendChild(el("path",{d:"M"+x+" "+(base-hPoc)+" V"+(topY+r)+" Q"+x+" "+topY+" "+(x+r)+" "+topY+
-          " H"+(x+barW-r)+" Q"+(x+barW)+" "+topY+" "+(x+barW)+" "+(topY+r)+" V"+(base-hPoc)+" Z",fill:"#f59e0b"}));
-      if (totals[i] > 0)
-        gEl.appendChild(el("text",{x:cx,y:topY-9,"text-anchor":"middle","font-size":12.5,"font-weight":800,fill:"#16233a"},fmtShort(totals[i])));
+          " H"+(x+barW-r)+" Q"+(x+barW)+" "+topY+" "+(x+barW)+" "+(topY+r)+" V"+(base-hPoc)+" Z",fill:"url(#dash-stripe-phc)"}));
+      if (totals[i] > 0){
+        gEl.appendChild(el("circle",{cx:cx,cy:topY,r:8,fill:hPhc>0?"#f08a24":"#037fc0",stroke:"#fff","stroke-width":3.5}));
+        if (i === maxIdx){
+          var tw = 118, tx = Math.max(padL, Math.min(cx-tw/2, W-padR-tw)), ty = Math.max(2, topY-58);
+          gEl.appendChild(el("path",{d:"M"+(cx-7)+" "+(ty+44)+" L"+cx+" "+(ty+54)+" L"+(cx+7)+" "+(ty+44)+" Z",fill:"#0b3d3a"}));
+          gEl.appendChild(el("rect",{x:tx,y:ty,width:tw,height:46,rx:13,fill:"#0b3d3a"}));
+          gEl.appendChild(el("text",{x:tx+tw/2,y:ty+18,"text-anchor":"middle","font-size":11,"font-weight":600,fill:"#bfe3dd"},b.label));
+          gEl.appendChild(el("text",{x:tx+tw/2,y:ty+38,"text-anchor":"middle","font-size":16,"font-weight":800,fill:"#fff"},fmtShort(totals[i])));
+        } else {
+          gEl.appendChild(el("text",{x:cx,y:topY-16,"text-anchor":"middle","font-size":12.5,"font-weight":800,fill:"#16233a"},fmtShort(totals[i])));
+        }
+      }
       gEl.appendChild(el("text",{x:cx,y:base+23,"text-anchor":"middle","font-size":13,"font-weight":650,fill:"#6b7a90"},b.label));
       svg.appendChild(gEl);
     });
@@ -949,7 +974,8 @@
     node.removeAttribute("style");
     node.innerHTML =
       '<div class="dash-stat-top"><span class="dash-stat-ico">' + ICONS[icon] + '</span>' +
-      '<span class="dash-delta" id="' + deltaId + '"></span></div>' +
+      '<span class="dash-delta" id="' + deltaId + '"></span>' +
+      '<span class="dash-stat-dots" aria-hidden="true">\u2022\u2022\u2022</span></div>' +
       '<div class="dash-stat-label">' + label + '</div>';
     valueEl.className = "dash-stat-value";
     node.appendChild(valueEl);
@@ -964,6 +990,12 @@
     sub.className = "dash-stat-sub";
     if (subBuilder) subBuilder(sub);
     node.appendChild(sub);
+    var mini = document.createElement("div");
+    mini.className = "dash-stat-mini"; mini.setAttribute("aria-hidden","true");
+    mini.innerHTML = [22,34,28,44,38,52,16].map(function(h,i){
+      return '<i class="' + (i===6 ? "dark" : "") + '" style="height:' + h + 'px"></i>';
+    }).join("");
+    node.appendChild(mini);
     return node;
   }
 
@@ -1071,8 +1103,8 @@
       '<button type="button" class="active" data-dash-period="week">Week</button>' +
       '<button type="button" data-dash-period="month">Month</button>' +
       '<button type="button" data-dash-period="year">Year</button></div></div>' +
-      '<div class="dash-legend"><span><i class="dash-dot" style="background:#0d9488"></i>POC collection</span>' +
-      '<span><i class="dash-dot" style="background:#f59e0b"></i>PHC collection</span>' +
+      '<div class="dash-legend"><span><i class="dash-dot" style="background:#037fc0"></i>POC collection</span>' +
+      '<span><i class="dash-dot" style="background:#f08a24"></i>PHC collection</span>' +
       '<span style="margin-left:auto" id="dash-chart-total">Total ₹0</span></div>' +
       '<div class="dash-chart-wrap"><svg id="dash-collection-chart" viewBox="0 0 720 300" role="img" ' +
       'aria-label="Bar chart of POC and PHC collection"></svg></div>' +
