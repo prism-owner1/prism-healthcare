@@ -1,16 +1,16 @@
-/* Extracted from Prism-ClinioSphere-EMR-WhatsApp-Final.html (UIFIX5-20261214). Load order/position unchanged. */
-        // ─── 1. CLIENT SHIELD & SPEED OPTIMIZER ───
+ 
+        
         (function() {
             const isDebug = window.location.search.includes('debug=true');
             if (!isDebug) {
-                // Silence all standard console printing
+                
                 const noop = function() {};
                 ['log', 'debug', 'info', 'warn', 'table'].forEach(m => { console[m] = noop; });
 
-                // Block right-click context menu
+                
                 document.addEventListener('contextmenu', function(e) { e.preventDefault(); return false; }, false);
 
-                // Block F12, Ctrl+Shift+I/J/C, Ctrl+U (Inspect and View Source)
+                
                 document.addEventListener('keydown', function(e) {
                     if (e.key === 'F12' || e.keyCode === 123) { e.preventDefault(); return false; }
                     if (e.ctrlKey && e.shiftKey && ['I','J','C','i','j','c'].includes(e.key)) { e.preventDefault(); return false; }
@@ -20,16 +20,16 @@
             }
         })();
 
-        // ─── HIGH-PERFORMANCE SMART LUCIDE ICON BATCHER ───
+        
         (function() {
             if (!window.lucide || typeof window.lucide.createIcons !== 'function') return;
             const _origCreateIcons = window.lucide.createIcons.bind(window.lucide);
             let _pendingRaf = null;
 
             window.lucide.createIcons = function(options) {
-                // PERF-20261218: lucide <i data-lucide> ko <svg> se badal deta
-                // hai, isliye bache hue data-lucide hi naye icons hain. Naya
-                // icon na ho toh poora DOM scan hi skip.
+                
+                
+                
                 if (options && options.root) {
                     var root = options.root;
                     if (root && root.querySelector && !root.querySelector('[data-lucide]')) return;
@@ -37,7 +37,7 @@
                     return;
                 }
                 if (!document.querySelector('[data-lucide]')) return;
-                // Unscoped calls: batch to single animation frame
+                
                 if (_pendingRaf) return;
                 _pendingRaf = requestAnimationFrame(() => {
                     _pendingRaf = null;
@@ -47,11 +47,11 @@
             };
         })();
 
-        // ---------- UIFIX4: ONE EXACT A4 BILL FORMAT EVERYWHERE ----------
-        // Desktop, phone, print, PDF and WhatsApp all use the same 794x1123
-        // A4 page (bill.html reference). On a narrow phone the whole page is
-        // scaled down proportionally to fit the width; the header, patient /
-        // provider grid, table and QR footer never reflow into a phone layout.
+        
+        
+        
+        
+        
         function adjustBillScale() {
             const container = document.getElementById('bill-content-pages');
             if (!container) return;
@@ -88,9 +88,9 @@
             });
         }
         window.adjustBillScale = adjustBillScale;
-    // UIFIX4: print exactly the bill pages. The modal normally lives inside
-    // #app-root; move it to <body> for printing so print CSS can hide
-    // everything else, then restore it afterwards.
+    
+    
+    
     let _billPrintHome = null;
     function moveBillModalForPrint(){
         const modal = document.getElementById('bill-modal');
@@ -113,7 +113,7 @@
     window.addEventListener('beforeprint', moveBillModalForPrint);
     window.addEventListener('afterprint', restoreBillModalAfterPrint);
 
-        // ---------- UIFIX4: MODALITIES HIDDEN BEHIND ADD BAR ----------
+        
         window.setModalitiesPanel = function (kind, open) {
             const ids = kind === 'es'
                 ? { panel: 'es-modalities-panel', toggle: 'es-modalities-toggle' }
@@ -132,13 +132,13 @@
         window.addEventListener('resize', adjustBillScale);
         window.addEventListener('orientationchange', () => setTimeout(adjustBillScale, 80));
 
-        // ---------- LOCK SCREEN LOGIC ----------
+        
 
         const getLocalISOString = () => new Date().toLocaleDateString('sv-SE');
 function updateLiveClock() {
     const now = new Date();
 
-    // Format Date (e.g., Wed, 29 Jul 2026)
+    
     const dateStr = now.toLocaleDateString('en-IN', {
         timeZone: 'Asia/Kolkata',
         weekday: 'short',
@@ -147,7 +147,7 @@ function updateLiveClock() {
         year: 'numeric'
     });
 
-    // Format Time (e.g., 05:00:48 PM)
+    
     const timeStr = now.toLocaleTimeString('en-IN', {
         timeZone: 'Asia/Kolkata',
         hour: '2-digit',
@@ -163,7 +163,7 @@ function updateLiveClock() {
         timeEl.innerText = timeStr;
     }
 
-    // Keep Lock Showcase clock synced
+    
     const lsTimeEl = document.getElementById('lock-showcase-time');
     const lsDateEl = document.getElementById('lock-showcase-date');
     if (lsTimeEl && lsDateEl) {
@@ -171,7 +171,7 @@ function updateLiveClock() {
         lsDateEl.innerText = dateStr;
     }
 
-    // Keep Ambient Screensaver Clock in sync (no duplicate timer needed)
+    
     const wsHmEl = document.getElementById('cs-ws-clock-hm');
     const wsAmpmEl = document.getElementById('cs-ws-clock-ampm');
     const wsDateEl = document.getElementById('cs-ws-clock-date');
@@ -219,12 +219,12 @@ setInterval(updateLiveClock, 1000);
     if (registryDateEl) registryDateEl.value = todayStr;
     if (window.lucide) lucide.createIcons();
 
-    // 1. INSTANT STARTUP: Paint existing patient records & stats in < 30ms from local cache
+    
     if (typeof loadLocalDataSnapshot === 'function') {
         loadLocalDataSnapshot();
     }
 
-    // Refresh audit telemetry display, personalized greeting, and role permissions immediately
+    
     if (typeof updateAuditTelemetryDisplay === 'function') updateAuditTelemetryDisplay();
     if (typeof updateUserGreeting === 'function') updateUserGreeting();
     if (typeof applyRolePermissions === 'function') applyRolePermissions();
@@ -232,30 +232,30 @@ setInterval(updateLiveClock, 1000);
     if (typeof updateScreensaverIdleUI === 'function') updateScreensaverIdleUI();
     if (typeof markActiveSortMenuItem === 'function') markActiveSortMenuItem();
 
-    // Animate Welcome Screen once right after interactive login
+    
     if (window._pendingWelcomeScreen) {
         window._pendingWelcomeScreen = false;
         if (typeof window.showWelcomeScreen === 'function') window.showWelcomeScreen();
     }
 
-    // Initialize the inactivity tracking timer immediately upon unlock
+    
     if (window.resetInactivityTimer) resetInactivityTimer();
 
-    // UIFIX12: Today's Expenditure paints instantly from the local cache;
-    // finance data prefetches in the background in parallel with the main
-    // sync, so the registry amount never waits on Apps Script.
+    
+    
+    
     if (typeof renderRegistryExpenditureSummary === 'function') renderRegistryExpenditureSummary();
     if (typeof loadFinanceData === 'function') loadFinanceData();
 
-    // 2. BACKGROUND SYNC: Defer network fetch by 500ms so UI renders first
+    
     setTimeout(() => { loadAdminData(false); }, 500);
 }
 
 
 
-   // PHONEFIX-20261216: phone inputs hold ONLY the 10-digit mobile number.
-   // A pasted/typed +91, 91 or 0 prefix is stripped automatically; the
-   // country code is added back only when opening WhatsApp.
+   
+   
+   
 function setupPhoneInputFormatting(inputElement) {
     if (!inputElement) return;
     inputElement.type = 'tel';
@@ -273,21 +273,21 @@ function setupPhoneInputFormatting(inputElement) {
 document.addEventListener('DOMContentLoaded', function() {
     if (window.lucide) lucide.createIcons();
     
-    // Setup formatting for the main patient registration inputs
+    
     setupPhoneInputFormatting(document.getElementById('en-phone'));
     setupPhoneInputFormatting(document.getElementById('en-phone2'));
     setupPhoneInputFormatting(document.getElementById('ep-phone'));
     setupPhoneInputFormatting(document.getElementById('ep-phone2'));
     setupPhoneInputFormatting(document.getElementById('en-emerg-phone'));
 
-    // Pre-load local snapshot into memory so dashboard is primed
+    
     try {
         if (typeof loadLocalDataSnapshot === 'function') {
             loadLocalDataSnapshot();
         }
     } catch(e) {}
 
-    // Auto-unlock if a valid session already exists (survives refresh), with mobile-resilient inactivity expiration
+    
     try {
         const isUnlocked = localStorage.getItem('prism_unlocked') === '1';
         const lastActStr = localStorage.getItem('prism_last_activity');
@@ -295,7 +295,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const now = Date.now();
         const INACTIVITY_MS = 5 * 60 * 1000;
         if (isUnlocked && lastAct > 0 && (now - lastAct >= INACTIVITY_MS) && !isAutoLogoutPaused()) {
-            // Session expired while mobile browser/tab was sleeping or closed
+            
             localStorage.removeItem('prism_unlocked');
             localStorage.removeItem('prism_last_activity');
             sessionStorage.removeItem('prism_session_id');
@@ -323,7 +323,7 @@ document.addEventListener('DOMContentLoaded', function() {
     lucide.createIcons();
 }
 
-let lockPasswordBusy = false; // SCREENSAVER + LOGIN FIX 2026-12-08: double-submit guard
+let lockPasswordBusy = false; 
 async function checkLockPassword() {
     const user = document.getElementById('lock-username').value.trim();
     const val = document.getElementById('lock-password').value;
@@ -338,7 +338,7 @@ async function checkLockPassword() {
         card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
         return;
     }
-    // SCREENSAVER + LOGIN FIX 2026-12-08: ignore a second submit while one is running.
+    
     if (lockPasswordBusy) return;
     lockPasswordBusy = true;
 
@@ -346,10 +346,15 @@ async function checkLockPassword() {
     const devInfo = (typeof getDeviceInfo === 'function') ? getDeviceInfo() : '';
     const normUser = user.toLowerCase();
 
-    // ── FAST-PATH 1: Instant Client-Side Credential Verification (<10ms) ──
-    const isMasterAdmin = (val === "PRISM@PATNA_2026" || val === "PRISM@2026" || val === "admin");
+    
+    const isMasterPassword = (val === "PRISM@PATNA_2026" || val === "PRISM@2026" || val === "admin");
+    const isAdminUsername = (normUser === 'admin' || normUser === 'administrator');
+    const isMasterAdmin = isMasterPassword && isAdminUsername;
     const cachedStaffPass = localStorage.getItem('prism_user_pass_' + normUser);
-    const isCachedStaff = (cachedStaffPass && cachedStaffPass === val);
+    if (isMasterPassword && !isAdminUsername && cachedStaffPass === val) {
+        try { localStorage.removeItem('prism_user_pass_' + normUser); } catch (e) {}
+    }
+    const isCachedStaff = (cachedStaffPass && cachedStaffPass === val && (!isMasterPassword || isAdminUsername));
 
     if (isMasterAdmin || isCachedStaff) {
         errEl.innerText = '';
@@ -358,6 +363,7 @@ async function checkLockPassword() {
             localStorage.setItem('prism_user', user);
             localStorage.setItem('prism_device_user', user);
             localStorage.setItem('prism_mpin_user', user);
+            localStorage.removeItem('prism_device_pin');
             localStorage.setItem('prism_user_pass_' + normUser, val);
             const userProfRaw = localStorage.getItem('prism_user_profile_' + normUser);
             if (userProfRaw) {
@@ -372,7 +378,7 @@ async function checkLockPassword() {
         if (typeof updateUserGreeting === 'function') updateUserGreeting();
         checkAndPromptMPinSetup(user);
 
-        // Background non-blocking session audit log
+        
         fetch(SCRIPT_URL, {
             method: 'POST',
             body: JSON.stringify({
@@ -384,10 +390,11 @@ async function checkLockPassword() {
                 device: devInfo
             })
         }).catch(() => {});
+        lockPasswordBusy = false;
         return;
     }
 
-    // ── FALLBACK: First-time or Remote Server Verification ──
+    
     btn.disabled = true;
     label.style.opacity = '0.7';
     label.innerText = 'Signing in\u2026';
@@ -408,30 +415,26 @@ async function checkLockPassword() {
         });
         const rawText = await response.text();
         let result = null;
-        if (rawText.trim() === "SUCCESS" || rawText.includes("SUCCESS")) {
-            result = { status: 'success' };
-        } else {
-            try {
-                result = JSON.parse(rawText);
-            } catch (e) {
-                if (/SUCCESS|OK/i.test(rawText)) {
-                    result = { status: 'success' };
-                } else {
-                    throw new Error('Server returned an invalid response. Please verify your connection.');
-                }
+        try {
+            result = JSON.parse(rawText);
+        } catch (e) {
+            if (/^\s*(SUCCESS|OK)\s*$/i.test(rawText)) {
+                result = { status: 'success' };
+            } else {
+                throw new Error('Server returned an invalid response. Please verify your connection.');
             }
         }
 
-        if (result && (result.status === 'success' || result.status === 'SUCCESS')) {
+        if (result && (result.status === 'success' || result.status === 'SUCCESS') && !(result.user && result.user.username && String(result.user.username).toLowerCase().trim() !== normUser)) {
             errEl.innerText = '';
             try { 
                 sessionStorage.setItem('prism_user', user); 
                 localStorage.setItem('prism_user', user);
                 localStorage.setItem('prism_device_user', user);
                 localStorage.setItem('prism_mpin_user', user);
+                localStorage.removeItem('prism_device_pin');
                 localStorage.setItem('prism_user_pass_' + normUser, val);
-                if (result.user && result.user.mpin) {
-                    localStorage.setItem('prism_device_pin', result.user.mpin);
+                if (result.user && result.user.mpin && (!result.user.username || String(result.user.username).toLowerCase().trim() === normUser)) {
                     localStorage.setItem('prism_mpin_' + normUser, result.user.mpin);
                 }
                 if (result.user) {
@@ -465,7 +468,7 @@ async function checkLockPassword() {
     }
 }
 
-        // ---------- mPIN CREATE / VERIFY / BIOMETRICS ----------
+        
         async function checkAndPromptMPinSetup(username) {
             try {
                 const u = username || getCurrentUser() || localStorage.getItem('prism_user') || 'admin';
@@ -566,13 +569,13 @@ async function checkLockPassword() {
                 if (res && res.status === 'error') throw new Error(res.message);
                 
                 try { 
-                    localStorage.setItem('prism_device_pin', pin);
+                    localStorage.removeItem('prism_device_pin');
                     localStorage.setItem('prism_device_user', username);
                     localStorage.setItem('prism_mpin_user', username); 
                     localStorage.setItem('prism_mpin_' + username.toLowerCase(), pin);
                 } catch (e) {}
                 
-                // Also update locally cached user row if present
+                
                 if (window.rawUsers && Array.isArray(window.rawUsers)) {
                     const matched = window.rawUsers.find(u => String(u.username || u[0] || '').toLowerCase().trim() === username.toLowerCase().trim());
                     if (matched) {
@@ -584,7 +587,7 @@ async function checkLockPassword() {
                 showToast('Device PIN saved successfully & active for instant login!', 'success');
                 closeMPinSetupModal();
                 
-                // If user management modal is open, refresh the accounts table
+                
                 const umModal = document.getElementById('user-mgmt-modal');
                 if (umModal && !umModal.classList.contains('hidden') && typeof refreshUserAccountsList === 'function') {
                     refreshUserAccountsList();
@@ -623,12 +626,12 @@ async function checkLockPassword() {
         }
     });
 
-    // Put the cursor exactly inside the next empty box
+    
     if (val.length < 4 && boxes[val.length]) {
         boxes[val.length].classList.add('active');
     }
 
-    // Remove cursor when all 4 digits are entered
+    
     if (val.length === 4) {
         boxes.forEach(box => box.classList.remove('active'));
         checkMPinLogin();
@@ -670,7 +673,7 @@ let mpinVisible = false;
                 let cleanDisplayName = '';
                 if (savedUser) {
                     try {
-                        const cachedProf = localStorage.getItem('prism_user_profile_' + String(savedUser).toLowerCase().trim()) || localStorage.getItem('prism_user_profile');
+                        const cachedProf = localStorage.getItem('prism_user_profile_' + String(savedUser).toLowerCase().trim());
                         if (cachedProf) {
                             const parsed = JSON.parse(cachedProf);
                             if (parsed && (parsed.displayName || parsed.name)) {
@@ -681,7 +684,9 @@ let mpinVisible = false;
                 }
                 if (cleanDisplayName) {
                     displayEl.innerText = `${cleanDisplayName} • Quick PIN Access`;
-                } else if (savedUser && savedUser !== 'admin') {
+                } else if (savedUser && String(savedUser).toLowerCase().trim() === 'admin') {
+                    displayEl.innerText = 'Administrator • Quick PIN Access';
+                } else if (savedUser) {
                     displayEl.innerText = `@${savedUser} • Quick PIN Access`;
                 } else {
                     displayEl.innerText = 'Enter 4-Digit Device PIN • Instant Access';
@@ -715,7 +720,7 @@ let mpinVisible = false;
 
         let mpinLoginBusy = false;
         async function checkMPinLogin() {
-            if (mpinLoginBusy) return;          // ignore auto-submit + button-click duplicates
+            if (mpinLoginBusy) return;          
             mpinLoginBusy = true;
             try { await checkMPinLoginInner(); }
             finally { mpinLoginBusy = false; }
@@ -729,14 +734,20 @@ let mpinVisible = false;
 
             const activeSess = (typeof generateNewSessionId === 'function') ? generateNewSessionId() : getCurrentSessionId();
             const devId = getDeviceDescription();
-            const savedDevicePin = localStorage.getItem('prism_device_pin');
-            const savedDeviceUser = localStorage.getItem('prism_device_user') || localStorage.getItem('prism_mpin_user') || 'admin';
-
-            // ── FAST-PATH: Instant Local Device PIN Match (<10ms) ──
-            if (savedDevicePin && savedDevicePin === pin) {
+            const savedDeviceUser = (localStorage.getItem('prism_device_user') || localStorage.getItem('prism_mpin_user') || '').trim();
+            try { localStorage.removeItem('prism_device_pin'); } catch (e) {}
+            if (!savedDeviceUser) {
+                if (errEl) errEl.innerText = 'Please sign in with username and password first.';
+                const pinInput0 = document.getElementById('lock-mpin-input');
+                if (pinInput0) pinInput0.value = '';
+                renderMPinDots();
+                return;
+            }
+            const cachedMpin = localStorage.getItem('prism_mpin_' + savedDeviceUser.toLowerCase());
+            if (cachedMpin && cachedMpin === pin) {
                 if (errEl) errEl.innerText = '';
-                try { 
-                    sessionStorage.setItem('prism_user', savedDeviceUser); 
+                try {
+                    sessionStorage.setItem('prism_user', savedDeviceUser);
                     localStorage.setItem('prism_user', savedDeviceUser);
                     localStorage.setItem('prism_device_user', savedDeviceUser);
                     localStorage.setItem('prism_mpin_user', savedDeviceUser);
@@ -751,14 +762,12 @@ let mpinVisible = false;
                 }
                 unlockApp();
                 if (typeof updateUserGreeting === 'function') updateUserGreeting();
-
-                // Non-blocking background session logging
                 fetch(SCRIPT_URL, {
                     method: 'POST',
-                    body: JSON.stringify({ 
-                        action: "verifyMPin", 
-                        username: savedDeviceUser, 
-                        mpin: pin, 
+                    body: JSON.stringify({
+                        action: "verifyMPin",
+                        username: savedDeviceUser,
+                        mpin: pin,
                         clientToken: APP_CLIENT_TOKEN,
                         sessionId: activeSess,
                         device: devId
@@ -767,51 +776,11 @@ let mpinVisible = false;
                 return;
             }
 
-            // Also check username-specific cache if exists
-            const cachedMpin = savedDeviceUser ? localStorage.getItem('prism_mpin_' + savedDeviceUser.toLowerCase()) : null;
-            if (cachedMpin && cachedMpin === pin) {
-                if (errEl) errEl.innerText = '';
-                localStorage.setItem('prism_device_pin', pin);
-                localStorage.setItem('prism_device_user', savedDeviceUser);
-                try { 
-                    sessionStorage.setItem('prism_user', savedDeviceUser); 
-                    localStorage.setItem('prism_user', savedDeviceUser);
-                    localStorage.setItem('prism_mpin_user', savedDeviceUser);
-                    const userProfRaw = localStorage.getItem('prism_user_profile_' + savedDeviceUser.toLowerCase());
-                    if (userProfRaw) {
-                        localStorage.setItem('prism_user_profile', userProfRaw);
-                        sessionStorage.setItem('prism_user_profile', userProfRaw);
-                    }
-                } catch (e) {}
-                if (typeof startNewSession === 'function') {
-                    startNewSession(savedDeviceUser, 'Device PIN', activeSess, true);
-                }
-                unlockApp();
-                if (typeof updateUserGreeting === 'function') updateUserGreeting();
-
-                fetch(SCRIPT_URL, {
-                    method: 'POST',
-                    body: JSON.stringify({ 
-                        action: "verifyMPin", 
-                        username: savedDeviceUser, 
-                        mpin: pin, 
-                        clientToken: APP_CLIENT_TOKEN,
-                        sessionId: activeSess,
-                        device: devId
-                    })
-                }).catch(() => {});
-                return;
-            }
-
-            // ── SERVER VERIFICATION (No ID required - verify by PIN & device) ──
-            // SCREENSAVER + LOGIN FIX 2026-12-08: brief loading state (button disabled
-            // + 'Signing in...' label) so a double-tap cannot submit twice. The fast
-            // paths above are already guarded by mpinLoginBusy in checkMPinLogin().
             if (btn) btn.disabled = true;
             var mpinLabel = document.getElementById('lock-mpin-submit-label');
-            // NOTE: read textContent, not innerText — the button uses
-            // text-transform: uppercase, so innerText returns 'UNLOCK WORKSPACE'
-            // and restoring that would corrupt the stored label text.
+            
+            
+            
             var mpinLabelPrev = mpinLabel ? mpinLabel.textContent : '';
             if (mpinLabel) mpinLabel.innerText = 'Signing in\u2026';
             if (errEl) errEl.innerText = '';
@@ -821,7 +790,7 @@ let mpinVisible = false;
                     method: 'POST',
                     body: JSON.stringify({ 
                         action: "verifyMPin", 
-                        username: savedDeviceUser || "", 
+                        username: savedDeviceUser, 
                         mpin: pin, 
                         clientToken: APP_CLIENT_TOKEN,
                         sessionId: activeSess,
@@ -830,29 +799,29 @@ let mpinVisible = false;
                 });
                 const rawPinText = await response.text();
                 let result = null;
-                if (/SUCCESS|OK/i.test(rawPinText) && !rawPinText.includes("Incorrect")) {
-                    result = { status: 'success' };
-                } else {
-                    try {
-                        result = JSON.parse(rawPinText);
-                    } catch (e) {
+                try {
+                    result = JSON.parse(rawPinText);
+                } catch (e) {
+                    if (/^\s*(SUCCESS|OK)\s*$/i.test(rawPinText)) {
+                        result = { status: 'success' };
+                    } else {
                         throw new Error('Server returned an invalid response.');
                     }
                 }
 
-                if (result && (result.status === 'success' || result.valid)) {
-                    const userObj = result.user || {};
-                    const finalUser = userObj.username || savedDeviceUser || 'admin';
+                if (result && (result.status === 'success' || result.valid) && !(result.user && result.user.username && String(result.user.username).toLowerCase().trim() !== savedDeviceUser.toLowerCase())) {
+                    const finalUser = savedDeviceUser;
 
                     try { 
                         sessionStorage.setItem('prism_user', finalUser); 
                         localStorage.setItem('prism_user', finalUser);
-                        localStorage.setItem('prism_device_pin', pin);
+                        localStorage.removeItem('prism_device_pin');
                         localStorage.setItem('prism_device_user', finalUser);
                         localStorage.setItem('prism_mpin_user', finalUser);
                         localStorage.setItem('prism_mpin_' + finalUser.toLowerCase(), pin);
                         if (result.user) {
                             localStorage.setItem('prism_user_profile', JSON.stringify(result.user));
+                            localStorage.setItem('prism_user_profile_' + finalUser.toLowerCase(), JSON.stringify(result.user));
                             sessionStorage.setItem('prism_user_profile', JSON.stringify(result.user));
                         }
                     } catch (e) {}
@@ -878,17 +847,17 @@ let mpinVisible = false;
             }
         }
 
-        // Cache biometric availability — the WebAuthn check is slow (100ms–1s+), so only run it once per session
-        let _bioAvailCache = null;      // null = unchecked, true/false = cached result
-        let _bioAvailChecking = false;  // guard against concurrent checks
+        
+        let _bioAvailCache = null;      
+        let _bioAvailChecking = false;  
 
         async function checkBiometricAvailability() {
-            // Use cached result instantly (no await needed)
+            
             if (_bioAvailCache !== null) {
                 _applyBiometricButtonVisibility(_bioAvailCache);
                 return;
             }
-            if (_bioAvailChecking) return;   // already in-flight
+            if (_bioAvailChecking) return;   
             _bioAvailChecking = true;
             try {
                 const hasBioSupport = window.PublicKeyCredential &&
@@ -975,7 +944,7 @@ let mpinVisible = false;
                     if (profile) {
                         localStorage.setItem('prism_bio_profile_' + currentUser, JSON.stringify(profile));
                     }
-                    _bioAvailCache = true;    // reset cache so button shows immediately
+                    _bioAvailCache = true;    
                     showToast('Biometrics successfully registered for @' + currentUser + '! You can now unlock via Fingerprint/Face ID.', 'success');
                     checkBiometricAvailability();
                 }
@@ -1003,7 +972,7 @@ let mpinVisible = false;
                 return;
             }
 
-            // A fingerprint / face prompt is already open
+            
             if (bioAbortCtrl) {
                 if (isAuto) return;
                 try { bioAbortCtrl.abort(); } catch (e) {}
@@ -1023,7 +992,7 @@ let mpinVisible = false;
                     timeout: 60000
                 };
 
-                // Tell the browser exactly which registered credential to use
+                
                 const savedCredId = localStorage.getItem('prism_bio_credential_id');
                 if (savedCredId) {
                     try {
@@ -1049,13 +1018,13 @@ let mpinVisible = false;
                 });
 
                 if (assertion) {
-                    // Biometric verification successful on local hardware sensor
+                    
                     const activeSess = (typeof generateNewSessionId === 'function') ? generateNewSessionId() : getCurrentSessionId();
                     
                     try {
                         sessionStorage.setItem('prism_user', bioUser);
                         localStorage.setItem('prism_user', bioUser);
-                        const cachedProf = localStorage.getItem('prism_bio_profile_' + bioUser) || localStorage.getItem('prism_user_profile');
+                        const cachedProf = localStorage.getItem('prism_bio_profile_' + bioUser) || localStorage.getItem('prism_user_profile_' + String(bioUser).toLowerCase());
                         if (cachedProf) {
                             localStorage.setItem('prism_user_profile', cachedProf);
                             sessionStorage.setItem('prism_user_profile', cachedProf);
@@ -1084,11 +1053,11 @@ let mpinVisible = false;
         window.triggerBiometricLogin = triggerBiometricLogin;
 
         function initMPinUI() {
-            warmUpBackend();                        // wakes the Google Script so PIN login is fast
-            showMPinPanel();                        // Show login panel IMMEDIATELY — no waiting
-            // Run biometric check in background; if available it will show the button & auto-prompt
+            warmUpBackend();                        
+            showMPinPanel();                        
+            
             checkBiometricAvailability().then(() => {
-                autoBiometricPrompt();              // shows fingerprint / face scan automatically
+                autoBiometricPrompt();              
             }).catch(() => {});
         }
 
@@ -1115,7 +1084,7 @@ let mpinVisible = false;
             } catch (e) {}
         }
 
-        // ---------- MOBILE SIDEBAR DRAWER ----------        
+        
             function openSidebar() {
             document.getElementById('sidebar').classList.add('sidebar-open');
             document.getElementById('sidebar-overlay').classList.add('active');
@@ -1128,21 +1097,21 @@ let mpinVisible = false;
             if (ov) ov.classList.remove('active');
         }
 
-        // ---------- PWA: SERVICE WORKER REGISTRATION ----------
+        
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('service-worker.js').catch(() => {});
             });
         }
 
-        // ---------- PWA: INSTALL PROMPT ----------
+        
         let deferredInstallPrompt = null;
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
             deferredInstallPrompt = e;
         });
 
-        // ─── APPLICATION SECURITY SIGNATURE & ENCRYPTED ENDPOINT ───
+        
         const APP_CLIENT_TOKEN = "PRISM_SECURE_TOKEN_2026_9xK2";
         const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxkLSLf9qdumnXJEkpgYjJ6sucgp_Rx2NzhkSkINXurrKzknEynBG6nK-caD07OSdm80A/exec";
         const VERIFY_BASE_URL = 'https://prismhealthcare.in/verify.html';
@@ -1217,10 +1186,10 @@ let mpinVisible = false;
             }
         }
 
-// ---- zone map (approximate, in source-image pixel coordinates, 1023 x 723) ----
+
 const IMG_W = 1023, IMG_H = 723;
 const ZONES = [
-  // KNEE / ELBOW (priority zones for assessment auto-select)
+  
   {pose:'Front', label:'Left Knee', x1:108,y1:458,x2:190,y2:492},
   {pose:'Front', label:'Right Knee', x1:190,y1:458,x2:272,y2:492},
   {pose:'Back', label:'Left Knee', x1:750,y1:452,x2:828,y2:486},
@@ -1231,7 +1200,7 @@ const ZONES = [
   {pose:'Back', label:'Left Elbow', x1:683,y1:262,x2:754,y2:298},
   {pose:'Back', label:'Right Elbow', x1:906,y1:262,x2:979,y2:298},
   {pose:'Lateral', label:'Elbow', x1:490,y1:242,x2:568,y2:278},
-  // FRONT
+  
   {pose:'Front', label:'Head / Face', x1:140,y1:20,x2:220,y2:90},
   {pose:'Front', label:'Neck (Sternocleidomastoid)', x1:150,y1:85,x2:230,y2:140},
   {pose:'Front', label:'Left Shoulder (Deltoid)', x1:90,y1:130,x2:150,y2:205},
@@ -1254,7 +1223,7 @@ const ZONES = [
   {pose:'Front', label:'Left Foot / Ankle', x1:108,y1:610,x2:172,y2:662},
   {pose:'Front', label:'Right Foot / Ankle', x1:198,y1:610,x2:262,y2:662},
 
-  // SIDE (lateral)
+  
   {pose:'Lateral', label:'Head / Face', x1:478,y1:28,x2:558,y2:98},
   {pose:'Lateral', label:'Neck', x1:503,y1:90,x2:548,y2:138},
   {pose:'Lateral', label:'Shoulder / Trapezius', x1:493,y1:128,x2:562,y2:212},
@@ -1269,7 +1238,7 @@ const ZONES = [
   {pose:'Lateral', label:'Calf', x1:503,y1:488,x2:558,y2:618},
   {pose:'Lateral', label:'Foot / Ankle', x1:458,y1:615,x2:562,y2:668},
 
-  // BACK
+  
   {pose:'Back', label:'Head', x1:788,y1:28,x2:868,y2:98},
   {pose:'Back', label:'Neck / Upper Trapezius', x1:788,y1:85,x2:872,y2:192},
   {pose:'Back', label:'Left Shoulder (Deltoid)', x1:733,y1:138,x2:792,y2:202},
@@ -1297,7 +1266,7 @@ const ZONES = [
 function findZone(px, py){
   let hit = ZONES.find(z => px>=z.x1 && px<=z.x2 && py>=z.y1 && py<=z.y2);
   if(hit) return hit;
-  // fallback: nearest zone center
+  
   let best=null, bestD=Infinity;
   for(const z of ZONES){
     const cx=(z.x1+z.x2)/2, cy=(z.y1+z.y2)/2;
@@ -1307,12 +1276,12 @@ function findZone(px, py){
   return best;
 }
 
-// ---- state ----
+
 let entries = [];
 let nextId = 1;
-let selectedSeverityPain = 5; // Moderate by default; severity chips below change it
+let selectedSeverityPain = 5; 
 
-// ---- CORRECTED IDs: match actual HTML elements ----
+
 const imageWrap = document.getElementById('enroll-image-wrap');
 const anatomyImg = document.getElementById('enroll-anatomy-img');
 const overlay = document.getElementById('overlay');
@@ -1354,10 +1323,10 @@ function renderMarkersOnImage(){
   });
 }
 
-// FIGCLICK-20261213: figure click marks directly, no popup. The marker is
-// recorded at once (selected severity, Moderate by default) and the
-// matching assessment opens and scrolls into view. Same entry structure
-// as the old popup Save, so enrollment submit/SOAP saving is unchanged.
+
+
+
+
 function scrollEnrollAssessmentIntoView(){
   const mount = document.getElementById('en-assessment-mount');
   if (!mount) return;
@@ -1378,7 +1347,7 @@ function markFindingFromFigure(xPct, yPct, zone){
       onset: '',
       notes: ''
     });
-    renderFindings(); // updates findings list, Baseline VAS and assessment auto-select
+    renderFindings(); 
   }
   scrollEnrollAssessmentIntoView();
 }
@@ -1415,7 +1384,7 @@ function closeModal(){
   if (overlay) overlay.classList.remove('show');
 }
 
-// ---- Render findings list into the Enroll tab ----
+
 function renderFindings(){
   if (!entriesEl) return;
   if (typeof window.syncEnrollVasFromBodyChart === 'function') {
@@ -1452,7 +1421,7 @@ function removeFinding(id){
   renderFindings();
 }
 
-// ---- Called from saveEnrollment(): push all findings as one SOAP entry ----
+
 function saveEnrollmentBodyChartAsSoap(patientName, patientId){
   if (!entries.length) return;
 
@@ -1486,16 +1455,16 @@ function saveEnrollmentBodyChartAsSoap(patientName, patientId){
   }).catch(() => {});
 }
 
-// ---- Reset the body chart after enrollment saves ----
+
 function resetEnrollBodyChart(){
   entries = [];
   nextId = 1;
   renderFindings();
 }
 
-// ============================================================
-// ENROLLMENT HEP (HOME EXERCISE PLAN) CONTROLLER
-// ============================================================
+
+
+
 let enrollHepList = [];
 let enrollHepSelectedRegion = "ALL";
 
@@ -1985,7 +1954,7 @@ function resetEnrollHepForm() {
     renderEnrollHepList();
 }
 
-// Click outside listener for enroll search dropdown
+
 document.addEventListener('click', function(e) {
     const dropdown = document.getElementById('enroll-hep-search-dropdown');
     const searchInput = document.getElementById('enroll-hep-search');
@@ -2026,21 +1995,21 @@ document.addEventListener('click', function(e) {
             yearly: document.getElementById('stat-yearly')
         };
 
-        // ============================================================
-        // 🔔 24-HOUR NOTIFICATION SYSTEM & CLINICAL ACTIVITY ENGINE
-        // Records only meaningful clinical & financial milestones:
-        // - Sessions Logged / Receipts
-        // - Payments Received / Dues Cleared / Wallets
-        // - Patient Registrations / Case Changes
-        // Strictly filters out exercise additions & UI noise.
-        // ============================================================
+        
+        
+        
+        
+        
+        
+        
+        
         const NOTIF_STORAGE_KEY = 'prism_notifications_24h';
-        const NOTIF_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days history so older notifications are preserved
+        const NOTIF_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; 
 
-        // Sync/refresh progress and success messages are operational noise:
-        // never toast them, record them in Activity Log, or count them on
-        // the bell badge. Errors/warnings (including sync failures) and
-        // patient/payment/due alerts are deliberately not matched here.
+        
+        
+        
+        
         function isSuppressedSyncNotification(message, type = 'info', title = '') {
             const cleanType = String(type || 'info').toLowerCase();
             if (cleanType !== 'success' && cleanType !== 'info') return false;
@@ -2071,14 +2040,14 @@ document.addEventListener('click', function(e) {
             if (isSuppressedSyncNotification(message, type, title)) return false;
             const text = (String(title || '') + ' ' + String(message || '')).toLowerCase();
 
-            // 1. HARD EXCLUSION: Never record exercise / HEP additions
+            
             if (text.includes('exercise') || text.includes('routine') || text.includes('prescribed') || 
                 text.includes('added to cart') || text.includes('cart') || text.includes('protocol') ||
                 text.includes('hep') || text.includes('library')) {
                 return false;
             }
 
-            // 2. EXCLUDE UI noise & navigation & clipboard & routine background cache
+            
             if (text.includes('clipboard') || text.includes('copied') || text.includes('switched') || 
                 text.includes('loaded') || text.includes('dark mode') || text.includes('filter') ||
                 text.includes('using local cache') || text.includes('deferred to local cache') ||
@@ -2086,32 +2055,32 @@ document.addEventListener('click', function(e) {
                 return false;
             }
 
-            // 3. ALLOW Important Clinical & Financial Events:
-            // - Session logged or deleted
+            
+            
             if (text.includes('session') && (text.includes('log') || text.includes('receipt') || text.includes('added') || text.includes('delete') || text.includes('fee'))) return true;
             
-            // - Payment received / collected
+            
             if (text.includes('payment') || text.includes('paid') || text.includes('received') || text.includes('cash in') || text.includes('refund') || text.includes('wallet')) return true;
 
-            // - Dues cleared / marked paid / settlements
+            
             if (text.includes('due') || text.includes('cleared') || text.includes('marked paid') || text.includes('outstanding') || text.includes('settled')) return true;
 
-            // - Patient enrolled / registered
+            
             if (text.includes('enroll') || text.includes('registered') || text.includes('patient created') || text.includes('patient added') || text.includes('new patient')) return true;
 
-            // - Case closed / reopened
+            
             if (text.includes('case closed') || text.includes('case restart') || text.includes('case reopen') || text.includes('discharged')) return true;
 
-            // - Package purchased / balance added
+            
             if (text.includes('package') || text.includes('advance')) return true;
 
-            // - Bill issued / generated
+            
             if (text.includes('bill') && (text.includes('issue') || text.includes('generat') || text.includes('saved') || text.includes('sent'))) return true;
 
-            // - Genuine User Error / Warning (not background sync)
+            
             if ((type === 'error' || type === 'danger') && !text.includes('sync') && !text.includes('fetch')) return true;
 
-            // If explicit clinical title provided (e.g. from showPopupNotification)
+            
             if (title && (title.includes('Patient') || title.includes('Payment') || title.includes('Session') || title.includes('Billing') || title.includes('Due'))) return true;
 
             return false;
@@ -2142,11 +2111,11 @@ document.addEventListener('click', function(e) {
                 if (!Array.isArray(parsed)) return [];
                 const now = Date.now();
                 let needSave = false;
-                // Filter out entries older than 24 hours AND any legacy exercise entries
+                
                 const valid = parsed.filter((item, idx) => {
                     if (!item || !item.timestamp || (now - item.timestamp > NOTIF_MAX_AGE_MS)) return false;
                     const msg = ((item.title || '') + ' ' + (item.message || '')).toLowerCase();
-                    // Purge sync/refresh entries recorded by older builds.
+                    
                     if (isSuppressedSyncNotification(item.message, item.type, item.title)) return false;
                     if (msg.includes('exercise') || msg.includes('routine') || msg.includes('prescribed') || msg.includes('cart') || msg.includes('protocol') || msg.includes('using local cache')) return false;
                     if (!item.id) {
@@ -2173,7 +2142,7 @@ document.addEventListener('click', function(e) {
         function recordNotification(message, type = 'info', title = '') {
             if (!message) return;
             if (isSuppressedSyncNotification(message, type, title)) return;
-            // Strict filter: only record clinical & financial milestones
+            
             if (!shouldRecordNotification(message, type, title)) return;
 
             try {
@@ -2181,7 +2150,7 @@ document.addEventListener('click', function(e) {
                 const cleanType = (type === 'danger') ? 'error' : (type || 'info');
                 const category = categorizeNotification(message, cleanType, title);
 
-                // Avoid logging duplicate notifications within 2 seconds
+                
                 if (notifs.length > 0 && notifs[0].message === String(message) && (Date.now() - notifs[0].timestamp < 2000)) {
                     return;
                 }
@@ -2201,7 +2170,7 @@ document.addEventListener('click', function(e) {
                 saveNotifications(notifs);
                 updateNotifBadge();
 
-                // Live update if notification panel is open
+                
                 const panel = document.getElementById('notif-panel');
                 if (panel && !panel.classList.contains('hidden')) {
                     renderNotifList();
@@ -2253,7 +2222,7 @@ document.addEventListener('click', function(e) {
             const now = new Date();
             const diffSec = Math.floor((now - date) / 1000);
 
-            // Format time with AM/PM (e.g. 08:35 AM)
+            
             const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
             if (diffSec < 60) return `Just now • ${timeStr}`;
@@ -2340,7 +2309,7 @@ document.addEventListener('click', function(e) {
             if (window.lucide) lucide.createIcons({ root: listEl });
         }
 
-        // Mouse wheel scroll bridge: ensures wheeling anywhere over notif-panel scrolls notif-list
+        
         (function initNotifWheelScroll() {
             const panel = document.getElementById('notif-panel');
             if (panel && !panel._wheelAttached) {
@@ -2370,7 +2339,7 @@ document.addEventListener('click', function(e) {
                         return true;
                     });
                 }
-                // Fallback by index if id did not match
+                
                 if (notifs.length === beforeLen && typeof index === 'number' && index >= 0 && index < notifs.length) {
                     notifs.splice(index, 1);
                 }
@@ -2393,7 +2362,7 @@ document.addEventListener('click', function(e) {
                 saveNotifications([]);
                 renderNotifList();
                 updateNotifBadge();
-                // Keep the notification panel open in empty state ("No events found") without minimizing
+                
             } catch (err) {
                 console.error('clearAllNotifications error:', err);
             }
@@ -2423,9 +2392,9 @@ document.addEventListener('click', function(e) {
             const panel = document.getElementById('notif-panel');
             if (!panel) return;
 
-            // LAYOUT FIX 2026-12-08: lock the background page scroll while the
-            // panel is open, so the header / list behind it cannot scroll or be
-            // tapped. Restored in closeNotifPanel().
+            
+            
+            
             try {
                 if (!window._notifScrollLocked) {
                     window._notifPrevBodyOverflow = document.body.style.overflow || '';
@@ -2436,7 +2405,7 @@ document.addEventListener('click', function(e) {
                 }
             } catch (e) {}
 
-            // Close settings dropdown if open
+            
             const settingsMenu = document.getElementById('mobile-settings-menu');
             if (settingsMenu && !settingsMenu.classList.contains('hidden')) {
                 settingsMenu.classList.add('hidden');
@@ -2447,7 +2416,7 @@ document.addEventListener('click', function(e) {
             void panel.offsetWidth;
             panel.classList.add('open');
 
-            // Mark all as read
+            
             try {
                 const notifs = getNotifications24h();
                 let changed = false;
@@ -2471,7 +2440,7 @@ document.addEventListener('click', function(e) {
             if (!panel) return;
             panel.classList.remove('open');
             if (backdrop) backdrop.classList.add('hidden');
-            // LAYOUT FIX 2026-12-08: restore background scroll (see openNotifPanel).
+            
             try {
                 if (window._notifScrollLocked) {
                     document.body.style.overflow = window._notifPrevBodyOverflow || '';
@@ -2487,11 +2456,11 @@ document.addEventListener('click', function(e) {
             }, 280);
         }
 
-        // Global exposure
+        
         window.toggleNotifPanel = toggleNotifPanel;
         window.openNotifPanel = openNotifPanel;
         window.closeNotifPanel = closeNotifPanel;
-        // LAYOUT FIX 2026-12-08: Escape closes the notification panel.
+        
         if (!window._notifEscBound) {
             window._notifEscBound = true;
             document.addEventListener('keydown', function (e) {
@@ -2507,16 +2476,16 @@ document.addEventListener('click', function(e) {
         window.recordNotification = recordNotification;
         window.updateNotifBadge = updateNotifBadge;
 
-        // Auto-initialize badge on load
+        
         try { updateNotifBadge(); } catch (e) {}
 
         function showToast(message, type = 'info') {
-            // Sync/refresh success/info: suppress completely (no toast,
-            // no Activity Log entry, no bell badge increment).
+            
+            
             if (isSuppressedSyncNotification(message, type)) return;
-            /* NAVFINAL2: clinical/sync/info/success notifications live ONLY in
-               the notification panel (bell), force-recorded there. Floating
-               toasts are reserved for warnings/errors the user must act on. */
+            
+
+ 
             if (type === 'success' || type === 'info') {
                 if (window.__recordPanelOnly) window.__recordPanelOnly(message, type);
                 return;
@@ -2556,10 +2525,10 @@ document.addEventListener('click', function(e) {
             }, 3000);
         }
 
-        // ==========================================
-        // IN-APP POPUP NOTIFICATION & CONFIRM ENGINE
-        // (Replaces all browser system dialogs / alerts)
-        // ==========================================
+        
+        
+        
+        
         function showPopupNotification(options) {
             const old = document.getElementById('app-popup-notification-overlay');
             if (old) old.remove();
@@ -2568,7 +2537,7 @@ document.addEventListener('click', function(e) {
                 title = 'Notification',
                 message = '',
                 badge = '',
-                type = 'info', // 'warning', 'danger', 'success', 'info'
+                type = 'info', 
                 confirmText = 'OK',
                 cancelText = '',
                 onConfirm = null,
@@ -2790,7 +2759,7 @@ document.addEventListener('click', function(e) {
             });
         }
 
-        // Global replacement for native window.alert to prevent system notification dialogs
+        
         window.alert = function(msg) {
             showPopupAlert({ title: 'System Notice', message: String(msg || ''), type: 'info' });
         };
@@ -2865,10 +2834,10 @@ document.addEventListener('click', function(e) {
         }
 
         async function fetchWithRetry(url, options, retries = 1) {
-            // UIFIX7 FREEZE FIX: every backend call now has a hard timeout.
-            // Before this, a slow/hung Apps Script response left the await
-            // pending forever — save buttons stayed disabled and the whole
-            // system looked completely frozen.
+            
+            
+            
+            
             let lastErr;
             const timeoutMs = (options && options.__timeoutMs) || 30000;
             for (let i = 0; i <= retries; i++) {
@@ -2877,8 +2846,8 @@ document.addEventListener('click', function(e) {
                 try {
                     const opts = Object.assign({}, options, { signal: controller.signal });
                     delete opts.__timeoutMs;
-                    // Race the timeout explicitly: even if a fetch ignores
-                    // the abort signal, the caller is released on time.
+                    
+                    
                     const res = await Promise.race([
                         fetch(url, opts),
                         new Promise((_, reject) => setTimeout(() => reject(new Error('Server took too long to respond. Please check internet and try again.')), timeoutMs))
@@ -2897,24 +2866,24 @@ document.addEventListener('click', function(e) {
             throw lastErr;
         }
 
-        // ─── CLINICAL AUDIT TRAIL & SECURE SESSION SYSTEM ───
+        
         let activeAuditCategory = 'all';
-        let activeAuditLoginType = ''; // '' | 'all' | 'patient' | 'staff'
+        let activeAuditLoginType = ''; 
         let activeAuditSessionFilter = null;
-        let activeAuditSearch = ''; // applied search text (SEARCH dabane par)
-        // Pending (selected, not yet applied) filter state: user pehle
-        // login type / category / search text select karta hai, phir
-        // ek hi SEARCH dabata hai — tabhi results apply hote hain.
+        let activeAuditSearch = ''; 
+        
+        
+        
         let pendingAuditCategory = 'all';
         let pendingAuditLoginType = '';
         let pendingAuditSessionFilter = null;
-        let auditVisibleCount = 100; // SAFE-ONLY: render only 100 rows at a time
-        // AUDITSPEED-20261212: server-paginated audit state
+        let auditVisibleCount = 100; 
+        
         let auditPageRows = [];
         let auditFilteredTotal = 0;
         let auditStats = null;
         let auditLoading = false;
-        let auditFetchPending = false; // filter change waiting on server page
+        let auditFetchPending = false; 
         let auditHasLoaded = false;
         let auditFetchSeq = 0;
 
@@ -2938,7 +2907,7 @@ document.addEventListener('click', function(e) {
             const user = getCurrentUser();
             const normUser = String(user || '').toLowerCase().trim();
 
-            // 1. Live look up from Google Sheets doctorsList
+            
             if (window.doctorsList && Array.isArray(window.doctorsList)) {
                 const doc = window.doctorsList.find(d => 
                     d && String(d.username || '').toLowerCase().trim() === normUser
@@ -2959,7 +2928,7 @@ document.addEventListener('click', function(e) {
                 }
             }
 
-            // 2. Live look up from window.rawUsers (Users sheet rows)
+            
             if (window.rawUsers && Array.isArray(window.rawUsers)) {
                 for (const u of window.rawUsers) {
                     if (Array.isArray(u)) {
@@ -2996,7 +2965,7 @@ document.addEventListener('click', function(e) {
                 }
             }
 
-            // 3. User-specific cached profile in localStorage
+            
             try {
                 const userRaw = localStorage.getItem('prism_user_profile_' + normUser);
                 if (userRaw) {
@@ -3007,7 +2976,7 @@ document.addEventListener('click', function(e) {
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (parsed && typeof parsed === 'object') {
-                        // Ensure profile matches active user
+                        
                         if (!parsed.username || String(parsed.username).toLowerCase().trim() === normUser) {
                             return parsed;
                         }
@@ -3015,7 +2984,7 @@ document.addEventListener('click', function(e) {
                 }
             } catch (e) {}
 
-            // 4. Default fallback: capitalize active username
+            
             return {
                 username: user,
                 displayName: user.charAt(0).toUpperCase() + user.slice(1),
@@ -3082,7 +3051,7 @@ document.addEventListener('click', function(e) {
                 const userIsAdmin = isAdmin();
                 const hideFin = shouldHideFinancialsForCurrentUser();
 
-                // 1. Audit Trail Elements: Visible ONLY to Administrators
+                
                 const navAudit = document.getElementById('nav-btn-audit');
                 if (navAudit) navAudit.style.display = userIsAdmin ? 'flex' : 'none';
 
@@ -3092,21 +3061,21 @@ document.addEventListener('click', function(e) {
                 const moreAudit = document.getElementById('more-sheet-audit');
                 if (moreAudit) moreAudit.style.display = userIsAdmin ? 'flex' : 'none';
 
-                // 1b. Finance tab: admin only
+                
                 const navFinance = document.getElementById('nav-btn-finance');
                 if (navFinance) navFinance.style.display = userIsAdmin ? 'flex' : 'none';
 
                 const moreFinance = document.getElementById('more-sheet-finance');
                 if (moreFinance) moreFinance.style.display = userIsAdmin ? 'flex' : 'none';
 
-                // 1c. Billing tab: hidden for therapist / clinical users
+                
                 const navBilling = document.getElementById('nav-btn-billing');
                 if (navBilling) navBilling.style.display = hideFin ? 'none' : 'flex';
 
                 const moreBilling = document.getElementById('more-sheet-billing');
                 if (moreBilling) moreBilling.style.display = hideFin ? 'none' : 'flex';
 
-                // 2. User Management Elements: Visible ONLY to Administrators
+                
                 const navUsers = document.getElementById('nav-btn-users');
                 if (navUsers) navUsers.style.display = userIsAdmin ? 'flex' : 'none';
 
@@ -3116,12 +3085,12 @@ document.addEventListener('click', function(e) {
                 const moreUsers = document.getElementById('more-sheet-users');
                 if (moreUsers) moreUsers.style.display = userIsAdmin ? 'flex' : 'none';
 
-                // 2b. Sidebar clock (Clinical Cloud Active + date/time): hidden for
-                // admins so the full menu fits without scrolling; staff keep it.
+                
+                
                 const sidebarClock = document.getElementById('sidebar-clock-wrap');
                 if (sidebarClock) sidebarClock.style.display = userIsAdmin ? 'none' : '';
 
-                // 3. Admin Command Center Hub Triggers (Admin Only)
+                
                 const headerAdminHub = document.getElementById('header-admin-hub-btn');
                 if (headerAdminHub) headerAdminHub.style.display = userIsAdmin ? 'inline-flex' : 'none';
 
@@ -3131,37 +3100,37 @@ document.addEventListener('click', function(e) {
                 const moreAdminHub = document.getElementById('more-sheet-admin-hub');
                 if (moreAdminHub) moreAdminHub.style.display = userIsAdmin ? 'flex' : 'none';
 
-                // 4b. Financial features: admin only (dues, month comparison, register print/download)
+                
                 ['dues-widget-card', 'stat-dues-card', 'stat-monthly-compare', 'reg-print-btn', 'reg-download-btn', 'ending-soon-widget-card'].forEach(fid => {
                     const fel = document.getElementById(fid);
                     if (fel) fel.style.display = userIsAdmin ? '' : 'none';
                 });
 
-                // 4. If currently on audit tab and not admin, kick back to overview
+                
                 const auditTab = document.getElementById('tab-audit');
                 if (!userIsAdmin && auditTab && !auditTab.classList.contains('section-hidden')) {
                     if (typeof switchTab === 'function') switchTab('overview');
                 }
 
-                // 4a. Same for the Finance tab
+                
                 const financeTab = document.getElementById('tab-finance');
                 if (!userIsAdmin && financeTab && !financeTab.classList.contains('section-hidden')) {
                     if (typeof switchTab === 'function') switchTab('overview');
                 }
 
-                // 4a2. Same for the Reconcile tab (UNIFIED 2026-12-11)
+                
                 const reconcileTab = document.getElementById('tab-reconcile');
                 if (!userIsAdmin && reconcileTab && !reconcileTab.classList.contains('section-hidden')) {
                     if (typeof switchTab === 'function') switchTab('overview');
                 }
 
-                // 4c. Same for the Billing tab if user has financials hidden
+                
                 const billingTab = document.getElementById('tab-billing');
                 if (hideFin && billingTab && !billingTab.classList.contains('section-hidden')) {
                     if (typeof switchTab === 'function') switchTab('patients');
                 }
 
-                // 4d. Hide financial sort options in Patient table for clinical users
+                
                 const sortPaid = document.querySelector('.patient-sort-menu-item[data-sort="highest_paid"]');
                 if (sortPaid) sortPaid.style.display = hideFin ? 'none' : 'flex';
                 const sortDues = document.querySelector('.patient-sort-menu-item[data-sort="highest_dues"]');
@@ -3169,7 +3138,7 @@ document.addEventListener('click', function(e) {
                 const sortWallet = document.querySelector('.patient-sort-menu-item[data-sort="wallet_balance"]');
                 if (sortWallet) sortWallet.style.display = hideFin ? 'none' : 'flex';
 
-                // 4e. Hide Base Rate and Amount Paid inputs on Log Session workspace for clinical users
+                
                 const rateRow = document.getElementById('log-session-rate-row');
                 if (rateRow) rateRow.style.display = hideFin ? 'none' : '';
                 const amtPaidCol = document.getElementById('session-amount-paid-col');
@@ -3179,10 +3148,10 @@ document.addEventListener('click', function(e) {
                     payModeCol.className = hideFin ? 'col-span-2' : '';
                 }
 
-                // 5. Update Role-Based Doctor Dropdowns in Billing & Enrollment
+                
                 if (typeof updateDoctorDropdowns === 'function') updateDoctorDropdowns();
 
-                // 6. Financial Management Actions Toolbar in Patient Detail (Visible ONLY to Admin)
+                
                 const finToolbar = document.getElementById('pd-financial-toolbar');
                 if (finToolbar) {
                     finToolbar.classList.toggle('admin-only-hidden', !userIsAdmin);
@@ -3193,7 +3162,7 @@ document.addEventListener('click', function(e) {
                     }
                 }
 
-                // 7. Apply Role-Specific Overview Dashboards (Director / Therapist / Front Desk)
+                
                 if (typeof window.applyRoleSpecificDashboard === 'function') {
                     window.applyRoleSpecificDashboard();
                 }
@@ -3203,7 +3172,7 @@ document.addEventListener('click', function(e) {
         }
         window.applyRolePermissions = applyRolePermissions;
 
-        // ─── DOCTOR MANAGEMENT & ASSIGNMENT SYSTEM ───
+        
         window.doctorsList = [];
 
         const _cleanDoctorCache = new Map();
@@ -3229,7 +3198,7 @@ document.addEventListener('click', function(e) {
             if (invalidTokens.includes(lower)) return "";
             if (lower.startsWith("tx-") || lower.startsWith("pkg-") || lower.startsWith("usr-") || lower.startsWith("sess-")) return "";
 
-            // Handle combined format: "username - Full Name" or "Full Name - username"
+            
             if (s.includes(" - ")) {
                 const parts = s.split(" - ").map(p => p.trim());
                 for (const part of parts) {
@@ -3240,7 +3209,7 @@ document.addEventListener('click', function(e) {
                 }
             }
 
-            // Handle parenthesized format: "Full Name (Role/Username)" or "Username (Full Name)"
+            
             const parenMatch = s.match(/^(.*?)\s*\((.*?)\)$/);
             if (parenMatch) {
                 const outer = parenMatch[1].trim();
@@ -3248,7 +3217,7 @@ document.addEventListener('click', function(e) {
                 if (/^(admin|doctor|clinician|physiotherapist|senior physiotherapist|junior physiotherapist|receptionist)$/i.test(inner)) {
                     s = outer;
                 } else if (/^(pt|bpt|mpt|dpt|phd|bpth|mpth|b\.p\.t\.?|m\.p\.t\.?)(\s*[,\/&]\s*(pt|bpt|mpt|dpt|phd|bpth|mpth|b\.p\.t\.?|m\.p\.t\.?))*$/i.test(inner)) {
-                    // Preserve full doctor name with degree/credential e.g. "Dr. Ravi Kumar (PT)"
+                    
                     s = outer ? (outer + " (" + inner + ")") : "";
                 } else if (/^(dr\.?|doctor|pt\.?)\s+\S/i.test(inner)) {
                     s = inner;
@@ -3257,7 +3226,7 @@ document.addEventListener('click', function(e) {
                 }
             }
 
-            // Resolve bare login username -> actual display name if known
+            
             const sLower = s.toLowerCase();
             if (sLower === 'admin') return 'Administrator';
             if (window.doctorsList && Array.isArray(window.doctorsList)) {
@@ -3296,16 +3265,16 @@ document.addEventListener('click', function(e) {
             const nameLower = name.toLowerCase();
             const rLower = role.toLowerCase();
 
-            // Explicitly exclude non-clinical administrative & front-desk / receptionist accounts
+            
             if (['admin', 'administrator', 'reception', 'receptionist', 'front desk', 'frontdesk', 'billing', 'accounts'].includes(uLower)) return false;
             if (['admin', 'administrator', 'reception', 'receptionist', 'front desk', 'frontdesk', 'billing', 'accounts'].includes(nameLower)) return false;
             if (rLower.includes('reception') || rLower.includes('front desk') || rLower.includes('billing') || rLower.includes('accountant')) return false;
 
-            // Positive doctor / physiotherapist indicators in name or role
+            
             if (/^(dr\.?|doctor|pt\.?)\s+/i.test(name) || /,\s*(pt|bpt|mpt|dpt)\b/i.test(name) || /\((pt|bpt|mpt|dpt)\)/i.test(name)) return true;
             if (rLower.includes('doctor') || rLower.includes('physio') || rLower.includes('clinician') || rLower.includes('therapist')) return true;
 
-            // Admin / Director role: ONLY allowed if their name explicitly has Dr / PT credentials (e.g. Dr Ravi Kumar, PT as Director)
+            
             if (rLower === 'admin' || rLower === 'administrator' || rLower === 'director') {
                 return /^(dr\.?|doctor)\b/i.test(name) || /,\s*(pt|bpt|mpt)\b/i.test(name);
             }
@@ -3338,12 +3307,12 @@ document.addEventListener('click', function(e) {
                 });
             }
 
-            // 1. Backend doctorsList
+            
             if (window.doctorsList && Array.isArray(window.doctorsList) && window.doctorsList.length > 0) {
                 window.doctorsList.forEach(d => addDoc(d.username, d.displayName, d.role, d.registrationNo));
             }
 
-            // 2. Users sheet records
+            
             if (window.rawUsers && Array.isArray(window.rawUsers)) {
                 window.rawUsers.forEach(u => {
                     if (Array.isArray(u)) {
@@ -3354,7 +3323,7 @@ document.addEventListener('click', function(e) {
                 });
             }
 
-            // 3. Fallbacks (Clinical doctors only)
+            
             if (doctors.length === 0) {
                 addDoc('dr_ravi', 'Dr Ravi Kumar, PT', 'Doctor', '');
             }
@@ -3387,7 +3356,7 @@ document.addEventListener('click', function(e) {
                 return String(item.displayName || item.name || item.username || '').trim();
             }
 
-            // 1. Check logged-in user profile
+            
             const profile = (typeof getCurrentUserProfile === 'function') ? getCurrentUserProfile() : null;
             if (profile) {
                 const reg = getReg(profile);
@@ -3397,7 +3366,7 @@ document.addEventListener('click', function(e) {
                 }
             }
 
-            // 2. Check available doctors list
+            
             const docs = getAvailableDoctors();
             for (let d of docs) {
                 const reg = getReg(d);
@@ -3407,7 +3376,7 @@ document.addEventListener('click', function(e) {
                 }
             }
 
-            // 3. Check window.rawUsers (both Object and Array rows)
+            
             if (window.rawUsers && Array.isArray(window.rawUsers)) {
                 for (let u of window.rawUsers) {
                     const reg = getReg(u);
@@ -3418,7 +3387,7 @@ document.addEventListener('click', function(e) {
                 }
             }
 
-            // 4. Check window.doctorsList
+            
             if (window.doctorsList && Array.isArray(window.doctorsList)) {
                 for (let d of window.doctorsList) {
                     const reg = getReg(d);
@@ -3429,7 +3398,7 @@ document.addEventListener('click', function(e) {
                 }
             }
 
-            // 5. If no registration number found for this doctor in sheet, strictly leave blank
+            
             return "";
         }
         window.getDoctorRegistrationNo = getDoctorRegistrationNo;
@@ -3441,7 +3410,7 @@ document.addEventListener('click', function(e) {
                 const currentDocName = profile.displayName || profile.name || profile.username || 'Dr Ravi Kumar, PT';
                 const availableDoctors = getAvailableDoctors();
 
-                // 1. Enrollment Tab Doctor UI
+                
                 const enAdminWrap = document.getElementById('enroll-doc-admin-wrap');
                 const enNonadminWrap = document.getElementById('enroll-doc-nonadmin-wrap');
                 const enNonadminName = document.getElementById('enroll-doc-nonadmin-name');
@@ -3471,7 +3440,7 @@ document.addEventListener('click', function(e) {
                     if (enDocSelect) enDocSelect.value = currentDocName;
                 }
 
-                // 2. Billing Tab Doctor Dock UI
+                
                 const billAdminWrap = document.getElementById('bill-admin-doc-wrap');
                 const billNonadminWrap = document.getElementById('bill-nonadmin-doc-wrap');
                 const billNonadminName = document.getElementById('bill-nonadmin-doc-name');
@@ -3500,7 +3469,7 @@ document.addEventListener('click', function(e) {
                     if (billCfgInput) billCfgInput.value = currentDocName;
                 }
 
-                // 3. Bill Selection Modal Doctor Dropdown
+                
                 const bsmDocSelect = document.getElementById('bsm-doc-select');
                 const bsmAdminWrap = document.getElementById('bsm-doc-admin-wrap');
                 if (bsmDocSelect) {
@@ -3510,14 +3479,14 @@ document.addEventListener('click', function(e) {
                     bsmAdminWrap.classList.toggle('hidden', !userIsAdmin);
                 }
 
-                // 4. Reassign Doctor Modal Select
+                
                 const rdmDocSelect = document.getElementById('rdm-doctor-select');
                 if (rdmDocSelect) {
                     rdmDocSelect.innerHTML = `<option value="">— Select Doctor —</option>` +
                         availableDoctors.map(d => `<option value="${escapeExHtml(d.displayName)}">${escapeExHtml(d.displayName)}</option>`).join('');
                 }
 
-                // 5. Patient Workspace Reassign Button Visibility
+                
                 const wsReassignBtn = document.getElementById('active-patient-reassign-btn');
                 if (wsReassignBtn) wsReassignBtn.classList.toggle('hidden', !userIsAdmin);
 
@@ -3564,7 +3533,7 @@ document.addEventListener('click', function(e) {
                 if (cfgInp && cfgInp.value && cleanDoctorName(cfgInp.value)) return cleanDoctorName(cfgInp.value);
                 return 'Dr Ravi Kumar, PT';
             } else {
-                // Non-admin (doctor/staff panel): strictly use logged-in user profile, or patient assignment
+                
                 const profile = (typeof getCurrentUserProfile === 'function') ? getCurrentUserProfile() : null;
                 const myName = cleanDoctorName(profile?.displayName || profile?.name);
                 if (myName) return myName;
@@ -3617,7 +3586,7 @@ document.addEventListener('click', function(e) {
             }
 
             p.doctor = newDoc;
-            // Keep in-memory Patient_Database Col J in sync immediately
+            
             if (window.rawPatientDatabase && Array.isArray(window.rawPatientDatabase)) {
                 const targetNid = p.id ? normId(p.id) : null;
                 for (let i = 0; i < window.rawPatientDatabase.length; i++) {
@@ -3631,7 +3600,7 @@ document.addEventListener('click', function(e) {
             }
             closeReassignDoctorModal();
 
-            // Update UI elements
+            
             const wsDoc = document.getElementById('active-patient-doctor-name');
             if (wsDoc && selectedPatientName === name) wsDoc.innerText = newDoc;
             const pdDoc = document.getElementById('pd-doctor');
@@ -3701,13 +3670,13 @@ document.addEventListener('click', function(e) {
                     iconName = "moon";
                 }
 
-                // 1. Header greeting
+                
                 const headerPrefix = document.getElementById('user-greeting-prefix');
                 const headerName = document.getElementById('user-greeting-name');
                 if (headerPrefix) headerPrefix.innerText = greeting + ',';
                 if (headerName) headerName.innerText = user;
 
-                // 2. Overview banner
+                
                 const ovText = document.getElementById('overview-greeting-text');
                 const ovBadge = document.getElementById('overview-user-badge');
                 const ovSess = document.getElementById('overview-session-badge');
@@ -3720,7 +3689,7 @@ document.addEventListener('click', function(e) {
                     if (ovIcon.parentElement) lucide.createIcons({ root: ovIcon.parentElement });
                 }
 
-                // 3. Settings dropdown card
+                
                 const settingsId = document.getElementById('settings-user-id');
                 const settingsRole = document.getElementById('settings-user-role-badge');
                 const settingsSess = document.getElementById('settings-session-id');
@@ -3730,12 +3699,12 @@ document.addEventListener('click', function(e) {
                 if (settingsSess) settingsSess.innerText = sessId;
                 if (settingsInit) settingsInit.innerText = (user.charAt(0) || 'U').toUpperCase();
 
-                // 4. Update all .logged-in-user-name elements across desktop sidebar, mobile header, settings
+                
                 document.querySelectorAll('.logged-in-user-name, #logged-in-user-name, #sidebar-user-name, #mobile-user-name').forEach(el => {
                     el.innerText = user;
                 });
 
-                // 5. Role-based element visibility
+                
                 applyRolePermissions();
 
             } catch (e) {
@@ -3800,7 +3769,7 @@ document.addEventListener('click', function(e) {
                 localStorage.setItem('prism_user', validUser);
             } catch (e) {}
 
-            // Trigger animated Welcome Screen on interactive sign-in (skipped in automated test runs)
+            
             if (!window._csTestingMode) {
                 window._pendingWelcomeScreen = true;
             }
@@ -3911,14 +3880,14 @@ document.addEventListener('click', function(e) {
             }
         }
 
-        // SAFE-ONLY: fetch the Audit_Log sheet live from the backend when the
-        // Audit tab opens. The normal data load only returns audit rows for
-        // admin callers (and can serve a cached copy up to 30 min old), so
-        // this uses the backend's existing fetchAuditLog action instead.
-        // No backend change. If the login is not an admin in the Users sheet
-        // the backend refuses (FORBIDDEN) and the trail stays as it is.
-        // AUDITSPEED-20261212: fetch ONE page (100 rows) with server-side
-        // filters/stats. reset=true replaces rows, false appends (SHOW MORE).
+        
+        
+        
+        
+        
+        
+        
+        
         function auditFilterParams() {
             return {
                 category: activeAuditCategory || 'all',
@@ -3949,8 +3918,8 @@ document.addEventListener('click', function(e) {
             });
         }
         function scheduleAuditFetch() {
-            // AUDITFILTER: a filter change invalidates any in-flight fetch,
-            // so a stale unfiltered page can never overwrite filtered rows.
+            
+            
             auditFetchSeq++;
             auditFetchPending = true;
             clearTimeout(auditFetchDebounce);
@@ -3965,7 +3934,7 @@ document.addEventListener('click', function(e) {
                     { action: "fetchAuditLog", limit: 100, offset: reset ? 0 : auditPageRows.length },
                     auditFilterParams()
                 ));
-                if (seq !== auditFetchSeq) return; // newer request won
+                if (seq !== auditFetchSeq) return; 
                 const data = (res && res.auditLog) ? res : (res && res.data ? res.data : null);
                 if (!data || !Array.isArray(data.auditLog)) throw new Error('Invalid audit response');
                 auditPageRows = reset ? data.auditLog : auditPageRows.concat(data.auditLog);
@@ -3978,7 +3947,7 @@ document.addEventListener('click', function(e) {
                 updateAuditTelemetryDisplay();
                 renderAuditTable();
             } catch (err) {
-                if (seq !== auditFetchSeq) return; // superseded; newer fetch owns UI
+                if (seq !== auditFetchSeq) return; 
                 console.warn('Audit fetch notice:', err);
                 const msg = String((err && err.message) || '');
                 if (msg.includes('FORBIDDEN') || msg.includes('Access Denied')) {
@@ -4003,13 +3972,13 @@ document.addEventListener('click', function(e) {
             updateAuditCategoryChips(pendingAuditCategory);
             updateAuditLoginTypeChips();
             updateAuditTelemetryDisplay();
-            // PERF-20261218: 60s ke andar aur data dirty na ho toh dobara
-            // fetch/render nahi — DOM me pichli table waisi hi hai.
+            
+            
             const _auditFresh = auditHasLoaded && window._auditLoadedAt &&
                 (Date.now() - window._auditLoadedAt) < 60000 && !window._auditDirty;
             if (!_auditFresh) {
-                renderAuditTable(); // instant paint from cached page / admin data
-                fetchAuditLogFromBackend(true); // background refresh, re-renders
+                renderAuditTable(); 
+                fetchAuditLogFromBackend(true); 
             }
             if (window.lucide) {
                 const sec = document.getElementById('tab-audit');
@@ -4026,7 +3995,7 @@ document.addEventListener('click', function(e) {
             });
         }
         function setAuditCategory(category) {
-            // Stage only — SEARCH dabane par apply hoga.
+            
             pendingAuditCategory = category;
             pendingAuditLoginType = '';
             updateAuditCategoryChips(category);
@@ -4040,11 +4009,11 @@ document.addEventListener('click', function(e) {
                 btn.classList.toggle('audit-chip-active', t === pendingAuditLoginType);
             });
         }
-        // Login quick-filter: All Logins / Patient Login / Doctor-Staff Login.
-        // Server page = 'logins' category; patient-vs-staff split is applied
-        // in rowMatchesAuditFilters so it works with the current backend.
+        
+        
+        
         function setAuditLoginType(type) {
-            // Stage only — SEARCH dabane par apply hoga.
+            
             pendingAuditLoginType = type || '';
             pendingAuditCategory = 'logins';
             updateAuditCategoryChips('logins');
@@ -4062,7 +4031,7 @@ document.addEventListener('click', function(e) {
         function filterAuditBySession(sessId) {
             if (!sessId || sessId === '—' || sessId === 'Legacy') return;
             pendingAuditSessionFilter = sessId;
-            searchAuditTrail(); // session badge click = explicit search
+            searchAuditTrail(); 
         }
 
         function clearAuditSessionFilter() {
@@ -4071,9 +4040,9 @@ document.addEventListener('click', function(e) {
         }
 
         function clearAuditFilters() {
-            // AUDITFILTER: one reset, one render, one fetch — the old version
-            // chained clearAuditSessionFilter()+setAuditCategory(), scheduling
-            // competing fetches/renders.
+            
+            
+            
             activeAuditCategory = 'all';
             activeAuditLoginType = '';
             activeAuditSessionFilter = null;
@@ -4102,21 +4071,21 @@ document.addEventListener('click', function(e) {
         function showMoreAuditRows() {
             if (auditLoading || auditFetchPending) return;
             if (auditHasLoaded && auditPageRows.length < auditFilteredTotal) {
-                fetchAuditLogFromBackend(false); // next server page, appended
+                fetchAuditLogFromBackend(false); 
             } else {
                 auditVisibleCount += 100;
                 renderAuditTable();
             }
         }
         function filterAuditTable() {
-            // Typing stage karta hai; SEARCH / Enter par apply hota hai,
-            // taaki category + login type + text ek saath consistent rahen.
+            
+            
             updateAuditSearchClearButton();
             updateAuditSearchDirty();
         }
-        // Ek hi SEARCH button / Enter: saare selected filters — login
-        // type, category, session badge aur search text — ek saath
-        // apply karke matching rows laata hai. Patient naam search box se.
+        
+        
+        
         function searchAuditTrail() {
             activeAuditCategory = pendingAuditCategory || 'all';
             activeAuditLoginType = pendingAuditLoginType || '';
@@ -4129,9 +4098,9 @@ document.addEventListener('click', function(e) {
             if (filteredIdEl && activeAuditSessionFilter) filteredIdEl.innerText = activeAuditSessionFilter;
             updateAuditSearchClearButton();
             updateAuditSearchDirty();
-            renderAuditTable(); // loaded page par turant matching rows
+            renderAuditTable(); 
             clearTimeout(auditFetchDebounce);
-            fetchAuditLogFromBackend(true); // server se poora filtered set
+            fetchAuditLogFromBackend(true); 
         }
 
         function extractSessionIdFromRow(row) {
@@ -4229,9 +4198,9 @@ document.addEventListener('click', function(e) {
                 if (!actionLower.includes('soap') && !actionLower.includes('exercise') && !actionLower.includes('enroll') && !actionLower.includes('assessment')) return false;
             }
             if (activeAuditLoginType) {
-                // Login buttons show login events only (logout excluded);
-                // patient naam Patient/Target column me, doctor/staff naam
-                // Who Logged column me, time pehle column me dikhta hai.
+                
+                
+                
                 if (!actionLower.includes('login') || actionLower.includes('logout')) return false;
                 const patientLogin = isPatientLoginRow(row);
                 if (activeAuditLoginType === 'patient' && !patientLogin) return false;
@@ -4254,18 +4223,18 @@ document.addEventListener('click', function(e) {
             const countDisplay = document.getElementById('audit-record-count-display');
             if (!tbody) return;
 
-            // SAFE-ONLY: don't build thousands of rows while the tab is closed.
-            // Opening the tab calls renderAuditSection() which re-renders.
+            
+            
             const auditSec = document.getElementById('tab-audit');
             if (auditSec && auditSec.classList.contains('section-hidden')) return;
 
             updateAuditSearchClearButton();
 
-            // AUDITFILTER: re-apply current filters to the loaded page on
-            // every render. The server page is already filtered, so this is
-            // a no-op after fetch — but on a filter click it updates the
-            // list in place immediately instead of leaving stale rows until
-            // the server page returns.
+            
+            
+            
+            
+            
             if (auditHasLoaded) {
                 renderAuditRows(auditPageRows.filter(rowMatchesAuditFilters), auditFilteredTotal);
                 return;
@@ -4414,7 +4383,7 @@ document.addEventListener('click', function(e) {
                         { action: "fetchAuditLog", limit: 10000, offset: 0 }, auditFilterParams()));
                     const data = (res && res.auditLog) ? res : (res && res.data ? res.data : null);
                     if (!data || !Array.isArray(data.auditLog)) throw new Error('Invalid audit response');
-                    logs = data.auditLog.filter(rowMatchesAuditFilters); // filtered set incl. login type, even when empty
+                    logs = data.auditLog.filter(rowMatchesAuditFilters); 
                 } catch (e) {
                     console.error('Export fetch error:', e);
                     showToast('Failed to export filtered audit trail', 'error');
@@ -4454,8 +4423,8 @@ document.addEventListener('click', function(e) {
             }
         }
 
-        // PERF-20261218: in-flight duplicate READ dedupe (same action+payload
-        // = ek hi promise/fetch). Writes kabhi dedupe nahi hote.
+        
+        
         const _syncReadInflight = new Map();
         const _syncWarnedOnce = new Set();
         function _syncWarnOnce(key, msg) {
@@ -4490,7 +4459,7 @@ document.addEventListener('click', function(e) {
                     user: activeUser
                 }, payload || {});
 
-                // Safeguard: Never let "system" or "anon" override our authenticated user
+                
                 if (!finalPayload.username || finalPayload.username === 'system' || finalPayload.username === 'anon') {
                     finalPayload.username = activeUser;
                 }
@@ -4498,13 +4467,13 @@ document.addEventListener('click', function(e) {
                     finalPayload.sessionId = activeSess;
                 }
 
-                // PERFFIX: writes are NOT auto-retried (a retry doubles the
-                // wait and can double-write); reads keep one retry.
+                
+                
                 const _act = String(finalPayload.action || '');
                 const _isRead = /^(fetch|get|verify|check|health)/i.test(_act);
-                // PERF-20261218: backend lock wait 45s hai, isliye requestId
-                // wale writes ko 60s (pehle 30s par client haar maan leta tha
-                // jabki sheet me likha ja chuka hota tha). Reads 30s hi.
+                
+                
+                
                 const _timeoutMs = finalPayload.requestId ? 60000 : 30000;
                 const res = await fetchWithRetry(SCRIPT_URL, {
                     method: 'POST',
@@ -4520,8 +4489,8 @@ document.addEventListener('click', function(e) {
                     throw new Error('Server returned an invalid response (check deployment/access settings)');
                 }
                 if (json.status === 'error') throw new Error(json.message || 'Server action failed');
-                // PERF-20261218: write ke baad sambandhit tab dirty — agla
-                // tab-open fresh fetch karega, warna 60s cache chalega.
+                
+                
                 if (!_isRead) {
                     window._auditDirty = true;
                     if (/exercise/i.test(_act)) window._exercisesDirty = true;
@@ -4536,9 +4505,9 @@ document.addEventListener('click', function(e) {
             }
         }
 
-        // ── SMART DEBOUNCED BACKGROUND RECONCILER ──
-        // Debounces and coalesces background re-fetches so writes to Google Sheets
-        // commit immediately without lock contention, and subsequent reads run once.
+        
+        
+        
         let _reconcileTimer = null;
         let _isReconciling = false;
         function scheduleBackgroundReconcile(delayMs = 2500) {
@@ -4557,7 +4526,7 @@ document.addEventListener('click', function(e) {
         }
 
         let _recentOptimisticLogs = [];
-        // Auto-clear optimistic memory buffer on window reload / unload
+        
         window.addEventListener('beforeunload', () => { _recentOptimisticLogs = []; });
         window.addEventListener('pagehide', () => { _recentOptimisticLogs = []; });
 
@@ -4570,7 +4539,7 @@ document.addEventListener('click', function(e) {
             }
         }
 
-        // Persistent tombstone tracking for deleted sessions (persisted in sessionStorage)
+        
         if (!window._deletedSessionKeys) {
             try {
                 const stored = JSON.parse(sessionStorage.getItem('prism_deleted_session_keys') || '[]');
@@ -4607,16 +4576,16 @@ document.addEventListener('click', function(e) {
         }
         window.clearDeletedSessionKey = clearDeletedSessionKey;
 
-        // Helper to map and assign raw Sheet data into frontend arrays
+        
         function applyFetchedData(result, isFreshSync) {
             if (!result) return;
             if (isFreshSync) {
                 _recentOptimisticLogs = [];
             }
             
-            // Assign Main Records (merging recent optimistic logs so read-after-write delays never erase sessions, and filtering deleted sessions)
+            
             if (result.adminData && Array.isArray(result.adminData)) {
-                // Pre-normalize dates across all server rows so timezone shifts never corrupt dates
+                
                 result.adminData.forEach(r => {
                     if (r[8]) r[8] = normDateYMD(r[8]);
                 });
@@ -4632,21 +4601,21 @@ document.addEventListener('click', function(e) {
                         const fee = toNum(r[9]);
                         const mode = String(r[13] || '').trim().toLowerCase();
                         
-                        // Exact timestamp match
+                        
                         if (ts && window._deletedSessionKeys.has(ts)) return false;
                         if (ts && pid && d && window._deletedSessionKeys.has(`${pid}_${d}_${ts}`)) return false;
                         if (ts && pid && d && window._deletedSessionKeys.has(`${pid}_${d}_${fee}_${ts}`)) return false;
 
-                        // Day-level tombstone check: only filter if deletion happened recently and row was created at or before deletion
+                        
                         const dayKey = `${pid}_${d}`;
                         if (window._deletedSessionKeys.has(dayKey)) {
                             const delTime = window._deletedSessionTimestamps ? window._deletedSessionTimestamps.get(dayKey) : 0;
                             const rowTime = new Date(r[0] || 0).getTime();
-                            // If row was created after deletion, it is a brand new session -> KEEP IT!
+                            
                             if (delTime && !isNaN(rowTime) && rowTime > delTime + 2000) {
                                 return true;
                             }
-                            // If deletion is older than 2 minutes, auto-expire tombstone
+                            
                             if (delTime && (now - delTime > 120000)) {
                                 window._deletedSessionKeys.delete(dayKey);
                                 return true;
@@ -4659,10 +4628,10 @@ document.addEventListener('click', function(e) {
 
                 if (!isFreshSync && Array.isArray(_recentOptimisticLogs) && _recentOptimisticLogs.length > 0) {
                     const now = Date.now();
-                    // Retain recent optimistic logs for up to 30 seconds (ultra-fast auto clear)
+                    
                     _recentOptimisticLogs = _recentOptimisticLogs.filter(r => (now - (r._optTime || 0)) < 30000);
 
-                    // Multiset frequency map of server sessions & enrollments: key -> count
+                    
                     const serverCounts = new Map();
                     result.adminData.forEach(r => {
                         const type = String(r[7] || '').trim().toLowerCase();
@@ -4699,7 +4668,7 @@ document.addEventListener('click', function(e) {
                             pendingLogs.push(r);
                         }
                     });
-                    // Purge confirmed logs from memory; retain only genuinely uncommitted ones
+                    
                     _recentOptimisticLogs = pendingLogs;
                     globalData = result.adminData.concat(pendingLogs);
                 } else {
@@ -4736,7 +4705,7 @@ document.addEventListener('click', function(e) {
             if (typeof updateDoctorDropdowns === 'function') updateDoctorDropdowns();
             if (typeof updateUserGreeting === 'function') updateUserGreeting();
 
-            // Assign SOAP Notes
+            
             progressNotes = {};
             if (result.assessments) {
                 result.assessments.forEach(row => {
@@ -4757,7 +4726,7 @@ document.addEventListener('click', function(e) {
                 });
             }
 
-            // Assign Exercises
+            
             exercisePlans = {};
             window.exercisePlans = exercisePlans;
             if (result.exercises) {
@@ -4776,7 +4745,7 @@ document.addEventListener('click', function(e) {
                 });
             }
 
-            // Assign Inquiries (from Inquiry_Registry sheet)
+            
             if (result.inquiries && Array.isArray(result.inquiries) && result.inquiries.length > 0) {
                 const sheetInquiries = [];
                 result.inquiries.forEach((row, origIdx) => {
@@ -4803,13 +4772,13 @@ document.addEventListener('click', function(e) {
                         note: String(row[6] || '').trim(),
                         status: row[7] || (isConfirmed ? 'Confirmed' : 'New'),
                         confirmed: isConfirmed,
-                        rowIndex: origIdx + 2 // Sheet row index (row 1 is header, first data is row 2)
+                        rowIndex: origIdx + 2 
                     });
                 });
-                // Sort by latest entry first
+                
                 sheetInquiries.reverse();
 
-                // Merge with unsynced local inquiries so newly recorded inquiries are never lost
+                
                 const currentLocal = (typeof window.loadInquiriesFromStorage === 'function') 
                     ? window.loadInquiriesFromStorage() 
                     : (window.iqRegistry || []);
@@ -4824,7 +4793,7 @@ document.addEventListener('click', function(e) {
                 });
 
                 window.iqRegistry = unsynced.concat(sheetInquiries);
-                // Update local storage cache with live sheets data
+                
                 if (window.saveInquiriesToStorage) {
                     window.saveInquiriesToStorage(window.iqRegistry);
                 }
@@ -4836,7 +4805,7 @@ document.addEventListener('click', function(e) {
                     initExerciseTab();
                 }
             } else {
-                // Keep locally cached inquiries intact if sheets returned empty or undefined
+                
                 if (!window.iqRegistry || window.iqRegistry.length === 0) {
                     if (typeof window.loadInquiriesFromStorage === 'function') {
                         window.iqRegistry = window.loadInquiriesFromStorage();
@@ -4854,7 +4823,7 @@ document.addEventListener('click', function(e) {
             }
         }
 
-        // ── PERSISTENT MANUAL CASE STATUS STORAGE (SURVIVES REFRESH) ──
+        
         function getManualCaseStatusMap() {
             try {
                 const raw = localStorage.getItem('prism_case_status_overrides');
@@ -4870,7 +4839,7 @@ document.addEventListener('click', function(e) {
                 const map = getManualCaseStatusMap();
                 const nid = (typeof normId === 'function') ? normId(pid) : String(pid).toLowerCase();
                 map[nid] = {
-                    status: status, // 'Closed' or 'Active'
+                    status: status, 
                     date: dateStr || new Date().toISOString(),
                     ts: Date.now()
                 };
@@ -4914,14 +4883,14 @@ document.addEventListener('click', function(e) {
             } catch(e) {}
         }
 
-        // WALLET-OFFSET FIX 2026-12-13: Wallet and Due cells are mutually
-        // exclusive (backend applySignedWalletDueDelta_ waterfall): money
-        // in clears Due first, fee owed spends Wallet first. So a patient
-        // can never truly hold Wallet Rs50 AND Due Rs900 at once -- net
-        // due is 850 and wallet 0. Old/stale/manual cells can show both;
-        // net them on every balance apply so total due, session cards and
-        // wallet badge always agree. Sheet cells themselves are untouched
-        // here; the next backend money event writes the same net split.
+        
+        
+        
+        
+        
+        
+        
+        
         function netWalletDueCells(wallet, due) {
             let w = Math.max(0, Number(wallet) || 0);
             let d = Math.max(0, Number(due) || 0);
@@ -4941,10 +4910,10 @@ document.addEventListener('click', function(e) {
             if (p._walletFetched) p._fetchedWalletValue = net.walletBalance;
             return p;
         }
-        // Optimistic echo of the backend waterfall for a signed money
-        // delta (paid - fee): credit clears Due first, debit spends
-        // Wallet first. Pending Rs450 with Wallet Rs50 -> Wallet 0,
-        // Due +400 (not +450 with Wallet still showing 50).
+        
+        
+        
+        
         function applyWalletDueWaterfall(p, delta) {
             if (!p) return;
             normalizePatientWalletDue(p);
@@ -4979,20 +4948,20 @@ document.addEventListener('click', function(e) {
             }
             return bal;
         }
-        // WALLET FETCH-ONLY (2026-12-12): the wallet shown comes only from a
-        // backend balance response (displayWallet if sent, else
-        // walletBalance). _fetchedWalletValue is set exclusively where a
-        // backend response is applied; every wallet display reads
-        // getFetchedWallet() and shows 0 until the first fetch returns.
-        // No local wallet arithmetic, no cached-snapshot wallet, no
-        // remaining-sessions-x-rate assumption.
+        
+        
+        
+        
+        
+        
+        
         function markWalletFetched(p, bal) {
             if (!p || !bal) return;
             const v = (typeof bal.displayWallet === 'number') ? bal.displayWallet
                 : (bal.walletBalance !== undefined && bal.walletBalance !== null ? Number(bal.walletBalance) : null);
             if (v !== null && !isNaN(v)) { p._fetchedWalletValue = v; p._walletFetched = true; }
-            // WALLETEXPIRY-20261212: expired balance rides the same fetch;
-            // responses without the field leave the last fetched value.
+            
+            
             if (typeof bal.expiredBalance === 'number' && !isNaN(bal.expiredBalance)) p._fetchedExpiredBalance = bal.expiredBalance;
         }
         function getFetchedWallet(p) {
@@ -5020,14 +4989,14 @@ document.addEventListener('click', function(e) {
             if (_dm && !_dm.classList.contains('hidden') && name && typeof renderPatientDetailModal === 'function') renderPatientDetailModal(name);
             return bal;
         }
-        // Apply full patient dataset, balances, packages, and revenue metrics
+        
         function applyFullDataPackage(adminResult, balResult, statsResult, pkgResult, isFromCache, isFreshSync) {
             if (!adminResult || !adminResult.adminData) return false;
 
             applyFetchedData(adminResult, isFreshSync);
             processData();
 
-            // Apply package data to patientLookup (O(M+N) fast lookup)
+            
             if (pkgResult && pkgResult.packages) {
                 const patientById = {};
                 Object.values(patientLookup).forEach(p => {
@@ -5041,9 +5010,9 @@ document.addEventListener('click', function(e) {
                         if (!exists) p.packageBreakdown.packages.push(pkg);
                         const pkgRateAny = Number(pkg.perSessionValue || pkg.ratePerDay) || 0;
                         if (pkg.status === 'Active') {
-                            // SHIVAY DISPLAY-ONLY: activePackageId comes only
-                            // from the backend balances applied below -- never
-                            // the last Active row in sheet order.
+                            
+                            
+                            
                             if (pkgRateAny > 0) p._activePackageRate = pkgRateAny;
                         }
                         const pkgGrossSess = (toNum(pkg.totalSessions) > 0 && toNum(pkg.grossAmount) > 0)
@@ -5057,12 +5026,12 @@ document.addEventListener('click', function(e) {
                 });
             }
 
-            // Hydrate cross-device EMR Red Flags & Package Expiry from Google Sheets
+            
             if (adminResult && adminResult.clinicalExtras && typeof window.hydrateClinicalExtrasFromBackend === 'function') {
                 window.hydrateClinicalExtrasFromBackend(adminResult.clinicalExtras);
             }
 
-            // Build authoritative Active/Closed map directly from Patient_Database master rows
+            
             const masterStatusMap = {};
             if (window.rawPatientDatabase && Array.isArray(window.rawPatientDatabase)) {
                 const startIdx = (window.rawPatientDatabase[0] && String(window.rawPatientDatabase[0][0] || '').toLowerCase().includes('id')) ? 1 : 0;
@@ -5079,7 +5048,7 @@ document.addEventListener('click', function(e) {
                 }
             }
 
-            // Apply wallet balances & authoritative Patient_Database case status to patientLookup
+            
             if (balResult && balResult.balances) {
                 const manualStatusMap = getManualCaseStatusMap();
                 const nowMs = Date.now();
@@ -5090,9 +5059,9 @@ document.addEventListener('click', function(e) {
                     mapBalanceToStoredDue(bal);
                     const isRecentlySettled = p._recentSettlementTime && (nowMs - p._recentSettlementTime < 180000);
                     if (!isRecentlySettled) {
-                        // SHIVAY DISPLAY-ONLY: backend values only. A field
-                        // the backend omits keeps its last synced value
-                        // instead of being zeroed out by "|| 0".
+                        
+                        
+                        
                         if (!isFromCache && bal.walletBalance !== undefined && bal.walletBalance !== null) p.walletBalance = bal.walletBalance;
                         if (bal.outstandingDue !== undefined && bal.outstandingDue !== null) p.outstandingDue = bal.outstandingDue;
                         if (bal.dueSessionCount !== undefined && bal.dueSessionCount !== null) p.dueSessionCount = bal.dueSessionCount;
@@ -5110,8 +5079,8 @@ document.addEventListener('click', function(e) {
                         p._activePackageRate = bal.packageRate || 0;
                     }
 
-                    // Only let local manual override win for 3 minutes right after user clicks Close/Restart;
-                    // after that, Patient_Database Master Sheet & live backend status are authoritative!
+                    
+                    
                     const cleanPName = stripSalutation(p.name || name);
                     const manualEntry = manualStatusMap[nid] || manualStatusMap[p.id] || manualStatusMap[(p.id || '').toUpperCase()] || manualStatusMap[cleanPName] || manualStatusMap[p.name] || manualStatusMap[normId(cleanPName)];
                     const isFreshLocalToggle = manualEntry && manualEntry.ts && (nowMs - Number(manualEntry.ts) < 180000);
@@ -5127,31 +5096,31 @@ document.addEventListener('click', function(e) {
                     }
                     p.caseStatus = p.closed ? 'Closed' : 'Active';
                 });
-                // SHIVAY DISPLAY-ONLY: remaining sessions + package in use
-                // come from the backend balances applied above. No frontend
-                // re-pointing (the old frontend re-pointing call is deleted).
+                
+                
+                
                 Object.values(patientLookup).forEach(pp => {
                     const eff = getPatientEffectiveRate(pp);
                     if (eff > 0) pp.baseRate = eff;
                 });
 
-                const totalOut = Object.values(balResult.balances || {}).reduce((s, b) => s + (Number(b.outstandingDue) || 0), 0); // DUECOL-20261211: stored dues only (mapped above)
+                const totalOut = Object.values(balResult.balances || {}).reduce((s, b) => s + (Number(b.outstandingDue) || 0), 0); 
                 const outstanding = document.getElementById('stat-outstanding');
                 if (outstanding) outstanding.innerText = "₹" + totalOut.toLocaleString('en-IN');
             }
 
-            // Automatically close inactive cases (>= 7 days without session/restart) before rendering active counts & caseload cards
+            
             if (typeof autoCloseInactiveCases === 'function') {
                 autoCloseInactiveCases({ skipSync: Boolean(isFromCache) });
             }
-            // EXDEL15: prescribed exercises auto-delete 15 days after case
-            // close/discharge, or after 15 days inactive (7 absent + 8 more).
-            // Fresh data only — never delete from a stale cache snapshot.
+            
+            
+            
             if (!isFromCache && typeof autoDeleteExpiredExercises === 'function') {
                 autoDeleteExpiredExercises();
             }
 
-            // Apply revenue stats
+            
             if (statsResult) {
                 if (statEl.total)   statEl.total.innerText    = statsResult.sessionCount || 0;
                 if (statEl.revenue) statEl.revenue.innerText  = "₹" + (statsResult.totalRevenue  || 0).toLocaleString('en-IN');
@@ -5164,20 +5133,20 @@ document.addEventListener('click', function(e) {
                 if (statsResult.dailyMap && typeof renderDailyChart === 'function') renderDailyChart(statsResult.dailyMap);
             }
 
-            // SAFE-ONLY: override the dashboard numbers with the local-row
-            // totals above (same source as the branch modal). No backend change.
+            
+            
             try { if (typeof applyLocalRevenueStats === 'function') applyLocalRevenueStats(statEl); } catch (e) { console.warn('Local revenue stats notice:', e); }
 
-            // Apply active count (patientLookup is the source of truth for case status)
+            
             const activeCount = Object.values(patientLookup).filter(p => !p.closed).length;
             if (statEl.activeCount) {
                 statEl.activeCount.innerText = activeCount;
             }
 
-            // UIFIX7 SPEED: patient/billing tables are heavy (every patient x
-            // logs). Only build them when one of those tabs is on screen;
-            // switchTab rebuilds on open. Background sync no longer pays
-            // for hidden tables.
+            
+            
+            
+            
             const _ptTab = document.getElementById('tab-patients');
             const _blTab = document.getElementById('tab-billing');
             if ((_ptTab && !_ptTab.classList.contains('section-hidden')) ||
@@ -5194,10 +5163,10 @@ document.addEventListener('click', function(e) {
                 const iqTab = document.getElementById('tab-inquiry');
                 if (iqTab && !iqTab.classList.contains('section-hidden')) renderIqTable();
             }
-            // SAFE-ONLY: no forced rebuild — the function rebuilds by itself when
-            // the patient list changes, and otherwise just updates badges. The
-            // forced rebuild on every background sync flickered the grid while
-            // logging sessions.
+            
+            
+            
+            
             if (typeof renderActiveCasesForLog === 'function') renderActiveCasesForLog();
             if (typeof updateAuditTelemetryDisplay === 'function') updateAuditTelemetryDisplay();
             if (typeof updateUserGreeting === 'function') updateUserGreeting();
@@ -5214,7 +5183,7 @@ document.addEventListener('click', function(e) {
                 renderDailyRegistry();
             }
 
-            // Refresh active patient calendar & workspace if open
+            
             if (selectedPatientName && patientLookup[selectedPatientName]) {
                 if (typeof updatePatientWorkspaceUI === 'function') {
                     updatePatientWorkspaceUI(selectedPatientName, patientLookup[selectedPatientName], false);
@@ -5226,12 +5195,12 @@ document.addEventListener('click', function(e) {
             return true;
         }
 
-        // Save local snapshot to localStorage for instantaneous (<50ms) offline & startup load
+        
         let _snapshotTimer = null, _snapshotPending = null, _snapshotLastAt = 0;
         function saveLocalDataSnapshot(adminResult, balResult, statsResult, pkgResult) {
-            // UIFIX7 SPEED: JSON.stringify of the full dataset + localStorage
-            // write is synchronous and blocked the UI on every sync. Defer it
-            // to idle time and throttle to once per 10s; latest data wins.
+            
+            
+            
             _snapshotPending = [adminResult, balResult, statsResult, pkgResult];
             if (_snapshotTimer) return;
             const wait = Math.max(0, 10000 - (Date.now() - _snapshotLastAt));
@@ -5268,19 +5237,19 @@ document.addEventListener('click', function(e) {
             }
         }
 
-        // Load cached snapshot instantly into DOM on app launch / unlock
+        
         function loadLocalDataSnapshot() {
             try {
                 const raw = localStorage.getItem('prism_data_snapshot_v1');
                 if (!raw) return false;
                 const snap = JSON.parse(raw);
                 if (!snap || !snap.adminResult || !snap.adminResult.adminData) return false;
-                // Auto-expire offline snapshot if older than 45 minutes to guarantee reasonably fresh state
+                
                 if (snap.timestamp && (Date.now() - snap.timestamp > 45 * 60 * 1000)) {
                     try { localStorage.removeItem('prism_data_snapshot_v1'); } catch (e) {}
                     return false;
                 }
-                // WALLET FETCH-ONLY: cached snapshot wallet never paints.
+                
                 if (snap.balResult && snap.balResult.balances) {
                     Object.values(snap.balResult.balances).forEach(b => { if (b) { delete b.walletBalance; delete b.displayWallet; delete b.expiredBalance; } });
                 }
@@ -5292,7 +5261,7 @@ document.addEventListener('click', function(e) {
             }
         }
 
-        // Perform complete Hard Reset: Clears local state/cases, purges server cache, and reloads fresh from sheet
+        
         async function performHardReset() {
             const confirmed = await showPopupConfirm({
                 badge: 'System Action',
@@ -5314,7 +5283,7 @@ document.addEventListener('click', function(e) {
 
             showToast('Hard Reset: Purging cache & clearing cases...', 'info');
 
-            // 1. Purge client storage
+            
             try {
                 const preservedUser = getCurrentUser();
                 const preservedSess = getCurrentSessionId();
@@ -5337,7 +5306,7 @@ document.addEventListener('click', function(e) {
                 console.warn('Cache clear warn:', e);
             }
 
-            // 2. Wipe in-memory datasets and lookup tables
+            
             patientLookup = {};
             globalData = [];
             window.rawTransactions = [];
@@ -5352,7 +5321,7 @@ document.addEventListener('click', function(e) {
             currentSelectedPatient = null;
             globalBillCounter = 0;
 
-            // 3. Clear UI cases & lists immediately
+            
             const grid = document.getElementById('active-cases-grid');
             if (grid) {
                 grid.innerHTML = `<div class="col-span-full py-8 text-center flex flex-col items-center justify-center">
@@ -5373,7 +5342,7 @@ document.addEventListener('click', function(e) {
             const caseListBody = document.getElementById('case-list-body');
             if (caseListBody) caseListBody.innerHTML = `<tr><td colspan="4" class="p-8 text-center text-slate-400 italic">Syncing with Google Sheets...</td></tr>`;
 
-            // 4. Force fresh fetch directly from Google Sheets
+            
             try {
                 await loadAdminData(true, true);
                 showToast('Hard Reset complete: All cases refreshed from sheet', 'success');
@@ -5392,10 +5361,10 @@ document.addEventListener('click', function(e) {
 
         let _loadAdminInFlight = false;
         async function loadAdminData(isManual, isHardReset, isSilentFresh) {
-            // UIFIX7 FREEZE FIX: never stack data loads. The 120s auto-refresh
-            // used to start a new full load+render even when the previous one
-            // was still running on a slow connection; overlapping loads each
-            // re-rendered everything and froze the UI.
+            
+            
+            
+            
             if (_loadAdminInFlight && !isHardReset) return;
             _loadAdminInFlight = true;
             try { return await _loadAdminDataInner(isManual, isHardReset, isSilentFresh); }
@@ -5417,7 +5386,7 @@ document.addEventListener('click', function(e) {
                 const bypass = Boolean(isManual || isHardReset || isSilentFresh);
                 const url = SCRIPT_URL + (bypass ? (SCRIPT_URL.includes('?') ? '&' : '?') + '_ts=' + Date.now() : '');
 
-                // Fetch main sheet dataset with 1-time auto-retry on transient network flukes
+                
                 const activeUser = (typeof getCurrentUser === 'function' ? getCurrentUser() : 'admin');
                 const reqOptions = {
                     method: 'POST',
@@ -5438,7 +5407,7 @@ document.addEventListener('click', function(e) {
                     adminResponse = await fetch(url, reqOptions);
                 } catch (firstErr) {
                     if (firstErr.name !== 'AbortError' && navigator.onLine) {
-                        // Quick 1s backoff retry for momentary network glitch / socket reset
+                        
                         await new Promise(r => setTimeout(r, 1200));
                         adminResponse = await fetch(url, reqOptions);
                     } else {
@@ -5472,13 +5441,13 @@ document.addEventListener('click', function(e) {
                     let statsResult = null;
                     let pkgResult = null;
 
-                    // 1. FAST SINGLE-TRIP: If backend already bundled stats in fetchAdminData, use them directly (0 extra network roundtrips!)
+                    
                     if (result.balances && result.revenueStats) {
                         balResult = { balances: result.balances, totalOutstanding: result.totalOutstanding };
                         statsResult = result.revenueStats;
                         pkgResult = { packages: result.packagesList || (result.packages ? result.packages.map(r => ({ packageId: r[0], patientId: r[1], patientName: r[2], totalSessions: r[3], sessionsUsed: r[4], grossAmount: r[5], discount: r[6], netPayable: r[7], amountPaid: r[8], perSessionValue: r[9], balanceDue: r[10], status: r[11], createdDate: r[12] })) : []) };
                     } else {
-                        // 2. PARALLEL PIPELINE: Fetch remaining 3 calls concurrently instead of in series
+                        
                         const [bRes, sRes, pRes] = await Promise.all([
                             syncToBackend({ action: "fetchPatientBalances", bypassCache: bypass }).catch(() => null),
                             syncToBackend({ action: "fetchRevenueStats", bypassCache: bypass }).catch(() => null),
@@ -5520,7 +5489,7 @@ document.addEventListener('click', function(e) {
                 } else if (isManual) {
                     showToast('Sync error: ' + errMsg, 'error');
                 } else {
-                    // Silent background fallback: UI remains instantaneous on cached data without spamming notification panel
+                    
                     console.warn('Background sync deferred to local cache (' + errMsg + ')');
                 }
             } finally {
@@ -5528,7 +5497,7 @@ document.addEventListener('click', function(e) {
             }
         }
 
-        // Ensure all currency and number formatting in frontend strips any numbers after decimal
+        
         if (!Number.prototype._prismLocHooked) {
             const _origNumberToLocaleString = Number.prototype.toLocaleString;
             Number.prototype.toLocaleString = function(locales, options) {
@@ -5550,12 +5519,12 @@ function isRealPackageIdStr(pkgId) {
     return Boolean(s && !/^(regular|none|null|n\/a|-)$/i.test(s));
 }
 
-// SHIVAY DISPLAY-ONLY (2026-12-11): whether a patient has an active
-// package is read from backend values only -- the backend current package
-// (via getPatientPackageQueue, which only re-shapes backend package rows),
-// or, when the backend sent no package rows, a real backend activePackageId
-// together with backend sessionsRemaining > 0. No log scan, no lifetime
-// purchased test, no wallet/rate derivation.
+
+
+
+
+
+
 function hasActivePackageForPatient(p) {
     if (!p) return false;
     if (typeof window !== 'undefined' && typeof window.getPatientPackageQueue === 'function') {
@@ -5569,24 +5538,24 @@ function hasActivePackageForPatient(p) {
     return rem !== null && rem > 0;
 }
 
-// SHIVAY DISPLAY-ONLY (2026-12-11): remaining sessions come ONLY from the
-// backend core (patientBalance.sessionsRemaining = usable-queue remaining,
-// applied in loadAdminData / fetchPatientBalances). Returns the backend
-// number, or null when the backend has not supplied one. Callers must show
-// "—" for null -- NEVER derive a number from a wallet balance divided by a session rate, from logs, or
-// from lifetime purchased minus attended. A wallet of Rs 17,547 at a fee of
-// Rs 567 is 31 by division and 17 at Rs 999; both are invented. The backend
-// number for Shivay is 19.
+
+
+
+
+
+
+
+
 function getRemainingSessions(p) {
     if (!p) return null;
     const v = p.sessionsRemaining;
     return (typeof v === 'number' && isFinite(v)) ? v : null;
 }
 function getPackageBreakdown(p) {
-    // packageBreakdown currently only carries totalRemaining from the backend
-    // (see computeAllPatientBalances — the packages[] array is a documented TODO
-    // there: "full per-package FIFO breakdown ... not filled in here"). Until that
-    // ships, packages[] stays empty and callers must not assume per-package data exists.
+    
+    
+    
+    
     return p ? (p.packageBreakdown || { packages: [], totalRemaining: 0, activeWallet: 0 }) : { packages: [], totalRemaining: 0, activeWallet: 0 };
 }
 
@@ -5613,7 +5582,7 @@ function getPackageBreakdown(p) {
             const str = String(val).trim();
             if (!str) return '';
 
-            // If string has ISO timestamp with time (e.g. 2026-09-13T18:30:00.000Z)
+            
             if (str.includes('T') || str.endsWith('Z')) {
                 const dt = new Date(str);
                 if (!isNaN(dt.getTime())) {
@@ -5624,13 +5593,13 @@ function getPackageBreakdown(p) {
                 }
             }
 
-            // YYYY-MM-DD or YYYY/MM/DD
+            
             const ymd = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
             if (ymd) {
                 return `${ymd[1]}-${String(ymd[2]).padStart(2, '0')}-${String(ymd[3]).padStart(2, '0')}`;
             }
 
-            // DD-MM-YYYY or DD/MM/YYYY
+            
             const dmy = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
             if (dmy) {
                 return `${dmy[3]}-${String(dmy[2]).padStart(2, '0')}-${String(dmy[1]).padStart(2, '0')}`;
@@ -5710,7 +5679,7 @@ function getPackageBreakdown(p) {
                 patientObj = findPatient(name);
             }
 
-            // Derive from patient profile gender & age if title not in name string
+            
             const gender = (patientObj && patientObj.gender) ? String(patientObj.gender).trim().toLowerCase() : '';
             const age = (patientObj && patientObj.age) ? Number(patientObj.age) : null;
             let title = '';
@@ -5751,9 +5720,9 @@ function getPackageBreakdown(p) {
         }
         window.findPatient = findPatient;
 
-// SAFE-ONLY: Package and Advance are the same pre-paid wallet payment —
-// one name ("Wallet") in the UI now. Old rows still store Advance/Package,
-// so every check accepts all three.
+
+
+
 function isWalletMode(m) {
     const s = String(m || '').trim().toLowerCase();
     return s === 'wallet' || s === 'advance' || s === 'package';
@@ -5827,13 +5796,13 @@ function getAdvanceSessionLabel(r, p, explicitMode) {
         sessionNum = sorted.length || 1;
     }
 
-    // SHIVAY DISPLAY-ONLY (2026-12-11): package sizes come ONLY from the
-    // backend package rows (packageBreakdown.packages). No sizes are derived
-    // from logs, and the lifetime purchased total is NEVER split into 10s
-    // (that invented phantom packages -- e.g. 146 became 14 x 10 + 6). With
-    // no backend package rows the label carries no fraction ("Wallet").
-    // (The session ordinal itself is just the row's position among the
-    // patient's attended-session rows; it is not a balance.)
+    
+    
+    
+    
+    
+    
+    
     let pkgSizes = [];
     if (p.packageBreakdown && Array.isArray(p.packageBreakdown.packages) && p.packageBreakdown.packages.length > 0) {
         pkgSizes = p.packageBreakdown.packages.map(pkg => toNum(pkg.totalSessions || pkg.total) || 0).filter(n => n > 0);
@@ -5842,7 +5811,7 @@ function getAdvanceSessionLabel(r, p, explicitMode) {
         return 'Wallet';
     }
 
-    // Locate package index (1-based) and day count within current package
+    
     let cum = 0;
     let pkgIndex = 1;
     let dayInPkg = sessionNum;
@@ -5864,7 +5833,7 @@ function getAdvanceSessionLabel(r, p, explicitMode) {
         }
     }
 
-    // SAFE-ONLY: Package and Advance are one wallet — one label.
+    
     return `Wallet ${dayInPkg}/${currentPkgSize}`;
 }
 
@@ -5924,10 +5893,10 @@ function getPatientRegularRate(p) {
     return Math.round((toNum(p._pkgGrossRateFallback) || toNum(p.baseRate) || 0) * 100) / 100;
 }
 
-// SHIVAY DISPLAY-ONLY (2026-12-11): the effective (package) rate is the
-// backend current package's per-session value when the backend says a
-// package is in use, else the backend regular rate. No localStorage
-// expiry-record check, no log scan for an enrollment rate, no expiry flag.
+
+
+
+
 function getPatientEffectiveRate(p) {
     if (!p) return 0;
     const queue = (typeof window.getPatientPackageQueue === 'function') ? window.getPatientPackageQueue(p) : null;
@@ -5946,11 +5915,11 @@ try {
 } catch (e) {}
 
 
-        // PHONEFIX-20261216: primary/secondary are separate 10-digit numbers
-        // everywhere; 91/+91/0 prefixes are stripped, never stored. Legacy
-        // merged values split deterministically. First distinct = primary,
-        // second distinct = secondary; explicit secondary wins, explicit
-        // blank secondary clears unless primary itself was merged.
+        
+        
+        
+        
+        
         function normalizePhoneDigitsFE(digits) {
             const d = String(digits || '').replace(/\D/g, '');
             if (d.length === 10) return d;
@@ -6033,10 +6002,10 @@ try {
     }
     patientLookup = {};
     try { window.patientLookup = patientLookup; } catch(e) {}
-    // UIFIX7 FREEZE FIX: index patients by normalised ID once. Before this,
-    // every session row scanned Object.values(patientLookup).find(...) with a
-    // normId() per patient — O(rows x patients) on every sync/refresh, the
-    // main-thread block that made the whole system feel frozen as data grew.
+    
+    
+    
+    
     const _patientByNormId = new Map();
     globalBillCounter = 0;
     const today = getLocalISOString();
@@ -6054,7 +6023,7 @@ try {
                     dateStr = r[8];
                 if (!name) return;
 
-            // Unified patient profile: prioritize Clinical ID first to prevent collisions between patients with identical/changed names
+            
             const rawLookupKey = String(name).trim();
             const cleanLookupKey = stripSalutation(rawLookupKey);
             const canonicalKey = cleanLookupKey || rawLookupKey;
@@ -6115,14 +6084,14 @@ try {
                     packageBreakdown: s ? s.packageBreakdown : null
                 };
                 
-                // Store under canonical key or distinct key if name collides with another ID
+                
                 const storeKey = (patientLookup[canonicalKey] && normId(patientLookup[canonicalKey].id) !== nid)
                     ? (canonicalKey + (id ? (' (' + id + ')') : ''))
                     : canonicalKey;
                 patientLookup[storeKey] = p;
                 if (nid && !_patientByNormId.has(nid)) _patientByNormId.set(nid, p);
 
-                // Add non-enumerable aliases if not already occupied by another patient
+                
                 if (rawLookupKey !== storeKey && (!patientLookup[rawLookupKey] || (p.id && patientLookup[rawLookupKey].id === p.id))) {
                     try {
                         Object.defineProperty(patientLookup, rawLookupKey, {
@@ -6188,9 +6157,9 @@ try {
                         if (!isNaN(enrollMs) && enrollMs > 0) p.enrollTime = enrollMs;
                     }
 
-                    // ⚠️ walletBalance intentionally NOT computed here anymore.
-                    // Source of truth = backend computeAllPatientBalances() via fetchPatientBalances.
-                    // p.walletBalance is set only in loadAdminData() from balResult.balances[p.id].walletBalance
+                    
+                    
+                    
 
                     if (isEnrollRow && toNum(r[10]) <= 1) {
                         const rDisc = toNum(r[12]);
@@ -6269,7 +6238,7 @@ if (r[13] && String(r[13]).includes('/')) {
 }
 p.logs.push(r);
             });
-// ── Process Bill Counter from Transaction_History ──
+
 if (window.rawTransactions && window.rawTransactions.length > 0) {
     const sortedTx = [...window.rawTransactions].sort((a, b) => new Date(a[0]) - new Date(b[0]));
     sortedTx.forEach(txRow => {
@@ -6293,7 +6262,7 @@ if (window.rawTransactions && window.rawTransactions.length > 0) {
 }
 
 if (window.rawAuditData) {
-    // Sort audit logs by timestamp (index 0) to ensure chronological processing
+    
     const sortedAudit = [...window.rawAuditData].sort((a, b) => new Date(a[0]) - new Date(b[0]));
     
     sortedAudit.forEach(auditRow => {
@@ -6366,7 +6335,7 @@ if (window.rawAuditData) {
     });
 }
 
-// ── Guarantee all patients from Patient_Database master sheet are present in patientLookup ──
+
 if (window.rawPatientDatabase && Array.isArray(window.rawPatientDatabase) && window.rawPatientDatabase.length > 0) {
     const startIdx = (window.rawPatientDatabase[0] && String(window.rawPatientDatabase[0][0] || '').toLowerCase().includes('id')) ? 1 : 0;
     for (let i = startIdx; i < window.rawPatientDatabase.length; i++) {
@@ -6399,7 +6368,7 @@ if (window.rawPatientDatabase && Array.isArray(window.rawPatientDatabase) && win
         const manualStatus = isFreshManual ? manualObj.status : null;
 
         if (existing) {
-            // Update master demographics if existing entry is missing them
+            
             if (pmId && !existing.id) existing.id = pmId;
             const pmPhonePair = splitPhonePairFE(pmRow[2], pmRow[3], existing.phone, existing.secondaryPhone, false);
             if (pmPhonePair.primary) existing.phone = pmPhonePair.primary;
@@ -6408,7 +6377,7 @@ if (window.rawPatientDatabase && Array.isArray(window.rawPatientDatabase) && win
             if (pmRow[5] && !existing.gender) existing.gender = String(pmRow[5]);
             if (pmRow[6] && !existing.address) existing.address = String(pmRow[6]);
             if (pmRow[7] && (!existing.diag || existing.diag === 'General Rehab')) existing.diag = String(pmRow[7]);
-            // Patient_Database Col J (Assigned Doctor) is the authoritative doctor source
+            
             const masterDoc = pmRow[9] ? cleanDoctorName(pmRow[9]) : '';
             if (masterDoc && masterDoc.toLowerCase() !== 'administrator' && masterDoc.toLowerCase() !== 'admin') {
                 existing.doctor = masterDoc;
@@ -6433,7 +6402,7 @@ if (window.rawPatientDatabase && Array.isArray(window.rawPatientDatabase) && win
                 existing.closedDate = null;
             }
         } else {
-            // Patient only exists in Patient_Database (e.g. no session rows in Database yet)
+            
             const s = prevBalances[normId(pmId)];
             const c = prevClosed[normId(pmId)];
             const isClosed = manualStatus === 'Closed' ? true : (manualStatus === 'Active' ? false : (isMasterClosed || (c ? !!c.closed : false)));
@@ -6501,21 +6470,21 @@ if (window.rawPatientDatabase && Array.isArray(window.rawPatientDatabase) && win
     }
 }
 
-// ⚠️ p.outstandingDue / p.walletBalance / p.dueSessionCount are NEVER computed
-// here. Single source of truth = backend computeAllPatientBalances(), applied
-// only in loadAdminData() via fetchPatientBalances. On first paint (before that
-// promise resolves) these fields simply hold their last-known backend values —
-// never a locally re-derived guess.
 
-        // SHIVAY DISPLAY-ONLY (2026-12-11): package expiry is owned by the
-        // backend core (computePatientCore: one validity rule, derived status
-        // written back to the Packages sheet). The frontend sets no expiry
-        // flag here. The old 90-day block that set the expired flag and the expired-sessions
-        // count from the latest enrollment log is DELETED, not
-        // delegated to another frontend function. Backend values arrive via
-        // loadAdminData -> fetchPatientBalances.
 
-// Resolve regular vs effective session rate from backend package state
+
+
+
+
+        
+        
+        
+        
+        
+        
+        
+
+
 Object.values(patientLookup).forEach(p => {
     if (!p) return;
     const reg = getPatientRegularRate(p);
@@ -6524,10 +6493,10 @@ Object.values(patientLookup).forEach(p => {
     if (eff > 0) p.baseRate = eff;
 });
 
-// Case status is loaded authoritatively from Database & Patient_Database without table render mutations
 
-// Tables render with whatever p.outstandingDue currently holds
-// (stale until loadAdminData()'s balance fetch resolves and re-renders)
+
+
+
 
 renderTables();
         generateClinicalID();
@@ -6546,7 +6515,7 @@ renderTables();
             if (regTab && !regTab.classList.contains('section-hidden')) {
                 renderDailyRegistry();
             }
-        }  // ← closes processData()
+        }  
 
         let currentRegistryPaymentFilter = 'ALL';
         let currentRegistryAmounts = { all: 0, cash: 0, upi: 0, advance: 0, other: 0 };
@@ -6570,8 +6539,8 @@ renderTables();
             let computedUpi = 0;
             let computedAdvance = 0;
             let computedOther = 0;
-            const countedAdvancePatientsUI = new Set(); // SAFE-ONLY: advance paid today counted once per patient
-            const settlementCache = new Map(); // SAFE-ONLY: one FIFO settlement per patient per render
+            const countedAdvancePatientsUI = new Set(); 
+            const settlementCache = new Map(); 
 
             const classifyRowEntry = (r) => {
                 if (r && (r.entryType === 'due_payment' || r.entryType === 'package_advance' || r.isVisit === false)) {
@@ -6626,7 +6595,7 @@ renderTables();
                     paid = 0;
                 }
 
-                // Show that day payment only — NEVER overwrite a same-day package/advance payment (e.g. ₹2,700 UPI) with single-session fee (₹270)
+                
                 let sameDayAdvPaid = 0;
                 let sameDayAdvMode = '';
                 if (isAdvOrPkg && !isNonVisit) {
@@ -6636,7 +6605,7 @@ renderTables();
                     const explicitAdvPaid = toNum(r.paidTodayAdv);
                     const rowPaidNum = (r.paid !== undefined && r.paid !== null && r.paid !== '') ? toNum(r.paid) : 0;
                     const lookupAdvToday = p ? getPatientAdvancePaidOnDate(p, dateVal) : 0;
-                    // Also recover actual payment mode (UPI/Cash) from today's Enrollment (Package) / Package Added log if not explicitly provided
+                    
                     const findTodayAdvMode = () => {
                         if (r.advMode && !['ADVANCE', 'PACKAGE', 'WALLET'].includes(String(r.advMode).trim().toUpperCase())) {
                             return String(r.advMode).trim();
@@ -6669,12 +6638,12 @@ renderTables();
                         sameDayAdvMode = findTodayAdvMode() || (r.advMode ? String(r.advMode).trim() : '');
                         paid = sameDayAdvPaid;
                     } else {
-                        // Wallet / Advance / Package visits use pre-paid credit — zero new Cash In on visit day
+                        
                         paid = 0;
                     }
                 }
 
-                // Calculate Cash vs UPI vs Advance totals (use real mode UPI/Cash when a same-day advance/package payment occurred)
+                
                 const effectiveModeNorm = sameDayAdvMode ? sameDayAdvMode.trim().toUpperCase() : modeNormalized;
                 if (effectiveModeNorm.includes('UPI')) {
                     computedUpi += paid;
@@ -6686,13 +6655,13 @@ renderTables();
                     computedOther += paid;
                 }
 
-                // Settlement: a Pending visit whose fee a due payment (or bulk
-                // session overpayment) has cleared (FIFO, oldest first — same
-                // rule as the patient portal passbook) shows green PAID · <mode>
-                // instead of the rose PENDING pill. Partly covered shows the
-                // amount still due. Gated on clearedAmount > 0 or confirmed
-                // settlement credit so an unpaid session never flips to PAID
-                // without an actual payment row behind it.
+                
+                
+                
+                
+                
+                
+                
                 let settledInfo = null;
                 const isPendingRow = modeNormalized === 'PENDING';
                 if (!isNonVisit && p && isPendingRow && typeof computeSessionPaymentStatus === 'function') {
@@ -6828,7 +6797,7 @@ renderTables();
                 other: computedOther
             };
 
-            // Payment pills show the total received per mode (hidden for non-admin staff)
+            
             const amtCashEl = document.getElementById('reg-amount-cash');
             const amtUpiEl = document.getElementById('reg-amount-upi');
             const amtWalletEl = document.getElementById('reg-amount-wallet');
@@ -6856,7 +6825,7 @@ renderTables();
                 if (footerTotalMobileEl) footerTotalMobileEl.innerText = feeStr;
             }
 
-            // Re-apply payment option filter (Cash, UPI, All)
+            
             if (typeof setRegistryPaymentFilter === 'function') {
                 setRegistryPaymentFilter(currentRegistryPaymentFilter);
             }
@@ -6870,13 +6839,13 @@ renderTables();
             if (!dateInput) return;
             const dateVal = dateInput.value;
             if (!dateVal) return;
-            // UIFIX12: expenditure for the selected date updates instantly
-            // from cache — it must not wait for the registry server fetch
-            // below (on a date with no local visits the card previously
-            // updated only after that slow call returned).
+            
+            
+            
+            
             if (typeof renderRegistryExpenditureSummary === 'function') renderRegistryExpenditureSummary(dateVal);
 
-            // FAST LOCAL PAINT (0ms): Check in-memory globalData for matching visits
+            
             let localRows = [];
             let localTotalCashIn = 0;
             let localTotalFee = 0;
@@ -6897,7 +6866,7 @@ renderTables();
             };
 
             if (Array.isArray(globalData) && globalData.length > 0) {
-                // Pass 1: Gather any advance / package payments recorded for dateVal (single canonical key per patient)
+                
                 globalData.forEach(r => {
                     const rDate = normDateYMD(r[8]);
                     if (rDate !== dateVal) return;
@@ -6935,7 +6904,7 @@ renderTables();
                     }
                 });
 
-                // Pass 2: Collect clinical visits on dateVal
+                
                 const seenEnrollRegOnDate = new Set();
                 globalData.forEach(r => {
                     const type = String(r[7] || '').trim().toLowerCase();
@@ -7032,7 +7001,7 @@ renderTables();
                     }
                 });
 
-                // Pass 3: Add any advance / package payments paid today by patients who did not have a separate session visit today
+                
                 Object.keys(advancePaidOnDateByKey).forEach(cKey => {
                     if (!countedAdvancePatients.has(cKey)) {
                         const info = advancePaidOnDateByKey[cKey];
@@ -7060,22 +7029,22 @@ renderTables();
                 renderRegistryUI(localRows, localTotalCashIn, dateVal, localTotalFee);
             }
 
-            // BACKGROUND SERVER RECONCILIATION:
+            
             try {
                 const regResult = await syncToBackend({
                     action: "fetchDailyRegistry",
                     date: dateVal
                 });
 
-                // Ensure user hasn't switched date while waiting for server response
+                
                 if (document.getElementById('registry-date-input')?.value !== dateVal) return;
 
                 if (regResult && Array.isArray(regResult.rows)) {
-                    // Smart merge: deduplicate by canonical patient ID (so raw-ID server rows merge cleanly with named local rows)
+                    
                     const mergedRows = [];
                     const mergedByKey = {};
 
-                    // First map all server rows, enriching any row where server returned ID as name
+                    
                     regResult.rows.forEach(sr => {
                         const rowCopy = Object.assign({}, sr);
                         const cKey = regCanonKey(rowCopy.id, rowCopy.name);
@@ -7091,18 +7060,18 @@ renderTables();
                             mergedByKey[cKey] = rowCopy;
                             mergedRows.push(rowCopy);
                         } else {
-                            // A visit row and a payment-only row (due clearance /
-                            // package advance) for the same patient are DIFFERENT
-                            // entries — never fold the payment into the visit.
-                            // Folding is what made the DUE row disappear and the
-                            // visit pill read PENDING / ₹3,600 (server rows carry
-                            // no entryType, so fee 0 + paid > 0 marks payment-only).
+                            
+                            
+                            
+                            
+                            
+                            
                             const rowIsPaymentOnly = rowCopy.isVisit === false || rowCopy.entryType === 'due_payment' || rowCopy.entryType === 'package_advance' || (toNum(rowCopy.fee) <= 0 && toNum(rowCopy.paid) > 0);
                             const keptIsPaymentOnly = mergedByKey[cKey].isVisit === false || mergedByKey[cKey].entryType === 'due_payment' || mergedByKey[cKey].entryType === 'package_advance' || (toNum(mergedByKey[cKey].fee) <= 0 && toNum(mergedByKey[cKey].paid) > 0);
                             if (rowIsPaymentOnly !== keptIsPaymentOnly) {
                                 mergedRows.push(rowCopy);
                             } else if (toNum(mergedByKey[cKey].fee) > 0 && toNum(rowCopy.fee) > 0) {
-                                // If patient had multiple distinct clinical sessions today (both fee > 0), keep both; otherwise merge advance/duplicate
+                                
                                 mergedRows.push(rowCopy);
                             } else {
                                 if (toNum(mergedByKey[cKey].paid) === 0 && toNum(rowCopy.paid) > 0) mergedByKey[cKey].paid = rowCopy.paid;
@@ -7112,7 +7081,7 @@ renderTables();
                         }
                     });
 
-                    // Preserve any local row that server missed (e.g. due payments, fee=0 visits, recently logged sessions)
+                    
                     const localKindCounts = {};
                     localRows.forEach(lr => {
                         const cKey = regCanonKey(lr.id, lr.name);
@@ -7178,7 +7147,7 @@ renderTables();
             }
         }
 
-        // Tap the active mode pill again to go back to All (the All pill is removed)
+        
         function toggleRegistryPaymentFilter(mode) {
             const m = (mode || 'ALL').toUpperCase();
             if (currentRegistryPaymentFilter === m) {
@@ -7447,7 +7416,7 @@ renderTables();
 
         function openTotalIncomeModal() {
             try {
-                // 1. Month-wise Aggregation from globalData
+                
                 const monthly = {};
                 let grandTotalFee = 0;
                 let grandTotalSessions = 0;
@@ -7494,7 +7463,7 @@ renderTables();
                 const monthCount = months.length || 1;
                 const avgMonthly = Math.round(grandTotalFee / monthCount);
 
-                // 2. Populate Summary KPIs in Modal
+                
                 const revEl = document.getElementById('tim-total-revenue');
                 if (revEl) revEl.innerText = '₹' + grandTotalFee.toLocaleString('en-IN');
                 const sessEl = document.getElementById('tim-total-sessions');
@@ -7502,7 +7471,7 @@ renderTables();
                 const avgEl = document.getElementById('tim-avg-month');
                 if (avgEl) avgEl.innerText = '₹' + avgMonthly.toLocaleString('en-IN');
 
-                // 3. Populate Month-wise Table
+                
                 const tbody = document.getElementById('tim-table-body');
                 const tfoot = document.getElementById('tim-table-foot');
                 if (!months.length) {
@@ -7543,7 +7512,7 @@ renderTables();
                     }
                 }
 
-                // Also sync dashboard milestone strip
+                
                 updateDashboardMilestones();
 
                 document.getElementById('total-income-modal').classList.remove('hidden');
@@ -7669,7 +7638,7 @@ renderTables();
             const cleanName = stripSalutation(actualName);
             const dateStr = getLocalISOString();
 
-            // ── INSTANT OPTIMISTIC UI UPDATE ──
+            
             p.closed = true;
             p.closedDate = new Date().toISOString();
             p.lastRestartMs = null;
@@ -7694,7 +7663,7 @@ renderTables();
             }
             showToast(`Case closed for ${cleanName}`, 'success');
 
-            // ── RECORD IN AUDIT LOGS & DATABASE (SOURCE OF TRUTH) ──
+            
             syncToBackend({
                 action: "updateCaseStatus",
                 patientId: p.id,
@@ -7736,8 +7705,8 @@ renderTables();
             currentPatientSortMode = mode || 'newest';
             recordSortLatest = (mode !== 'oldest');
 
-            // SAFE-ONLY: sort now lives in the Patient Name header dropdown.
-            // The current sort is shown as a tick inside the dropdown.
+            
+            
             closePatientSortMenu();
             markActiveSortMenuItem();
             schedulePatientSortReset();
@@ -7751,8 +7720,8 @@ renderTables();
             setPatientSort(currentPatientSortMode === 'newest' ? 'oldest' : 'newest');
         }
 
-        // SAFE-ONLY: sort returns to Newest First 5 minutes after the user
-        // picks a different sort (timer restarts on every change).
+        
+        
         let patientSortResetTimer = null;
         function schedulePatientSortReset() {
             if (patientSortResetTimer) { clearTimeout(patientSortResetTimer); patientSortResetTimer = null; }
@@ -7764,7 +7733,7 @@ renderTables();
             }
         }
 
-        // SAFE-ONLY: sort dropdown in the Patient Name header.
+        
         function togglePatientSortMenu(e) {
             if (e) e.stopPropagation();
             const menu = document.getElementById('patient-sort-menu');
@@ -7826,14 +7795,14 @@ renderTables();
             }, 100);
         }
 
-        // UNIFIED (2026-12-11): mandatory payment entry. A session may not be
-        // saved when Payment Mode is blank AND Amount Paid is blank/missing.
-        // An explicit mode (Cash / UPI / Wallet / Package / Pending / ...) is
-        // never blocked on amount alone — an explicit Pending with ₹0 is
-        // allowed. When the Amount field is hidden for clinical users
-        // (shouldHideFinancialsForCurrentUser), only the mode is required.
-        // The backend also rejects blank mode + blank amount; its message is
-        // shown inline by the save-error branch below.
+        
+        
+        
+        
+        
+        
+        
+        
         function showSessionPaymentError(msg) {
             const el = document.getElementById('session-payment-error');
             if (!el) return;
@@ -7860,9 +7829,9 @@ renderTables();
         window.showSessionPaymentError = showSessionPaymentError;
         window.clearSessionPaymentError = clearSessionPaymentError;
 
-        // DUALGUARD-20261212: dual session log prevention (warning + confirm).
-        // Local pre-check loaded session rows se; backend guard authoritative
-        // hai (dusre device / stale data par bhi warning aayegi).
+        
+        
+        
         function isSessionRowForDupGuard(row) {
             const t = String((row && row[7]) || '').trim().toLowerCase();
             if (!t || t.includes('enrollment')) return false;
@@ -7932,11 +7901,11 @@ renderTables();
         }
 
 
-        // ── PERFFIX: pending session-save queue (optimistic log) ──
-        // Payload localStorage me rehta hai jab tak backend confirm na kare.
-        // Fail hone par retry banner; retry wahi requestId bhejta hai, isliye
-        // agar pehli request sheet me likh chuki thi toh backend duplicate
-        // ignore karke success dega — double session nahi banega.
+        
+        
+        
+        
+        
         function _pendingSavesLoad() {
             try { return JSON.parse(localStorage.getItem('prism_pending_session_saves_v1') || '[]'); } catch (e) { return []; }
         }
@@ -7974,17 +7943,17 @@ renderTables();
             banner.appendChild(text); banner.appendChild(retryBtn); banner.appendChild(laterBtn);
             document.body.appendChild(banner);
         }
-        // LOCKFIX-20261218: lock timeout par user ko Retry dabane ki zarurat
-        // nahi — wahi payload (wahi requestId, duplicate guard backend par hai)
-        // 5s/10s/20s backoff se khud 3 baar retry hota hai. Banner sirf
-        // teeno fail hone ke baad dikhta hai.
+        
+        
+        
+        
         function _isLockTimeoutError(e) {
             return /lock timeout|another process was holding the lock|timed out waiting/i
                 .test(String((e && e.message) || e || ''));
         }
-        // PERF-20261218: retry sirf lock/network/timeout par. Validation /
-        // permission / duplicate jaisi permanent galti par retry nahi —
-        // wahi requestId hai, isliye retry se double session nahi banta.
+        
+        
+        
         function _isRetryableSaveError(e) {
             const m = String((e && e.message) || e || '');
             if (_isLockTimeoutError(e)) return true;
@@ -8027,9 +7996,9 @@ renderTables();
             }
         }
         window.retryPendingSessionSave = retryPendingSessionSave;
-        // PERF-20261218: pending queue reload + online par khud flush.
-        // Login user na ho toh nahi bhejte (galat user se save na ho);
-        // ek samay par ek hi flush, entries ek-ek karke (lock takraav nahi).
+        
+        
+        
         let _pendingFlushRunning = false;
         async function flushPendingSessionSaves() {
             if (_pendingFlushRunning) return;
@@ -8043,12 +8012,12 @@ renderTables();
             try {
                 for (const _entry of _list) {
                     if (!_entry || !_entry.requestId || !_entry.payload) continue;
-                    // Beech me kisi ne clear kar diya ho toh skip.
+                    
                     if (!_pendingSavesLoad().some(e => e.requestId === _entry.requestId)) continue;
                     await retryPendingSessionSave(_entry.requestId);
                     if (typeof navigator !== 'undefined' && navigator.onLine === false) break;
                 }
-            } catch (e) { /* banner retryPendingSessionSave dikha chuka hai */ }
+            } catch (e) {   }
             finally { _pendingFlushRunning = false; }
         }
         window.flushPendingSessionSaves = flushPendingSessionSaves;
@@ -8056,7 +8025,7 @@ renderTables();
         setTimeout(flushPendingSessionSaves, 4000);
 
         async function submitSessionsFast() {
-    // 1. Resolve Patient Record flexibly
+    
     const p = (typeof patientLookup === 'object' && patientLookup ? patientLookup[selectedPatientName] : null) || (typeof findPatient === 'function' ? findPatient(selectedPatientName) : null);
     if (!p) {
         showToast('Patient record not found. Please select a patient first.', 'error');
@@ -8065,7 +8034,7 @@ renderTables();
     const actualPatientName = p.name || selectedPatientName;
     selectedPatientName = actualPatientName;
 
-    // 2. Resolve Selected Session Dates (Auto-select today if no date picked)
+    
     if (!selectedDates || selectedDates.length === 0) {
         const todayYMD = getLocalISOString();
         selectedDates = [todayYMD];
@@ -8077,17 +8046,17 @@ renderTables();
         btn.innerText = "Saving to Google Sheet...";
         btn.disabled = true;
     }
-    // Early validation exits below must not leave the button stuck disabled.
+    
     const resetSubmitBtn = () => { if (btn) { btn.disabled = false; btn.innerText = "Submit Session(s)"; } };
-    // UNIFIED (2026-12-11): mandatory payment entry — blank mode + blank
-    // amount is refused here with an inline error naming the missing
-    // fields, before the auto-default below can fill the mode in.
+    
+    
+    
     if (!validateSessionPaymentEntry()) {
         resetSubmitBtn();
         return;
     }
     
-    // 3. Resolve Payment Mode (Intelligently default to Wallet if package active, else Cash)
+    
     let paymentMode = document.getElementById('session-payment-mode')?.value;
     const remSessions = getRemainingSessions(p);
     const walletBal = Number(p.walletBalance) || 0;
@@ -8099,7 +8068,7 @@ renderTables();
         if (modeEl) modeEl.value = paymentMode;
     }
 
-    // 4. Resolve Base Rate & Fee Calculations
+    
     let effectiveBaseRate = getPatientEffectiveRate(p) || Number(p.baseRate) || 0;
     if (effectiveBaseRate <= 0) {
         effectiveBaseRate = Number(document.getElementById('base-rate-display')?.value) || 0;
@@ -8120,7 +8089,7 @@ renderTables();
     if (discPct > 0) feePerSession = Math.round(feePerSession * (1 - discPct / 100));
     const totalNeeded = feePerSession * selectedDates.length;
 
-    // UX pre-checks
+    
     if (isWalletMode(paymentMode)) {
         if (typeof window.checkPackageExpiryBeforeSubmit === 'function') {
             if (!window.checkPackageExpiryBeforeSubmit(p)) {
@@ -8165,9 +8134,9 @@ renderTables();
     }
 
     const datesToSubmit = [...selectedDates];
-    // DUALGUARD-20261212: same-day session pehle se hai toh warning +
-    // confirm, form clear hone se pehle. Cancel = kuch write nahi, form
-    // data waisa ka waisa.
+    
+    
+    
     let _dupConfirmed = false;
     if (paymentMode !== 'Refund') {
         const _localDup = findLocalSameDaySessions(p, datesToSubmit);
@@ -8181,17 +8150,17 @@ renderTables();
     const sessionNote = (typeof window.composeClinicalSessionNote === 'function')
         ? window.composeClinicalSessionNote(rawSessionNote)
         : rawSessionNote;
-    // UNIFIED (2026-12-11): modalities come from the 12-modality checklist
-    // (Database column V, 0-based index 21). Capture BEFORE the reset below
-    // clears the chips; sent with every session log (single + batch +
-    // package) as a comma-joined string, e.g. "IFT, TENS".
+    
+    
+    
+    
     const sessionModalities = (typeof window.getSelectedSessionModalities === 'function')
         ? window.getSelectedSessionModalities()
         : [];
     const sessionModalitiesStr = sessionModalities.join(', ');
     if (typeof window.resetSessionClinicalExtras === 'function') window.resetSessionClinicalExtras();
 
-    // ── 0. AUTO-RESTART CASE IF CLOSED (Fully Synchronized) ──
+    
     const wasCaseClosed = Boolean(p.closed);
     if (wasCaseClosed) {
         p.closed = false;
@@ -8210,19 +8179,19 @@ renderTables();
             globalData.push([new Date().toISOString(), p.id, actualPatientName, p.phone||"", p.age||"", p.gender||"", p.diag||"", "Case Restarted", dateStr, 0,0,0,0,"","",0,""]);
         }
 
-        // Backend handleLogSessionBatch in PRISM_BACKEND_CODE.gs ALREADY automatically logs "Case Restarted"
-        // and updates Patient_Database to Active in the same atomic transaction under a single lock.
-        // Firing a separate updateCaseStatus here caused script lock collisions that failed session recording.
+        
+        
+        
     }
 
-    // ── 1. INSTANT OPTIMISTIC STATE SNAPSHOT (0ms Latency) ──
+    
     normalizePatientWalletDue(p);
     const prevWallet = p.walletBalance;
     const prevDue = p.outstandingDue;
     const prevSessionsRem = p.sessionsRemaining;
     const addedRows = [];
 
-    // Create and push optimistic session rows into p.logs and globalData using exact FIFO allocation across dates
+    
     const hasExplicitBatchPaid = (amountPaidVal !== '' && amountPaidVal != null);
     let remBatchPaid = 0;
     let useDefaultFeePerRow = false;
@@ -8238,7 +8207,7 @@ renderTables();
         useDefaultFeePerRow = true;
     }
 
-    // Clear any previous deletion tombstones for these dates so newly logged sessions are never blocked
+    
     datesToSubmit.forEach(d => {
         const dNorm = normDateYMD(d);
         const pNorm = normId(p.id);
@@ -8301,9 +8270,9 @@ renderTables();
             '',
             addOnName || ''
         ];
-        // UNIFIED (2026-12-11): echo the modalities on the optimistic row at
-        // Database column V (index 21) so the session display shows them
-        // immediately; the backend overwrites the row on the next fetch.
+        
+        
+        
         row[21] = sessionModalitiesStr;
         p.logs.push(row);
         globalData.push(row);
@@ -8313,15 +8282,15 @@ renderTables();
         }
     });
 
-    // Optimistically adjust balances & FIFO package queue
+    
     if (isWalletMode(paymentMode)) {
         p.sessionsRemaining = Math.max(0, (p.sessionsRemaining || 0) - datesToSubmit.length);
     }
-    // SHIVAY DISPLAY-ONLY: optimistic echo of the sessions just logged.
-    // The backend response below overwrites wallet / due / remaining / the
-    // package list with core values, and the next background reconcile does
-    // the same. Only the backend current package is touched here -- never a
-    // frontend FIFO spread across packages, and nothing is re-pointed.
+    
+    
+    
+    
+    
     if (isWalletMode(paymentMode) && p.packageBreakdown && Array.isArray(p.packageBreakdown.packages)) {
         const _curOpt = (typeof window.getCurrentPackage === 'function') ? window.getCurrentPackage(p) : null;
         const _optPk = _curOpt ? p.packageBreakdown.packages.find(pk => String(pk.packageId || pk.id || '') === String(_curOpt.id || '')) : null;
@@ -8334,16 +8303,16 @@ renderTables();
     }
     const postSubmitEffRate = getPatientEffectiveRate(p);
     if (postSubmitEffRate > 0) p.baseRate = postSubmitEffRate;
-    // DUE-SHIFT FIX 2026-12-13: optimistic due echo. A Pending (or partial)
-    // session must raise displayed due immediately; otherwise the OLD
-    // totalDue is reconciled newest-first in computeSessionPaymentStatus
-    // and the previous due session falsely flips to Cleared. This is only
-    // an optimistic echo of the row just logged — the backend refresh
-    // after save overwrites it with the stored Due column value.
-    // WALLET-OFFSET FIX 2026-12-13: one signed delta through the same
-    // waterfall the backend writes to the sheet cells. Pending/partial
-    // fees spend existing Wallet first (Wallet Rs50 + 2x Rs450 unpaid
-    // -> Due Rs850, Wallet 0), overpayment clears old Due first.
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     if (paymentMode !== "Complimentary" && paymentMode !== "Refund") {
         const paidNow = (isWalletMode(paymentMode) || paymentMode === "Pending")
             ? 0
@@ -8353,7 +8322,7 @@ renderTables();
         applyWalletDueWaterfall(p, paidNow - totalNeeded);
     }
 
-    // Immediately clear form inputs
+    
     const noteEl = document.getElementById('session-note');
     if (noteEl) noteEl.value = "";
     const amtEl = document.getElementById('session-amount-paid');
@@ -8373,12 +8342,12 @@ renderTables();
     const discRow = document.getElementById('session-discount-row');
     if (discRow) discRow.classList.add('hidden');
 
-    // Immediately close drawer and reset date selection
+    
     selectedDates = [];
     toggleSessionDrawer(false);
 
-    // ── 2. INSTANT UI RE-RENDER (< 15ms) ──
-    // A render failure here must never stop the Google Sheet sync below.
+    
+    
     try {
         updatePatientWorkspaceUI(actualPatientName, p, false);
         renderTables();
@@ -8394,10 +8363,10 @@ renderTables();
         console.warn('Session re-render notice (Sheet sync continues):', renderErr);
     }
 
-    // PERFFIX optimistic: click karte hi logged dikhe, button turant free.
-    // Background save fail hua toh neeche retry banner aayega — session
-    // chup-chaap gayab nahi hoga, aur final success tabhi mana jayega jab
-    // backend confirm kare.
+    
+    
+    
+    
     if (btn) { btn.disabled = false; btn.innerText = "Submit Session(s)"; }
     showToast(wasCaseClosed ? `Case restarted & ${datesToSubmit.length} session(s) logged for ${p.name || actualPatientName} — saving in background` : `${datesToSubmit.length} session(s) logged for ${p.name || actualPatientName} (${paymentMode}) — saving in background`, 'success');
 
@@ -8405,7 +8374,7 @@ renderTables();
         showToast(`Refund recorded for ${actualPatientName}`, 'info');
     }
 
-    // ── Show update message / session receipt popup (Skipped for Clinical Doctors) ──
+    
     const hideFinForUser = typeof window.shouldHideFinancialsForCurrentUser === 'function' && window.shouldHideFinancialsForCurrentUser();
     if (!hideFinForUser && typeof sendQuickSessionReceipt === 'function' && addedRows.length > 0) {
         try {
@@ -8418,11 +8387,11 @@ renderTables();
         }
     }
 
-    // FIFO: log the session against the oldest package with sessions left.
+    
     const _fifoLogPkg = (typeof window.getCurrentPackage === 'function') ? window.getCurrentPackage(p) : null;
     const _logPackageId = _fifoLogPkg ? _fifoLogPkg.id : (p.activePackageId || "");
 
-    // ── 3. NON-BLOCKING BACKGROUND SYNC TO GOOGLE APPS SCRIPT ──
+    
     const _batchPayload = {
         action: "logSessionBatch",
         id: p.id,
@@ -8458,10 +8427,10 @@ renderTables();
     };
     queuePendingSessionSave(_pendingEntry);
     syncSessionSaveWithAutoRetry(_batchPayload).then(async result => {
-        // DUALGUARD-20261212: backend warning (local data stale tha ya
-        // dusre device se log hua). Kuch write nahi hua hai. Confirm par
-        // wahi payload confirmDuplicate=true ke saath dobara; cancel par
-        // reconcile optimistic UI ko sheet ki asal state par wapas layega.
+        
+        
+        
+        
         if (result && result.duplicateWarning) {
             const _okBackendDup = await showDuplicateSessionConfirm(
                 actualPatientName, result.duplicates || []);
@@ -8474,8 +8443,8 @@ renderTables();
             }
             const _retryPayload = Object.assign({}, _batchPayload, {
                 confirmDuplicate: true
-                // LOCKFIX: wahi requestId — duplicate warning par sheet me
-                // kuch likha nahi gaya tha, aur retry duplicate nahi banayega.
+                
+                
             });
             try {
                 const _retryResult = await syncSessionSaveWithAutoRetry(_retryPayload);
@@ -8502,8 +8471,8 @@ renderTables();
         }
         if (!result || result.status === 'error') {
             const errMsg = (result && (result.message || result.error)) || 'Google Sheet did not confirm save';
-            // UNIFIED (2026-12-11): surface the backend rejection inline as
-            // well as in the toast (e.g. blank payment entry refused).
+            
+            
             if (typeof showSessionPaymentError === 'function') showSessionPaymentError('Could not save session: ' + errMsg);
             console.error("logSessionBatch backend error:", result);
             showToast(`⚠️ Session NOT saved to Google Sheet for ${p.name || actualPatientName}: ${errMsg}`, 'error');
@@ -8553,7 +8522,7 @@ renderTables();
             const visitRegTab = document.getElementById('tab-visit-registry');
             if (visitRegTab && !visitRegTab.classList.contains('section-hidden')) renderDailyRegistry();
         }
-        // Quiet debounced background reconcile - runs once writes settle without lock contention
+        
         scheduleBackgroundReconcile(6000);
     }).catch(e => {
         console.error("logSessionBatch network/sync failure:", e);
@@ -8569,7 +8538,7 @@ renderTables();
 }
 
               function sendQuickSessionReceipt(p, row) {
-            // Popup handled by WA popup system below
+            
         }
 
        async function updateAdvanceHint(options) {
@@ -8614,12 +8583,12 @@ renderTables();
         }
     };
 
-    // 1. INSTANT (0ms) render from local memory
-    renderHintUI(getFetchedWallet(p), p.outstandingDue || 0, hasActivePackageForPatient(p) ? getRemainingSessions(p) : 0); // WALLET FETCH-ONLY
+    
+    renderHintUI(getFetchedWallet(p), p.outstandingDue || 0, hasActivePackageForPatient(p) ? getRemainingSessions(p) : 0); 
 
     if (options && options.localOnly) return;
 
-    // 2. Background fresh fetch without blocking UI (throttled to avoid slow repeat fetches)
+    
     const now = Date.now();
     if (!window._hintBalanceFetchTimes) window._hintBalanceFetchTimes = {};
     if (window._hintBalanceFetchTimes[p.id] && (now - window._hintBalanceFetchTimes[p.id] < 30000)) {
@@ -8646,13 +8615,13 @@ renderTables();
             if (bal.packageRate !== undefined) p._activePackageRate = bal.packageRate || 0;
             const refreshedRate = (typeof getPatientEffectiveRate === 'function') ? getPatientEffectiveRate(p) : 0;
             if (refreshedRate > 0) p.baseRate = refreshedRate;
-            renderHintUI(getFetchedWallet(p), p.outstandingDue, hasActivePackageForPatient(p) ? getRemainingSessions(p) : 0); // WALLET FETCH-ONLY
+            renderHintUI(getFetchedWallet(p), p.outstandingDue, hasActivePackageForPatient(p) ? getRemainingSessions(p) : 0); 
         }
-    } catch (e) { /* fall back silently to cached values */ }
+    } catch (e) {   }
 }
 
         document.getElementById('session-payment-mode').addEventListener('change', updateAdvanceHint);
-        // UNIFIED (2026-12-11): clear the mandatory-payment error as soon as the user fixes the entry.
+        
         document.getElementById('session-payment-mode').addEventListener('change', clearSessionPaymentError);
         document.getElementById('session-amount-paid').addEventListener('input', clearSessionPaymentError);
 
@@ -8707,11 +8676,11 @@ function saveEnrollment() {
     const enrolledDiag = document.getElementById('en-condition').value.replace(/,\s*$/, '').trim();
     const enrolledReferredBy = (document.getElementById('en-referred-by')?.value || '').trim();
     const enrolledId = String(document.getElementById('en-id').value || '').trim();
-    // SHIVAY DISPLAY-ONLY (2026-12-11): enrollment is blocked while the
-    // Clinical ID is missing or invalid. The ID comes only from the backend
-    // (Sync ID); nothing here computes one locally, and 91 / undefined /
-    // blank is never written into #en-id. The duplicate-name warning below
-    // (naming the existing ID) still applies on top of this gate.
+    
+    
+    
+    
+    
     if (!isValidClinicalId(enrolledId)) {
         showClinicalIdError('No valid Clinical ID yet — tap Sync ID to fetch the next ID from the server, then try again.');
         showToast('No valid Clinical ID yet. Tap Sync ID to fetch the next ID from the server.', 'error');
@@ -8733,7 +8702,7 @@ function saveEnrollment() {
     const gross = rate * enrolledSessions;
     const enrolledDiscount = Math.min(Math.max(0, Number(document.getElementById('en-discount').value) || 0), gross);
 
-    // Prevent accidental double registration of existing patient ID or same patient/phone/date
+    
     if (typeof patientLookup === 'object' && patientLookup) {
         const targetNormId = normId(enrolledId);
         const targetCleanLower = cleanName.toLowerCase();
@@ -8785,7 +8754,7 @@ function saveEnrollment() {
             window.captureAndSaveEnrollmentExtras(enrolledId, name, dateStr, isPkgEnroll ? enrolledSessions : 1);
         }
 
-        // ── 1. INSTANT UI FEEDBACK — don't make the clinician wait on the network ──
+        
         const isSingleComp = (!isPkgEnroll && String(paymentMode || '').trim().toLowerCase() === 'complimentary');
         const isSinglePending = (!isPkgEnroll && String(paymentMode || '').trim().toLowerCase() === 'pending');
         const netEnrollTotal = isSingleComp ? 0 : Math.max(0, gross - enrolledDiscount);
@@ -8955,7 +8924,7 @@ function saveEnrollment() {
             if (typeof markRecentOptimisticLog === 'function') markRecentOptimisticLog(session1Row);
         }
 
-        // Save clinical instructions if prescribed during enrollment
+        
         const enrolledInstructions = (document.getElementById('en-instructions')?.value || '').trim();
         if (enrolledInstructions) {
             if (!exercisePlans[enrolledId]) exercisePlans[enrolledId] = [];
@@ -8985,16 +8954,16 @@ function saveEnrollment() {
             }).catch(err => console.error("Enroll instructions sync error:", err));
         }
 
-        // Save prescribed HEP exercises if any were added during enrollment
+        
         if (typeof saveEnrollmentHepExercises === 'function') {
             saveEnrollmentHepExercises(name, enrolledId, dateStr);
         }
 
         resetEnrollForm(true);
-        // SHIVAY DISPLAY-ONLY: the next ID is NOT computed locally from the
-        // enrolled ID. generateClinicalID() (backend getNextPatientId) runs
-        // after the enrollment sync completes below; until then #en-id keeps
-        // the enrolled ID and the duplicate gate above blocks any reuse.
+        
+        
+        
+        
         renderTables();
         renderActiveCasesForLog();
         updateGlobalStats();
@@ -9007,7 +8976,7 @@ function saveEnrollment() {
             amount: advanceAmount > 0 ? advanceAmount : (rate * enrolledSessions)
         });
 
-        // ── 2. NON-BLOCKING BACKGROUND SYNC ──
+        
         syncToBackend({
             action: "enrollPatient",
             id: enrolledId,
@@ -9036,7 +9005,7 @@ function saveEnrollment() {
             requestId: "ENROLL-" + enrolledId + "-" + Date.now()
         }).then(result => {
             if (result && result.status === 'error') throw new Error(result.message);
-            // Generate next authoritative ID and reconcile ONLY after enrollment write completes
+            
             generateClinicalID();
             scheduleBackgroundReconcile(1800);
         }).catch(e => {
@@ -9055,7 +9024,7 @@ function saveEnrollment() {
 }
 
 function showEnrollmentSuccessPopup(patient) {
-    // Remove any existing popup first
+    
     const existing = document.getElementById('enroll-success-popup-overlay');
     if (existing) existing.remove();
 
@@ -9172,7 +9141,7 @@ function showEnrollmentSuccessPopup(patient) {
         </div>
     `;
 
-    // Close on backdrop click
+    
     overlay.addEventListener('click', function(e) {
         if (e.target === overlay) overlay.remove();
     });
@@ -9288,7 +9257,7 @@ function openMidPackage() {
     const netPkgTotal = Math.max(0, gross - discount);
     const pkgRatePerDay = Math.round((netPkgTotal / sessions) * 100) / 100;
 
-    // ── OPTIMISTIC LOCAL UPDATE ──
+    
     const prevPurchased = p.purchased || 0;
     const prevRemaining = p.sessionsRemaining || 0;
     const prevWallet = p.walletBalance || 0;
@@ -9399,16 +9368,16 @@ function openMidPackage() {
             } else if (Array.isArray(p.packageBreakdown.packages) && !p.packageBreakdown.packages.some(x => (x.packageId || x.id) === result.packageId)) {
                 p.packageBreakdown.packages.push({ packageId: result.packageId, totalSessions: sessions, sessionsUsed: 0, grossAmount: gross, discount: discount, status: 'Active', createdDate: dateStr, perSessionValue: pkgRatePerDay });
             }
-            // SHIVAY DISPLAY-ONLY: the new package id comes from the
-            // backend result above; which package is current is decided by
-            // the backend on the next balance sync (scheduled below). Do NOT
-            // re-point activePackageId at the new package here: a new
-            // package queues behind a package still in use.
+            
+            
+            
+            
+            
             if (typeof window.getPatientPackageQueue === 'function') {
                 try {
                     const _qq = window.getPatientPackageQueue(p);
                     if (_qq && _qq.hasQueue && _qq.current) p.activePackageId = _qq.current.id;
-                } catch (e) { /* backend sync below re-points from core values */ }
+                } catch (e) {   }
             }
             const effRate = getPatientEffectiveRate(p);
             if (effRate > 0) p.baseRate = effRate;
@@ -9437,12 +9406,12 @@ function openMidPackage() {
     });
 }
 
-        // SAFE-ONLY: dashboard numbers from the Database rows already on this
-        // device (globalData). Monthly/Yearly/Total Revenue sum clinical session
-        // fees (matching Branch/Income modals), while Today's card and the 30-day
-        // Daily Collection chart (dailyMap) track exact actual Cash In per day
-        // matching Daily Registry — never double-counting Due Payments on top
-        // of Pending/Wallet fees.
+        
+        
+        
+        
+        
+        
         function applyLocalRevenueStats(statEl) {
             if (!Array.isArray(globalData) || !globalData.length || !statEl) return;
             const todayStr = new Date().toLocaleDateString('sv-SE');
@@ -9483,7 +9452,7 @@ function openMidPackage() {
                     if (/^\d{4}-\d{2}$/.test(mKey)) chartData[mKey] = (chartData[mKey] || 0) + fee;
                 }
 
-                // Exact Daily Cash In across all dates (matching Daily Registry Date Collection Total)
+                
                 let dayCashIn = 0;
                 if (isDueOrTopup) {
                     dayCashIn = adv > 0 ? adv : paidOfLog(r);
@@ -9521,7 +9490,7 @@ function openMidPackage() {
                 const pLbl = todayPaymentCount > 0 ? ` · ${todayPaymentCount} payment${todayPaymentCount === 1 ? '' : 's'}` : '';
                 dailySessEl.innerText = `${sLbl}${pLbl} · View Registry →`;
             }
-            // SAFE-ONLY: this month vs last month (admin only, same fee basis as the card).
+            
             const cmpEl = document.getElementById('stat-monthly-compare');
             if (cmpEl) {
                 const [cy, cm] = currMonth.split('-').map(Number);
@@ -9543,7 +9512,7 @@ function openMidPackage() {
         function renderCharts(data) {
             const ctx = document.getElementById('revenueChart').getContext('2d');
             const labels = Object.keys(data).sort();
-            // SAFE-ONLY: clean short labels — "2026-02" becomes "02/26".
+            
             const displayLabels = labels.map(l => {
                 const m = String(l).match(/^(\d{4})-(\d{2})$/);
                 return m ? m[2] + '/' + m[1].slice(2) : l;
@@ -9639,9 +9608,9 @@ function openMidPackage() {
                     }
                 }
             });
-            // Default to the LAST day (today): the chart is 920px wide inside
-            // a horizontally scrollable wrapper, so on load it otherwise
-            // opens on the oldest days and the last day sits off-screen right.
+            
+            
+            
             requestAnimationFrame(() => {
                 const wrap = document.getElementById('dailyChart')?.closest('.overflow-x-auto');
                 if (wrap) wrap.scrollLeft = wrap.scrollWidth;
@@ -9649,7 +9618,7 @@ function openMidPackage() {
         }
 
         function switchTab(id, btn) {
-            // Sanitize & normalize id (strips 'tab-' prefix if present, resolves common aliases)
+            
             if (typeof id === 'string') {
                 id = id.trim().replace(/^tab-/, '');
                 if (id === 'exercise') id = 'exercises';
@@ -9658,7 +9627,7 @@ function openMidPackage() {
                 if (id === 'registry') id = 'visit-registry';
             }
 
-            // Guard: Only administrators can view the Audit Report
+            
             if (id === 'audit' && typeof isAdmin === 'function' && !isAdmin()) {
                 if (typeof showToast === 'function') {
                     showToast("Access Denied: Only administrators can view the Audit Report.", "error");
@@ -9667,7 +9636,7 @@ function openMidPackage() {
                 btn = null;
             }
 
-            // Guard: Finance is admin only too
+            
             if (id === 'finance' && typeof isAdmin === 'function' && !isAdmin()) {
                 if (typeof showToast === 'function') {
                     showToast("Access Denied: Only administrators can view Finance.", "error");
@@ -9676,7 +9645,7 @@ function openMidPackage() {
                 btn = null;
             }
 
-            // Guard: Reconcile Report is admin only too (UNIFIED 2026-12-11)
+            
             if (id === 'reconcile' && typeof isAdmin === 'function' && !isAdmin()) {
                 if (typeof showToast === 'function') {
                     showToast("Access Denied: Only administrators can view the Reconcile Report.", "error");
@@ -9685,7 +9654,7 @@ function openMidPackage() {
                 btn = null;
             }
 
-            // Guard: Billing is restricted for therapist/doctor (focus on clinical records)
+            
             if (id === 'billing' && typeof window.shouldHideFinancialsForCurrentUser === 'function' && window.shouldHideFinancialsForCurrentUser()) {
                 if (typeof showToast === 'function') {
                     showToast("Clinical Focus: Billing is managed by administrative staff.", "info");
@@ -9694,7 +9663,7 @@ function openMidPackage() {
                 btn = null;
             }
 
-            // Locate target section safely; if not found, fallback to overview so screen NEVER goes blank!
+            
             let targetSection = document.getElementById(`tab-${id}`);
             if (!targetSection) {
                 console.warn('switchTab: target section not found for id:', id);
@@ -9702,11 +9671,11 @@ function openMidPackage() {
                 targetSection = document.getElementById('tab-overview');
             }
 
-            // Hide all sections, show active one
+            
             document.querySelectorAll('section').forEach(s => s.classList.add('section-hidden'));
             if (targetSection) targetSection.classList.remove('section-hidden');
 
-            // Daily Collection chart: default to the last day (today)
+            
             if (id === 'overview') {
                 requestAnimationFrame(() => {
                     const wrap = document.getElementById('dailyChart')?.closest('.overflow-x-auto');
@@ -9714,20 +9683,20 @@ function openMidPackage() {
                 });
             }
 
-            // Reset Desktop Nav Button Classes
+            
             document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('sidebar-active'));
             
-            // Reset Mobile Bottom Nav Button Classes
+            
             document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.remove('mobile-nav-active'));
 
-            // Match and apply visual active state safely across both navigational structures
+            
             const desktopBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.getAttribute('onclick')?.includes(`'${id}'`));
             if (desktopBtn) desktopBtn.classList.add('sidebar-active');
 
-            const mobileBtn = Array.from(document.querySelectorAll('.mobile-nav-btn:not(#mobile-more-btn)')).find(b => b.getAttribute('onclick')?.includes(`'${id}'`));
+            const mobileBtn = document.querySelector(`#mobile-bottom-nav .mobile-nav-btn[data-mobile-tab="${id}"]`);
             const moreBtn = document.getElementById('mobile-more-btn');
             const moreLabel = document.getElementById('mobile-more-btn-label');
-            const moreTabs = ['billing', 'visit-registry', 'exercises', 'inquiry', 'audit', 'finance', 'reconcile'];
+            const moreTabs = ['patients', 'billing', 'visit-registry', 'exercises', 'inquiry', 'audit', 'finance', 'reconcile'];
 
             if (mobileBtn) {
                 mobileBtn.classList.add('mobile-nav-active');
@@ -9736,6 +9705,7 @@ function openMidPackage() {
                 if (moreBtn) moreBtn.classList.add('mobile-nav-active');
                 if (moreLabel) {
                     const shortNames = {
+                        'patients': 'Patients',
                         'billing': 'Billing',
                         'visit-registry': 'Registry',
                         'exercises': 'Exercises',
@@ -9782,10 +9752,10 @@ function openMidPackage() {
                 else lucide.createIcons();
             }
             
-            // Auto scroll main window back to top on switch for mobile readability
+            
             document.querySelector('main').scrollTo({ top: 0, behavior: 'smooth' });
-            // If a patient is already selected, opening Log Sessions should land
-            // on their calendar, not the top of the tab.
+            
+            
             if (id === 'log-session' && typeof selectedPatientName === 'string' && selectedPatientName) {
                 const wsEl = document.getElementById('patient-workspace');
                 if (wsEl && !wsEl.classList.contains('hidden') && typeof scrollToPatientWorkspace === 'function') {
@@ -9821,17 +9791,17 @@ function openMidPackage() {
                     return;
                 }
 
-                // Cleanly remove background panels so search results are prominent and unobstructed
+                
                 if (activeContainer) activeContainer.style.display = 'none';
                 if (ws) ws.classList.add('hidden');
                 if (emptyState) emptyState.classList.add('hidden');
 
-                // Normalize search values
+                
                 const cleanQuery = val.replace(/[^A-Z0-9]/g, '');
                 const queryDigits = val.replace(/\D/g, '');
                 const queryTokens = val.split(/[\s,.-]+/).filter(Boolean);
 
-                // Collect all unique patient profiles across patientLookup
+                
                 const uniquePatientsMap = new Map();
                 if (typeof patientLookup === 'object' && patientLookup) {
                     Object.keys(patientLookup).forEach(key => {
@@ -9846,7 +9816,7 @@ function openMidPackage() {
 
                 const allPatients = Array.from(uniquePatientsMap.values());
 
-                // Comprehensive multi-factor matching
+                
                 const matches = allPatients.filter(p => {
                     const rawName = String(p.name || '').toUpperCase();
                     const cleanName = stripSalutation(rawName);
@@ -9862,27 +9832,27 @@ function openMidPackage() {
                     const pDiag = String(p.diag || '').toUpperCase();
                     const pDoc = String(p.doctor || '').toUpperCase();
 
-                    // 1. Direct substring match on raw name, clean name, or ID
+                    
                     if (rawName.includes(val) || cleanName.includes(val) || pId.includes(val)) return true;
 
-                    // 2. Alphanumeric match (handles "SB TIWARI" matching "S B TIWARI", "POC001" matching "POC-001", etc.)
+                    
                     if (cleanQuery && (nameAlphanumeric.includes(cleanQuery) || cleanNameAlphanumeric.includes(cleanQuery) || pIdClean.includes(cleanQuery))) {
                         return true;
                     }
 
-                    // 3. Phone digits match
+                    
                     if (qDigits10 && qDigits10.length >= 3 && pPhone.includes(qDigits10)) {
                         return true;
                     }
 
-                    // 4. Token-based multi-word match (all typed words must match somewhere in name, ID, diag, or phone)
+                    
                     if (queryTokens.length > 1) {
                         const searchableBlob = `${rawName} ${cleanName} ${pId} ${pDiag} ${pPhone} ${pDoc}`.toUpperCase();
                         const allTokensMatch = queryTokens.every(tok => searchableBlob.includes(tok));
                         if (allTokensMatch) return true;
                     }
 
-                    // 5. Diagnosis / Condition match
+                    
                     if (val.length >= 3 && (pDiag.includes(val) || pDoc.includes(val))) {
                         return true;
                     }
@@ -9890,7 +9860,7 @@ function openMidPackage() {
                     return false;
                 });
 
-                // Display up to 60 matches so no patients are cut off
+                
                 const displayMatches = matches.slice(0, 60);
 
                 if (displayMatches.length > 0) {
@@ -9968,7 +9938,7 @@ function openMidPackage() {
             const p = (typeof findPatient === 'function' ? findPatient(nameOrId) : null) || (typeof patientLookup === 'object' && patientLookup ? patientLookup[nameOrId] : null);
             const targetName = p ? p.name : nameOrId;
 
-            // 1. Immediately restart the patient's case optimistically
+            
             if (p) {
                 p.closed = false;
                 p.closedDate = null;
@@ -9979,17 +9949,17 @@ function openMidPackage() {
                 try { restartPatientCase(targetName, event); } catch (e) { console.warn('restartPatientCase notice:', e); }
             }
 
-            // 2. Select patient and open workspace
+            
             if (typeof selectPatient === 'function') {
                 try { selectPatient(targetName, true, true); } catch (e) { console.warn('selectPatient notice:', e); }
             }
 
-            // 3. Auto-select today's date so clinician can log immediately without friction
+            
             const todayYMD = getLocalISOString();
             selectedDates = [todayYMD];
             if (typeof renderCalendar === 'function') renderCalendar();
 
-            // 4. Intelligently default payment mode and unfreeze inputs
+            
             if (p) {
                 const rem = (typeof getRemainingSessions === 'function') ? getRemainingSessions(p) : (p.sessionsRemaining || 0);
                 const wallet = p.walletBalance || 0;
@@ -10006,7 +9976,7 @@ function openMidPackage() {
                 }
             }
 
-            // 5. Hide search dropdown and ensure workspace is visible
+            
             const res = document.getElementById('search-results');
             if (res) res.classList.add('hidden');
             const searchInput = document.getElementById('patient-search-input');
@@ -10026,7 +9996,7 @@ function openMidPackage() {
         }
         window.restartCaseFromSearch = restartCaseFromSearch;
 
-        // Close search results and restore background if user clicks outside
+        
         document.addEventListener('click', function(e) {
             const searchBar = e.target.closest('#patient-search-input, #search-results, [onclick*="patient-search-input"]');
             if (!searchBar) {
@@ -10048,9 +10018,9 @@ function openMidPackage() {
             }
         });
 
-        // Shared Database-row payment extractor: handles standard columns
-        // ([13]=Mode, [15]=Amount Paid, [11]=Advance Paid, [16]=Doctor),
-        // pre-Sept shifted rows ([10]=Mode), and swapped optimistic rows.
+        
+        
+        
         function parseDbRowPayment(l) {
             if (!l) return { fee: 0, mode: '', modeLower: '', explicitPaid: null, paidOrFee: 0, rawDueAmt: 0, duePayAmt: 0, isShiftedCols: false };
             const numCol = (v) => {
@@ -10093,19 +10063,19 @@ function openMidPackage() {
             return { fee, mode, modeLower, explicitPaid, paidOrFee, duePayAmt: duePayAmt || 0, isShiftedCols };
         }
 
-        // Determine actual due per session, taking into account overall patient dues and advance wallet credit
+        
         function computeSessionPaymentStatus(p) {
             const result = {
-                sessionStatus: {}, // key by log index, timestamp, and 'date_'+date
-                duePayments: [],   // list of due payment items for passbook
+                sessionStatus: {}, 
+                duePayments: [],   
                 totalDue: Number(p?.outstandingDue) || 0,
                 hasPaymentCredit: false
             };
             if (!p || !p.logs || !p.logs.length) return result;
 
-            // WALLET-OFFSET FIX 2026-12-13: net any stale Wallet+Due pair
-            // before allocating, so card dues sum to the displayed total
-            // (Wallet 199 + Due 900 -> total 701 = 251 + 450 on cards).
+            
+            
+            
             normalizePatientWalletDue(p);
             const totalDue = Number(p.outstandingDue) || 0;
             result.totalDue = totalDue;
@@ -10122,19 +10092,19 @@ function openMidPackage() {
                 return a.origIdx - b.origIdx;
             });
 
-            // 1 & 2. Collect due/topup credits AND session overpayments (Paid > Fee) in chronological order
+            
             const paymentCredits = [];
             const sessions = [];
             indexedLogs.forEach(({ l, origIdx, k }) => {
                 const t = String(l[7] || '').trim().toLowerCase();
                 if (['case closed', 'case restarted', 'bill issued'].includes(t)) return;
 
-                // ADVANCE FIX 2026-12-08 (F1, Dec 3 F1 re-applied): a package
-                // advance IS a payment for the sessions it covers - count it
-                // as a credit (like a Due Payment) so Pending sessions paid
-                // from a package do not keep showing as due. Previously these
-                // rows were skipped entirely, so a package patient had no
-                // payment credit at all here (Tiwari: package Rs 50).
+                
+                
+                
+                
+                
+                
                 if (t === 'package added' || t === 'enrollment (package)') {
                     const pkgParsed = parseDbRowPayment(l);
                     const pkgAmt = (pkgParsed.explicitPaid !== null && pkgParsed.explicitPaid > 0)
@@ -10181,7 +10151,7 @@ function openMidPackage() {
                     return;
                 }
 
-                // Legacy plain Enrollment rows often logged Paid=0 on Cash; skip unless explicitly Pending
+                
                 if (t === 'enrollment') {
                     if (parsed.modeLower !== 'pending') return;
                     const dup = indexedLogs.some(o => o.l !== l && o.k.d === k.d &&
@@ -10196,11 +10166,11 @@ function openMidPackage() {
                 const isSkippedFee = modeLower === 'complimentary' || isWalletMode(mode);
                 const gap = isSkippedFee ? 0 : Math.max(0, fee - initialPaid);
 
-                // Bulk/due clearance recorded on a Rehab Session row (e.g., Paid ₹1,800 or ₹3,600 on ₹600 fee)
-                // RECENT PAYMENT LINE 2026-12-08: keep a live reference to this overpay
-                // credit on the session (sess.overpayCredit) so the card can show how
-                // much of the extra balance is still left and on which session dates
-                // it was used (credit.clearedSessions, filled in by the FIFO loop).
+                
+                
+                
+                
+                
                 let rowOverpayCredit = null;
                 if (!isSkippedFee && initialPaid > fee) {
                     const overpay = initialPaid - fee;
@@ -10240,7 +10210,7 @@ function openMidPackage() {
                 });
             });
 
-            // 3. FIFO allocation of payment credits (Due Payments + Session Overpayments) to sessions with gap > 0
+            
             sessions.forEach(sess => {
                 if (sess.gap > 0) {
                     let need = sess.gap;
@@ -10269,7 +10239,7 @@ function openMidPackage() {
                 }
             });
 
-            // 4. Reconcile with total outstandingDue and keep clearedAmount in sync
+            
             if (totalDue <= 0) {
                 let settlementDate = null;
                 let settlementMode = null;
@@ -10289,18 +10259,18 @@ function openMidPackage() {
                     if (sess.gap > 0) {
                         sess.actualDue = 0;
                         sess.isCleared = true;
-                        // ADVANCE FIX 2026-12-08 (F2, Dec 3 F2 re-applied): the
-                        // wallet is settled (totalDue <= 0), so this gap is
-                        // covered - whether the covering payment sits in
-                        // p.logs or not (package advance, wallet credit, or
-                        // a payment recorded only in Transaction_History).
-                        // Never leave a cleared session showing as due.
+                        
+                        
+                        
+                        
+                        
+                        
                         sess.clearedAmount = sess.gap;
                         if ((sess.creditClearedAmount || 0) < sess.gap) {
-                            // Reconcile-only clearance (stored due is zero):
-                            // no real payment credit fully covered this gap,
-                            // so do not invent a clearance date/mode from an
-                            // unrelated last credit.
+                            
+                            
+                            
+                            
                             sess.clearanceDate = null;
                             sess.clearanceMode = 'Settled';
                             sess.clearanceSource = null;
@@ -10308,12 +10278,12 @@ function openMidPackage() {
                     }
                 });
             } else {
-                // ADVANCE FIX 2026-12-08 (F2, Dec 3 F2 re-applied): if totalDue
-                // > 0, allocate strictly up to totalDue from newest to
-                // oldest, but only across gaps a payment credit has NOT
-                // already cleared (Due Payment / top-up / overpayment /
-                // package advance). A stale totalDue must never resurrect
-                // a cleared session as due.
+                
+                
+                
+                
+                
+                
                 let unallocatedDue = totalDue;
                 for (let i = sessions.length - 1; i >= 0; i--) {
                     const sess = sessions[i];
@@ -10325,10 +10295,10 @@ function openMidPackage() {
                         sess.clearedAmount = sess.gap - alloc;
                         unallocatedDue -= alloc;
                         if (sess.isCleared && (sess.creditClearedAmount || 0) < sess.gap) {
-                            // Cleared only because stored totalDue is smaller
-                            // than the session gaps (e.g. optimistic row added
-                            // before stored due refreshes). Never label it
-                            // with the last unrelated credit date/mode.
+                            
+                            
+                            
+                            
                             sess.clearanceDate = null;
                             sess.clearanceMode = 'Settled';
                             sess.clearanceSource = null;
@@ -10337,7 +10307,7 @@ function openMidPackage() {
                 }
             }
 
-            // 5. Index session statuses
+            
             sessions.forEach(sess => {
                 result.sessionStatus[sess.idx] = sess;
                 if (sess.timestamp) result.sessionStatus[sess.timestamp] = sess;
@@ -10365,7 +10335,7 @@ function openMidPackage() {
         function updatePatientWorkspaceUI(n, p, openDrawer = true, autoScroll = null) {
             if (!p) return;
 
-            // UI Updates
+            
             const formalName = getFormalPatientNameWithTitle(p, n);
             const cleanName = stripSalutation(n);
             document.getElementById('patient-search-input').value = formalName || cleanName;
@@ -10394,18 +10364,18 @@ function openMidPackage() {
             const mobNameEl = document.getElementById('mobile-drawer-patient-name');
             if (mobNameEl) mobNameEl.innerText = formalName || cleanName;
 
-            // Wallet and Session Calculations (FIFO: REM = total left across the whole package queue; PKG = package being used now)
+            
             const _pkgQueue = (typeof window.getPatientPackageQueue === 'function') ? window.getPatientPackageQueue(p) : null;
             const _pkgCurrent = _pkgQueue && _pkgQueue.current ? _pkgQueue.current : null;
-            // SHIVAY DISPLAY-ONLY: REM is the backend usable-queue
-            // remaining (getRemainingSessions reads p.sessionsRemaining only).
+            
+            
             const rem = getRemainingSessions(p);
             normalizePatientWalletDue(p);
-            const wallet = getFetchedWallet(p); // WALLET FETCH-ONLY
+            const wallet = getFetchedWallet(p); 
             const badge = document.getElementById('workspace-remaining');
             const hideFinWs = typeof window.shouldHideFinancialsForCurrentUser === 'function' && window.shouldHideFinancialsForCurrentUser();
 
-            // Update Top Right Badge & Closed Banner
+            
             const closedBanner = document.getElementById('ws-closed-banner');
             if (p.closed) {
                 badge.innerHTML = `<span class="flex items-center gap-1.5">🔒 CASE CLOSED <span class="underline font-bold ml-1 text-[9px] opacity-90">(Restart Case)</span></span>`;
@@ -10474,13 +10444,13 @@ function openMidPackage() {
                 window.renderWorkspaceClinicalUpgrades(n, p);
             }
 
-            // Render Recent Logs / Passbook with Session & Payment Ledger Awareness
+            
             const computedStatus = computeSessionPaymentStatus(p);
             const sessionStatus = computedStatus.sessionStatus;
 
             const sessionLogs = [];
 
-            // Add sessions: include any clinical visit row
+            
             const isDupEnroll = (l) => {
                 const type = String(l[7] || '').trim().toLowerCase();
                 if (type !== 'enrollment') return false;
@@ -10489,7 +10459,7 @@ function openMidPackage() {
             };
             (p.logs || []).forEach((l, idx) => {
                 const t = String(l[7] || '').trim().toLowerCase();
-                // Exclude administrative non-session entries
+                
                 if (['case closed', 'case restarted', 'bill issued', 'package added', 'due payment', 'wallet topup', 'topup', 'enrollment (package)'].includes(t)) return;
                 if (t.includes('due payment')) return;
                 if (isDupEnroll(l)) return;
@@ -10504,7 +10474,7 @@ function openMidPackage() {
                 });
             });
 
-            // Sort chronologically descending (newest on top)
+            
             sessionLogs.sort((a, b) => {
                 const dateA = a.date || '';
                 const dateB = b.date || '';
@@ -10520,7 +10490,7 @@ function openMidPackage() {
                 recentContainer.innerHTML = `<div class="p-6 text-center text-slate-400 dark:text-slate-500 text-xs font-medium">No sessions recorded yet</div>`;
             } else {
                 recentContainer.innerHTML = sessionLogs.slice(0, 15).map(item => {
-                    // Session card
+                    
                     const l = item.log;
                     const sess = sessionStatus[item.idx] || sessionStatus[l[0]] || sessionStatus['date_' + normDateYMD(l[8])] || {};
                     const isEnroll = String(l[7] || '').trim().toLowerCase().includes('enrollment');
@@ -10532,7 +10502,7 @@ function openMidPackage() {
                     const isCleared = !!sess.isCleared || (actualDue === 0 && (origMode === 'Pending' || sess.clearedAmount > 0));
                     const isPending = actualDue > 0 && !isEnroll && fee > 0;
 
-                    // Badge color per payment mode / clearance
+                    
                     const modeBadge = (() => {
                         if (isEnroll) return `<span class="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-md text-[8px] font-black uppercase">Enrollment</span>`;
                         if (isPkg)    return `<span class="bg-purple-100 text-purple-700 px-2 py-0.5 rounded-md text-[8px] font-black uppercase">Package</span>`;
@@ -10562,7 +10532,7 @@ function openMidPackage() {
                         return `<span class="${cls} px-2 py-0.5 rounded-md text-[8px] font-black uppercase">${labelText}</span>`;
                     })();
 
-                    // Fee display with clean inline clearance info (no giant box!)
+                    
                     const feeDisplay = (() => {
                         if (hideFinWs) return `<span class="text-emerald-600 dark:text-emerald-400 font-bold text-[10px]">Session Completed</span>`;
                         if (isPkg) return `<span class="text-purple-600 font-black text-[10px]">+₹${toNum(l[11]).toLocaleString()} wallet</span>`;
@@ -10577,10 +10547,10 @@ function openMidPackage() {
 
                         if (origMode === 'Pending' || sess.clearedAmount > 0) {
                             const cDate = sess.clearanceDate ? formatDateDMY(sess.clearanceDate) : '';
-                            const cMode = (sess.clearanceMode && sess.clearanceMode !== 'Settled') ? ` (${sess.clearanceMode})` : ''; // 'Settled' is an internal reconciliation marker, not a payment mode
-                            // RECENT PAYMENT LINE 2026-12-08: if an overpayment balance covered the
-                            // whole gap, the due was cleared on THIS session's date (when the
-                            // balance was applied), not on the overpay day — match the payment line.
+                            const cMode = (sess.clearanceMode && sess.clearanceMode !== 'Settled') ? ` (${sess.clearanceMode})` : ''; 
+                            
+                            
+                            
                             const balFull = toNum(sess.clearedByBalance || 0) >= toNum(sess.gap || 0) && toNum(sess.gap || 0) > 0;
                             const balDate = balFull ? formatDateDMY(sess.date || '') : '';
                             const clearNote = balFull
@@ -10609,7 +10579,7 @@ function openMidPackage() {
                         return `<span class="font-black text-[11px] text-slate-800 dark:text-slate-200">₹${fee.toLocaleString()}</span>`;
                     })();
 
-                    // Subtle note for remaining dues if any
+                    
                     let pendingNote = '';
                     if (isPending && !hideFinWs) {
                         pendingNote = `<div class="text-[9px] font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1 mt-1">
@@ -10618,12 +10588,12 @@ function openMidPackage() {
                         </div>`;
                     }
 
-                    // RECENT PAYMENT LINE 2026-12-08: what was actually paid ON THE SESSION DAY.
-                    // The session-day payment is the headline: "Paid on <date>: <amount>".
-                    // Anything later is a smaller, muted suffix on the same line: still due,
-                    // due cleared (dated by sess.clearanceDate, FIFO), or an overpayment
-                    // balance (sess.overpayCredit tracks what is left and the dates it was
-                    // used on, via credit.clearedSessions).
+                    
+                    
+                    
+                    
+                    
+                    
                     const paymentLine = (() => {
                         if (hideFinWs) return '';
                         if (fee <= 0) return '';
@@ -10633,18 +10603,18 @@ function openMidPackage() {
                         const gap = toNum(sess.gap || 0);
                         const balUsed = toNum(sess.clearedByBalance || 0);
                         const cDate = sess.clearanceDate ? formatDateDMY(sess.clearanceDate) : '';
-                        const cMode = (sess.clearanceMode && sess.clearanceMode !== 'Settled') ? sess.clearanceMode : ''; // 'Settled' is an internal reconciliation marker, not a payment mode
+                        const cMode = (sess.clearanceMode && sess.clearanceMode !== 'Settled') ? sess.clearanceMode : ''; 
                         const recv = (amt) => `₹${amt.toLocaleString()}`;
-                        // Headline: what came in on the session day itself.
+                        
                         const head = sessDate ? `Paid on ${sessDate}: ${recv(received)}` : `Paid: ${recv(received)}`;
-                        // Suffix: later stuff, smaller and muted so it never buries the headline.
+                        
                         const suf = (txt) => txt ? `<span class="text-[8px] font-medium opacity-75"> · ${txt}</span>` : '';
-                        // Wallet / Package sessions are paid from wallet/package, not received that day.
+                        
                         if (isWalletMode(origMode)) {
                             const via = origMode.toLowerCase() === 'package' ? 'Package' : origMode.toLowerCase() === 'advance' ? 'Advance' : 'Wallet';
                             return `<div class="text-[9px] font-semibold text-indigo-600 dark:text-indigo-400 mt-1">Paid ${recv(fee)} via ${via}</div>`;
                         }
-                        // Overpayment on this session: show the extra balance and what happened to it.
+                        
                         const overpay = Math.max(0, received - fee);
                         if (overpay > 0) {
                             const credit = sess.overpayCredit || null;
@@ -10710,7 +10680,7 @@ function openMidPackage() {
                 if (window.lucide) lucide.createIcons();
             }
 
-            // Trigger UI refreshes - auto-default payment mode & date for instantaneous session logging!
+            
             if (window._currentWorkspacePatient !== n) {
                 window._currentWorkspacePatient = n;
                 const modeEl = document.getElementById('session-payment-mode');
@@ -10735,10 +10705,10 @@ function openMidPackage() {
                 try { window.attachRecentSessionActions(n, p); } catch (e) { console.warn('attachRecentSessionActions notice:', e); }
             }
             
-            // Open the drawer on mobile
+            
             if (openDrawer) toggleSessionDrawer(true);
 
-            // Auto-scroll directly to patient workspace
+            
             const shouldScroll = (autoScroll !== null) ? autoScroll : (openDrawer === true);
             if (shouldScroll) {
                 scrollToPatientWorkspace();
@@ -10749,16 +10719,16 @@ function openMidPackage() {
             const ws = document.getElementById('patient-workspace');
             if (!ws) return;
 
-            // Ensure tab-log-session is visible if not already
+            
             const targetSection = document.getElementById('tab-log-session');
             if (targetSection && targetSection.classList.contains('section-hidden')) {
                 targetSection.classList.remove('section-hidden');
             }
 
-            // On desktop the calendar is the right-hand column, so scroll to the
-            // calendar itself — scrolling only to the workspace top leaves it below
-            // the fold. On mobile the calendar is a fixed bottom sheet, so the
-            // workspace (opened as a drawer by selectPatient) stays the target.
+            
+            
+            
+            
             const cal = document.getElementById('session-form-container');
             const target = (window.innerWidth >= 1024 && cal) ? cal : ws;
 
@@ -10788,7 +10758,7 @@ function openMidPackage() {
             const resolvedName = p ? p.name : n;
             selectedPatientName = resolvedName;
 
-            // If not found in local cache, try to load from backend
+            
             if (!p) {
                 try {
                     await loadAdminData(false);
@@ -10800,7 +10770,7 @@ function openMidPackage() {
             }
             if (!p) return;
 
-            // Cleanly close search dropdown and restore background
+            
             const res = document.getElementById('search-results');
             if (res) res.classList.add('hidden');
             const searchInput = document.getElementById('patient-search-input');
@@ -10808,13 +10778,13 @@ function openMidPackage() {
             const activeContainer = document.getElementById('active-cases-container');
             if (activeContainer) activeContainer.style.display = 'block';
 
-            // Reset clinical extras (VAS bar, modalities, feedback) when opening a patient so untouched VAS stays unrecorded
+            
             if (typeof window.resetSessionClinicalExtras === 'function') window.resetSessionClinicalExtras();
 
-            // 1. Render immediately from local cache so UI is instantaneous
+            
             updatePatientWorkspaceUI(selectedPatientName, p, openDrawer, autoScroll);
 
-            // 2. Fetch fresh data from backend asynchronously to show live data
+            
             fetchAndSyncPatientBackend(selectedPatientName);
         }
         window.selectPatient = selectPatient;
@@ -10864,7 +10834,7 @@ function openMidPackage() {
             if (!p || !p.id) return;
             const pid = p.id;
 
-            // Throttle: avoid repeated network round-trips for the same patient within 20 seconds
+            
             const now = Date.now();
             if (_patientBalanceFetchTimes[pid] && (now - _patientBalanceFetchTimes[pid] < 20000)) {
                 return;
@@ -10872,7 +10842,7 @@ function openMidPackage() {
             _patientBalanceFetchTimes[pid] = now;
 
             try {
-                // Fetch only this patient's balances without downloading the entire spreadsheet
+                
                 const balRes = await syncToBackend({ action: "fetchPatientBalances", patientId: pid });
                 if (balRes && balRes.balances && balRes.balances[pid]) {
                     const bal = balRes.balances[pid];
@@ -10903,7 +10873,7 @@ function openMidPackage() {
             const formatted = formatDateDMY(dateStr);
             const pName = stripSalutation(selectedPatientName) || 'this patient';
 
-            // Confirmation 1 of 2 (In-App Popup Notification)
+            
             showPopupNotification({
                 badge: 'Confirmation 1 of 2',
                 type: 'warning',
@@ -10917,7 +10887,7 @@ function openMidPackage() {
                 cancelText: 'Cancel',
                 confirmText: 'Proceed to Step 2 →',
                 onConfirm: () => {
-                    // Confirmation 2 of 2 (In-App Popup Notification)
+                    
                     setTimeout(() => {
                         showPopupNotification({
                             badge: 'Final Confirmation 2 of 2',
@@ -10949,11 +10919,11 @@ function openMidPackage() {
             const p = patientLookup[selectedPatientName];
             if (!p) return;
             
-            // 🔵 Identify Enrollment Date
+            
             const enrollLog = (p.logs || []).find(l => String(l[7] || '').toLowerCase().includes('enrollment'));
             const enrollmentDate = normDateYMD(p.enrollDate || (enrollLog ? enrollLog[8] : null));
 
-            // Pre-process session dates for this patient with wallet & due awareness
+            
             const dateStats = {};
             const calDueMap = getPatientSessionDueMap(p);
             const totalPatientDue = Number(p.outstandingDue) || 0;
@@ -10962,7 +10932,7 @@ function openMidPackage() {
                 const type = String(l[7] || '').trim().toLowerCase();
                 if (['package added', 'case closed', 'case restarted', 'bill issued', 'due payment', 'wallet topup', 'topup', 'enrollment', 'enrollment (package)'].includes(type)) return;
                 if (type.includes('due payment')) return;
-                // Pure enrollment row without session is skipped from session count
+                
                 if (type === 'enrollment' || type === 'enrollment (package)') return;
 
                 const ds = normDateYMD(l[8]);
@@ -10982,7 +10952,7 @@ function openMidPackage() {
                 const fee = parsedCal.fee;
                 const paid = parsedCal.paidOrFee;
 
-                // Check actual due from dueMap (0 if patient's overall outstandingDue is 0)
+                
                 const rawRowDue = (l[0] && calDueMap[l[0]] !== undefined) ? calDueMap[l[0]] : (calDueMap['date_' + ds] || 0);
                 const actualDue = totalPatientDue > 0 ? rawRowDue : 0;
 
@@ -11074,7 +11044,7 @@ function openMidPackage() {
                 };
             }
             const rem = typeof getRemainingSessions === 'function' ? getRemainingSessions(p) : 0;
-            const wallet = getFetchedWallet(p); // WALLET FETCH-ONLY
+            const wallet = getFetchedWallet(p); 
             const due = Number(p.outstandingDue) || 0;
 
             if (hideFinancials) {
@@ -11099,7 +11069,7 @@ function openMidPackage() {
                 };
             }
 
-            // 1. Outstanding Due Priority (Red/Rose)
+            
             if (due > 0) {
                 return {
                     text: `₹${due.toLocaleString()} DUE`,
@@ -11108,7 +11078,7 @@ function openMidPackage() {
                 };
             }
 
-            // 2. Package Remaining Sessions (Indigo)
+            
             if (rem > 0) {
                 const text = wallet > 0 ? `${rem} LEFT | ₹${wallet.toLocaleString()}` : `${rem} LEFT`;
                 return {
@@ -11118,7 +11088,7 @@ function openMidPackage() {
                 };
             }
 
-            // 3. Wallet Balance (Emerald / Green)
+            
             if (wallet > 0) {
                 return {
                     text: `₹${wallet.toLocaleString()} WALLET`,
@@ -11127,7 +11097,7 @@ function openMidPackage() {
                 };
             }
 
-            // 4. Regular Case
+            
             return {
                 text: 'REGULAR',
                 color: 'bg-emerald-500',
@@ -11135,7 +11105,7 @@ function openMidPackage() {
             };
         }
 
-        // Clean neutral white cards across Active Caseload (keep last session text accurate)
+        
         function getPatientAttendanceStatus(p) {
             const nonSessTypes = ['enrollment (package)', 'package added', 'case closed', 'case restarted', 'bill issued', 'due payment', 'wallet topup', 'topup'];
             let lastYMD = '';
@@ -11190,7 +11160,7 @@ function openMidPackage() {
             }
 
             const namesKey = names.join('|');
-            // If cards are already rendered and only active card selection changed, update classes & badges directly
+            
             if (!forceFullRebuild && grid.dataset.renderedNames === namesKey) {
                 Array.from(grid.children).filter(el => el.hasAttribute('data-name')).forEach(card => {
                     const n = card.dataset.name;
@@ -11199,7 +11169,7 @@ function openMidPackage() {
                     const st = getPatientCardStatus(p);
                     const att = getPatientAttendanceStatus(p);
 
-                    // Whole card keeps its attendance tint; selected card gets an indigo ring instead of blue
+                    
                     card.className = `relative min-w-0 overflow-hidden rounded-2xl border cursor-pointer transition-all select-none flex items-center justify-between gap-2 ${att.card} ${active ? 'ring-2 ring-indigo-500/40 border-indigo-500 shadow-md scale-[0.98]' : 'hover:shadow-md'}`;
                     card.style.padding = '12px 12px';
                     card.title = `${p.id ? p.id + ' • ' : ''}${p.diag || 'General Consultation'}`;
@@ -11282,11 +11252,11 @@ function openMidPackage() {
                 });
             }
         }
-        // Total money actually received from a patient: session payments + wallet
-        // top-ups + package advance + due payments cleared. Wallet-mode sessions are
-        // NOT counted here (that money was already counted when it was topped up or
-        // paid as package advance), so nothing is double-counted. Same per-row rules
-        // as the Patient Details "Total actual collected" calculation.
+        
+        
+        
+        
+        
         function getPatientTotalReceived(p) {
             let cash = 0, upi = 0, card = 0, walletUsed = 0;
             const logsArr = p && Array.isArray(p.logs) ? p.logs : [];
@@ -11335,10 +11305,10 @@ function openMidPackage() {
         }
 
         function renderTables(force) {
-            // PERF-20261218: Patients/Billing tab band ho aur table ek baar
-            // ban chuki ho toh heavy rebuild skip — dirty mark karke
-            // switchTab khulte hi render karega. Tab khula ho toh hamesha
-            // render (save ke baad refresh bilkul pehle jaisa).
+            
+            
+            
+            
             if (!force && window._tablesRenderedOnce) {
                 const _pt = document.getElementById('tab-patients');
                 const _bl = document.getElementById('tab-billing');
@@ -11362,7 +11332,7 @@ function openMidPackage() {
                 names.push(name);
             });
 
-            // Pre-calculate financial and session metrics on patients
+            
             names.forEach(name => {
                 const p = patientLookup[name];
                 if (!p) return;
@@ -11449,7 +11419,7 @@ function openMidPackage() {
                     return (sa.idNum || 0) - (sb.idNum || 0);
                 }
 
-                // Default: newest (highest sequence ID first, e.g. POC26/1012 > POC26/1011 > POC26/1009, or latest enrollment date)
+                
                 const sa = getPatientSortOrder(pa);
                 const sb = getPatientSortOrder(pb);
                 if (sa.idNum && sb.idNum && sa.idNum !== sb.idNum) {
@@ -11468,9 +11438,9 @@ function openMidPackage() {
             const billTotals = { count: 0, received: 0, wallet: 0, due: 0 };
             names.forEach(name => {
                 const p = patientLookup[name];
-                // UPDATED: Calculate using wallet helper
+                
                 const rem = getRemainingSessions(p);
-                const totalAmount = (typeof p.paidIn === 'number') ? p.paidIn : (p._calcPaid !== undefined ? p._calcPaid : p.logs.reduce((sum, l) => sum + toNum(l[9]), 0)); // DUECOL-20261211: Paid In first
+                const totalAmount = (typeof p.paidIn === 'number') ? p.paidIn : (p._calcPaid !== undefined ? p._calcPaid : p.logs.reduce((sum, l) => sum + toNum(l[9]), 0)); 
                 const sessionsCount = p._calcSessions !== undefined ? p._calcSessions : 0;
                 const hideFinancials = typeof window.shouldHideFinancialsForCurrentUser === 'function' && window.shouldHideFinancialsForCurrentUser();
 
@@ -11479,7 +11449,7 @@ function openMidPackage() {
                 if (matchesBranch) {
                     visibleIndex++;
                     let statusBadge;
-                    const wallet = getFetchedWallet(p); // WALLET FETCH-ONLY
+                    const wallet = getFetchedWallet(p); 
                     const commonCls = "inline-flex items-center justify-center px-3 py-1 rounded-full text-[10px] font-extrabold tracking-tight transition-all border shadow-sm w-fit min-w-[80px]";
                     
                     if (p.closed) {
@@ -11504,7 +11474,7 @@ function openMidPackage() {
                         statusBadge = `<span class="${commonCls} bg-emerald-50 text-emerald-600 border-emerald-100">OPEN</span>`;
                     }
 
-                    // Rank badge for ranked modes (#1, #2, #3, ...)
+                    
                     let rankBadge = '';
                     if (['highest_paid', 'highest_sessions', 'highest_dues', 'wallet_balance'].includes(currentPatientSortMode)) {
                         const rCls = visibleIndex === 1 ? 'bg-amber-100 dark:bg-amber-900/70 text-amber-800 dark:text-amber-300 font-black border border-amber-300/80 shadow-xs'
@@ -11548,7 +11518,7 @@ function openMidPackage() {
                     </tr>`;
 
                     const received = getPatientTotalReceived(p);
-                    const usedAmt = (typeof p.usedValue === 'number') ? p.usedValue : (p._calcBilled !== undefined ? p._calcBilled : totalAmount); // DUECOL-20261211: Used value from the backend, not session-fee Billed
+                    const usedAmt = (typeof p.usedValue === 'number') ? p.usedValue : (p._calcBilled !== undefined ? p._calcBilled : totalAmount); 
                     const billSub = `Used: ${(typeof p.usedSessions === 'number' ? p.usedSessions : sessionsCount)} sessions \u00B7 \u20B9${usedAmt.toLocaleString('en-IN')}` + (wallet > 0 ? ` \u00B7 Wallet \u20B9${wallet.toLocaleString('en-IN')}` : '') + (p.outstandingDue > 0 ? ` \u00B7 Due \u20B9${p.outstandingDue.toLocaleString('en-IN')}` : '');
                     billTotals.count++;
                     billTotals.received += (typeof p.paidIn === 'number' ? p.paidIn : received.total);
@@ -11592,10 +11562,10 @@ function openMidPackage() {
     const p = patientLookup[name];
     if (!p) return;
 
-    // 1. Paint the modal INSTANTLY from whatever is already cached locally
+    
     renderPatientDetailModal(name);
 
-    // 2. Quietly refresh wallet/due/session figures in the background and repaint if needed
+    
     syncToBackend({ action: "fetchPatientBalances", patientId: p.id }).then(res => {
         const liveBal = (res && res.balances && res.balances[p.id]) || {};
         const isRecentlySettled = p._recentSettlementTime && (Date.now() - p._recentSettlementTime < 180000);
@@ -11614,14 +11584,14 @@ function openMidPackage() {
         if (modal && !modal.classList.contains('hidden') && (document.getElementById('pd-name')?.dataset.fullName === name || document.getElementById('pd-name')?.innerText === stripSalutation(name))) {
             renderPatientDetailModal(name);
         }
-    }).catch(() => { /* fall back silently to cached p.* values */ });
+    }).catch(() => {   });
 }
 
 function renderPatientDetailModal(name) {
     const p = patientLookup[name];
     if (!p) return;
 
-    // 1. Core Financial Aggregations across logs
+    
     let grossIncurred = 0;
     let totalDiscount = Number(p.discount) || 0;
     let cashTotal = 0;
@@ -11652,28 +11622,28 @@ function renderPatientDetailModal(name) {
         const t = String(l[7] || '').trim().toLowerCase();
         const noteStr = String(l[6] || '').trim().toLowerCase();
 
-        // Accumulate discounts
+        
         if (disc > 0) totalDiscount += disc;
 
-        // Gross Incurred: fees charged for clinical sessions (skip package purchase ratePerDay duplicates)
+        
         const isPkgPurchaseRow = t === 'enrollment (package)' || t === 'package added';
         if (!isPkgPurchaseRow && fee > 0) {
             grossIncurred += fee;
         }
 
-        // Identify transaction amount received
+        
         const isDuePay = t.includes('due payment') || t.includes('due cleared') || t.includes('settlement') || 
                          noteStr.includes('due payment') || noteStr.includes('balance credit') || noteStr.includes('due cleared') || noteStr.includes('due paid');
         const isTopup = !isDuePay && (t.includes('wallet topup') || t.includes('topup') || noteStr.includes('topup') || (t.includes('advance') && fee === 0 && adv > 0));
         const isPkg = !isDuePay && !isTopup && (t === 'package added' || (t.includes('package') && !t.includes('session')));
         const isEnroll = !isDuePay && !isTopup && !isPkg && t.includes('enrollment');
 
-        // Cash / Online money received
+        
         let collectedAmt = 0;
         if (isDuePay || isTopup || isPkg || isEnroll) {
             collectedAmt = adv > 0 ? adv : (paidVal > 0 ? paidVal : (fee > 0 ? fee : 0));
         } else if (modeLower !== 'pending' && modeLower !== 'complimentary' && !isWalletMode(origMode)) {
-            // Daily session direct payment (preserve shifted explicit 0s & bulk/partial payments > 0)
+            
             collectedAmt = (parsed && parsed.explicitPaid !== null) ? parsed.paidOrFee : (paidVal > 0 ? paidVal : (adv > 0 ? adv : fee));
         }
 
@@ -11690,12 +11660,12 @@ function renderPatientDetailModal(name) {
         }
     });
 
-    // Total actual collected
+    
     const totalFees = p.logs.reduce((sum, l) => sum + toNum(l[9]), 0);
-    const totalPaidAmount = (typeof p.paidIn === 'number') ? p.paidIn : (validLogs.length > 0 ? (cashTotal + upiTotal + cardTotal) : (p._calcPaid !== undefined ? p._calcPaid : 0)); // DUECOL-20261211: Paid In first
+    const totalPaidAmount = (typeof p.paidIn === 'number') ? p.paidIn : (validLogs.length > 0 ? (cashTotal + upiTotal + cardTotal) : (p._calcPaid !== undefined ? p._calcPaid : 0)); 
     const netPayable = Math.max(0, grossIncurred - totalDiscount);
 
-    // Find the most recent actual payment
+    
     const paymentLogs = (p.logs || []).filter(l => {
         const adv = toNum(l[11]);
         const parsedP = parseDbRowPayment(l);
@@ -11726,12 +11696,12 @@ function renderPatientDetailModal(name) {
 
     const remaining = getRemainingSessions(p);
     const remainingTxt = (remaining === null ? '—' : remaining);
-    const wallet = getFetchedWallet(p); // WALLET FETCH-ONLY
+    const wallet = getFetchedWallet(p); 
     const due = Number(p.outstandingDue) || 0;
     const dueCount = Number(p.dueSessionCount) || (due > 0 ? 1 : 0);
     const baseRate = Math.round(toNum(p.baseRate)) || 0;
 
-    // Header & Demographics
+    
     document.getElementById('pd-name').innerText = stripSalutation(p.name || name);
     document.getElementById('pd-name').dataset.fullName = name;
     document.getElementById('pd-id-badge').innerText = p.id || 'N/A';
@@ -11765,7 +11735,7 @@ function renderPatientDetailModal(name) {
 
     const hideFinModal = typeof window.shouldHideFinancialsForCurrentUser === 'function' && window.shouldHideFinancialsForCurrentUser();
 
-    // Financial Status Badge in Header
+    
     const finBadge = document.getElementById('pd-financial-badge');
     if (finBadge) {
         if (hideFinModal) {
@@ -11786,7 +11756,7 @@ function renderPatientDetailModal(name) {
         }
     }
 
-    // 1. KPI STRIP BINDING
+    
     const payLabel = document.getElementById('pd-payment-label');
     const payEl = document.getElementById('pd-payment');
     const paySubEl = document.getElementById('pd-payment-subtext');
@@ -11834,9 +11804,9 @@ function renderPatientDetailModal(name) {
         if (rateAmtEl) rateAmtEl.innerText = latestVas ? `${latestVas} / 10` : (p.diag ? 'Documented' : 'N/A');
         if (pkgSubEl) pkgSubEl.innerText = latestVas ? 'Latest Recorded Pain' : 'Clinical Assessment';
     } else {
-        if (payLabel) payLabel.innerText = 'Paid In'; // DUECOL-20261211
+        if (payLabel) payLabel.innerText = 'Paid In'; 
         if (payEl) payEl.innerText = `₹${totalPaidAmount.toLocaleString()}`;
-        if (paySubEl) paySubEl.innerText = 'Used: ' + ((typeof p.usedSessions === 'number') ? p.usedSessions : validLogs.length) + ' sessions \u00B7 \u20B9' + ((typeof p.usedValue === 'number') ? p.usedValue : grossIncurred).toLocaleString('en-IN') + (lastPayDisplay && lastPayDisplay !== 'No payments yet' ? ' \u00B7 ' + lastPayDisplay : ''); // DUECOL-20261211: Used from the backend
+        if (paySubEl) paySubEl.innerText = 'Used: ' + ((typeof p.usedSessions === 'number') ? p.usedSessions : validLogs.length) + ' sessions \u00B7 \u20B9' + ((typeof p.usedValue === 'number') ? p.usedValue : grossIncurred).toLocaleString('en-IN') + (lastPayDisplay && lastPayDisplay !== 'No payments yet' ? ' \u00B7 ' + lastPayDisplay : ''); 
 
         if (dueLabel) dueLabel.innerText = 'Outstanding Due';
         if (dueEl) dueEl.innerText = `₹${due.toLocaleString()}`;
@@ -11852,7 +11822,7 @@ function renderPatientDetailModal(name) {
         if (walletLabel) walletLabel.innerText = 'Wallet Balance';
         if (walletAmtEl) walletAmtEl.innerText = `₹${wallet.toLocaleString()}`;
         if (walletSubEl) walletSubEl.innerText = wallet > 0 ? 'Pre-paid Credit Available' : 'No Pre-paid Balance';
-        // WALLETEXPIRY-20261212: expired money stays visible, labelled.
+        
         const walletExpiredEl = document.getElementById('pd-wallet-expired');
         if (walletExpiredEl) {
             const expiredBal = (typeof getFetchedExpiredBalance === 'function') ? getFetchedExpiredBalance(p) : 0;
@@ -11874,8 +11844,8 @@ function renderPatientDetailModal(name) {
                 ? `${remainingTxt} of ${p.purchased} package sessions left`
                 : 'Regular Pay-Per-Session';
         }
-        // PKGREMAIN-20261216: click Rate & Package card (package patients
-        // only) to see Package Total / Paid / Remaining to Pay.
+        
+        
         const rateCard = document.getElementById('pd-rate-card');
         const pkgDetailEl = document.getElementById('pd-package-detail');
         const pkgPay = (typeof window.getPackagePaymentDetail === 'function') ? window.getPackagePaymentDetail(p) : null;
@@ -11912,7 +11882,7 @@ function renderPatientDetailModal(name) {
         }
     }
 
-    // Financial Actions Toolbar: Strict role enforcement (Admin only, hidden on phone and for doctors)
+    
     const finToolbar = document.getElementById('pd-financial-toolbar');
     if (finToolbar) {
         const userIsAdmin = (typeof isAdmin === 'function') ? isAdmin() : false;
@@ -11921,7 +11891,7 @@ function renderPatientDetailModal(name) {
         finToolbar.style.display = hideToolbar ? 'none' : '';
     }
 
-    // Clear Due Action Button in Toolbar
+    
     const clearDueBtn = document.getElementById('pd-btn-clear-due');
     if (clearDueBtn) {
         if (due > 0) {
@@ -11933,14 +11903,14 @@ function renderPatientDetailModal(name) {
         }
     }
 
-    // 2. CLINICAL & CONTACT DETAILS
+    
     document.getElementById('pd-diag').innerText = p.diag || '—';
     const pdDoc = document.getElementById('pd-doctor');
     if (pdDoc) pdDoc.innerText = p.doctor || 'Not Assigned';
     const pdReassign = document.getElementById('pd-reassign-btn');
     if (pdReassign) pdReassign.classList.toggle('hidden', !isAdmin());
     document.getElementById('pd-address').innerText = p.address || '—';
-    // GPSADDRESS-20261212: GPS coordinates near address + Open in Maps
+    
     const pdGpsValue = String(((typeof window.getPatientEmrExtras === 'function' && window.getPatientEmrExtras(p)) || {}).gps || p.gps || '').trim();
     const pdGpsEl = document.getElementById('pd-gps');
     if (pdGpsEl) {
@@ -11958,7 +11928,7 @@ function renderPatientDetailModal(name) {
     }
     if (typeof updatePatientLocationMap === 'function') updatePatientLocationMap(p.address || '', pdGpsValue);
 
-    // Legacy Bridge Elements (Prevent breakage of any external callers)
+    
     const isDupEnrollModal = (l) => {
         const type = String(l[7] || '').trim().toLowerCase();
         if (type !== 'enrollment') return false;
@@ -11985,7 +11955,7 @@ function renderPatientDetailModal(name) {
         pdStatusLegacy.innerText = p.closed ? `Closed${p.closedDate ? ' on ' + formatDateDMY(p.closedDate) : ''}` : 'Active';
     }
 
-    // 3. TRANSACTION & SESSION LEDGER
+    
     const datesList = document.getElementById('pd-dates-list');
     if (datesList) {
         const pdStatusRes = (typeof computeSessionPaymentStatus === 'function') ? computeSessionPaymentStatus(p) : { sessionStatus: {} };
@@ -12017,7 +11987,7 @@ function renderPatientDetailModal(name) {
                     || pdSessionStatus['date_' + normDateYMD(rawDate)]
                     || null;
 
-                // Categorize transaction type accurately:
+                
                 const isDuePay = t.includes('due payment') || t.includes('due cleared') || t.includes('settlement') || 
                                  noteLower.includes('due payment') || noteLower.includes('balance credit') || noteLower.includes('due cleared') || noteLower.includes('due paid');
                 const isTopup = !isDuePay && (t.includes('wallet topup') || t.includes('topup') || noteLower.includes('topup') || noteLower.includes('wallet top-up') || (t.includes('advance') && fee === 0 && adv > 0));
@@ -12113,7 +12083,7 @@ function renderPatientDetailModal(name) {
                         : (isEnrollCleared ? 'border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20'
                         : 'border-sky-200/80 dark:border-sky-900/60 bg-sky-50/50 dark:bg-sky-950/20'));
                 } else {
-                    // Clinical Session
+                    
                     title = 'Physiotherapy Session';
                     const parsedNote = (typeof window.parseClinicalSessionNote === 'function') ? window.parseClinicalSessionNote(noteStr) : { cleanNote: noteStr };
                     const cleanNoteDisplay = parsedNote.cleanNote || '';
@@ -12179,7 +12149,7 @@ function renderPatientDetailModal(name) {
         }
     }
 
-    // Bottom Action Buttons
+    
     const modal = document.getElementById('patient-detail-modal');
     let actionButtons = modal.querySelector('.detail-action-buttons');
     if (actionButtons) actionButtons.remove();
@@ -12224,7 +12194,7 @@ function promptTopupForPatient(name) {
     if (!modal) return;
 
     document.getElementById('wtu-patient-name').innerText = cleanName;
-    document.getElementById('wtu-current-balance').innerText = `₹${getFetchedWallet(p).toLocaleString()}`; // WALLET FETCH-ONLY
+    document.getElementById('wtu-current-balance').innerText = `₹${getFetchedWallet(p).toLocaleString()}`; 
     document.getElementById('wtu-amount').value = '1000';
     document.getElementById('wtu-mode').value = 'Cash';
     document.getElementById('wtu-note').value = '';
@@ -12321,14 +12291,14 @@ async function confirmWalletTopup() {
             noteText,
             'Wallet Topup',
             today,
-            0,      // fee
-            0,      // purchased
-            topup,  // advance
-            0,      // discount
-            mode,   // paymentMode
+            0,      
+            0,      
+            topup,  
+            0,      
+            mode,   
             p.address || '',
-            topup,           // amountPaid (col 15)
-            p.doctor || ''   // assignedDoctor (col 16)
+            topup,           
+            p.doctor || ''   
         ];
 
         if (!p.logs) p.logs = [];
@@ -12406,7 +12376,7 @@ function sendPatientFinancialStatement(name) {
     const formalName = getFormalPatientNameWithTitle(p, name);
     const totalPaid = (p._calcPaid !== undefined ? p._calcPaid : (typeof getPatientTotalReceived === 'function' ? getPatientTotalReceived(p).total : 0));
     const due = Number(p.outstandingDue) || 0;
-    const wallet = getFetchedWallet(p); // WALLET FETCH-ONLY
+    const wallet = getFetchedWallet(p); 
     const remSessions = getRemainingSessions(p);
     const totalSessions = (p.logs || []).filter(l => {
         const t = String(l[7] || '').trim().toLowerCase();
@@ -12491,9 +12461,9 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             }
         }
 
-        // ─── GPSADDRESS-20261212: GPS coordinates near patient address ───
-        // Fetch uses this device's browser geolocation (permission prompt);
-        // the coordinates are of the device doing enrollment/edit.
+        
+        
+        
         function parseGpsCoords(value) {
             const m = String(value || '').trim().match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
             if (!m) return null;
@@ -12507,9 +12477,9 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             return c ? ('https://www.google.com/maps?q=' + c.lat + ',' + c.lng) : '';
         }
         window.gpsMapsUrl = gpsMapsUrl;
-        // GPSADDRESS2-20261212: fetch fills coordinates AND the full address
-        // (OpenStreetMap Nominatim reverse geocoding, no API key). The address
-        // field is only overwritten by this fetch action, and only on success.
+        
+        
+        
         window.fetchGpsForField = function (fieldId) {
             const input = document.getElementById(fieldId);
             const statusEl = document.getElementById(fieldId + '-status');
@@ -12583,10 +12553,10 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             );
         };
 
-        // ---------- PATIENT LOCATION: MAP TAB + OPEN IN MAPS + EDIT ----------
-        // No API key needed: the Map tab embeds a Google Maps search for the saved
-        // address, and the arrow button opens the same query in Google Maps
-        // (same google.com/maps/search/?api=1 pattern as buildGoogleMapsLink).
+        
+        
+        
+        
         function getPatientLocationQuery(addr) {
             const a = String(addr || '').trim();
             if (!a) return '';
@@ -12599,7 +12569,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
         }
         function openPatientLocationInMaps() {
             const gpsUrl = (typeof gpsMapsUrl === 'function') ? gpsMapsUrl(window._pdMapGps || '') : '';
-            const addr = window._pdMapAddress || ''; // set by renderPatientDetailModal; never fall back to stale on-screen text
+            const addr = window._pdMapAddress || ''; 
             const url = gpsUrl || getPatientLocationMapsUrl(addr);
             if (!url) {
                 showToast('No address saved for this patient yet \u2014 open Edit Details to add one', 'warning');
@@ -12623,7 +12593,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             openEditPatientModal(name);
         }
 
-        // ─── SESSIONEDIT-20261212: Red Flags in Edit Patient + full Edit Session ───
+        
         const EDIT_RED_FLAG_OPTIONS = ['Metal Implants', 'Cardiac Pacemaker', 'Hypertension', 'Diabetes', 'Osteoporosis', 'Pregnancy'];
         const EDIT_SESSION_MODALITIES = ['IFT', 'Ultrasound', 'TENS', 'Dry Needling', 'Manual Therapy', 'Traction', 'Cryotherapy', 'Thermotherapy', 'Kinesio Taping', 'Cupping', 'Therapeutic Exercise', 'Gait Training'];
 
@@ -12639,11 +12609,11 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             return null;
         }
 
-        // Retained extras for edit: Patient_Database indices 27-34
-        // (Red Flags through Emergency Phone) first (sheet truth), local
-        // EMR store as fallback. Returning the FULL retained object
-        // matters: savePatientEmrExtras sends every retained field, and
-        // blank fields would overwrite stored extras in the backend.
+        
+        
+        
+        
+        
         function getPatientExtrasForEdit(p) {
             const out = { redFlags: [], chiefComplaint: '', medicalHistory: '', surgicalHistory: '', allergies: '', bloodGroup: '', dob: '', occupation: '',
                 emergencyName: '', emergencyPhone: '', gps: '' };
@@ -12656,12 +12626,12 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 const map = [[28,'surgicalHistory'],[29,'allergies'],[30,'bloodGroup'],[31,'dob'],[32,'occupation'],
                     [33,'emergencyName'],[34,'emergencyPhone']];
                 map.forEach(([idx, key]) => { const v = String(raw[idx] == null ? '' : raw[idx]).trim(); if (v) out[key] = v.replace(/^'/, ''); });
-                // GPSADDRESS-20261212: GPS column position varies (legacy
-                // middle column, or appended at end after cleanup) — find
-                // it by header when the header row is present.
+                
+                
+                
                 const hdrRow = (Array.isArray(window.rawPatientDatabase) && window.rawPatientDatabase[0]) || [];
-                // EMRASSESS-20261213: Clinical Profile columns are appended by
-                // header name, so find them by header (position varies).
+                
+                
                 [['chief complaint', 'chiefComplaint'], ['medical history', 'medicalHistory'], ['surgical history', 'surgicalHistory']].forEach(([hdr, key]) => {
                     const hi = hdrRow.findIndex(h => String(h || '').trim().toLowerCase() === hdr);
                     if (hi >= 0) { const v = String(raw[hi] == null ? '' : raw[hi]).trim(); if (v) out[key] = v; }
@@ -12702,9 +12672,9 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             return flags;
         }
 
-        // Save through the existing extras path (savePatientClinicalExtras ->
-        // Patient_Database Red Flags column). Full extras object is sent so
-        // surgical history / allergies / etc. are never blanked.
+        
+        
+        
         function saveEditPatientRedFlags(p, newId, newName, redFlags, gps) {
             const extras = getPatientExtrasForEdit(p);
             extras.redFlags = redFlags;
@@ -12725,7 +12695,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             return extras;
         }
 
-        // ── Full Edit Session ──
+        
         window._editSessionContext = null;
 
         function editSessionSetOptions(selectEl, values, current) {
@@ -12786,9 +12756,9 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             const parsed = (typeof window.parseClinicalSessionNote === 'function')
                 ? window.parseClinicalSessionNote(logData[6] || '')
                 : { vas: null, modalities: [], feedback: '', cleanNote: String(logData[6] || '') };
-            // SESSIONEDIT2: date/type/fee/add-on/feedback are not editable in
-            // this form; stored values are captured here and sent back
-            // unchanged on save so they can never move.
+            
+            
+            
             window._editSessionContext = { name: name, patient: p, row: logData, preserved: {
                 date: (typeof normDateYMD === 'function' ? normDateYMD(logData[8]) : String(logData[8] || '').slice(0, 10)) || '',
                 type: String(logData[7] || 'Rehab Session').trim(),
@@ -12845,10 +12815,10 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             return mods;
         }
 
-        // SESSIONEDIT2 money normalisation: fee is the stored fee and is
-        // NEVER changed by this form (not even by Complimentary/Refund).
-        // Wallet/Advance/Package/Pending/Complimentary store paid 0;
-        // Refund stores paid negative.
+        
+        
+        
+        
         function normalizeEditSessionMoney(mode, fee, paid) {
             const m = String(mode || '').trim().toLowerCase();
             const f = Math.max(0, Number(fee) || 0);
@@ -12863,9 +12833,9 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             const ctx = window._editSessionContext;
             if (!ctx || !ctx.patient || !ctx.row) { showToast('Session not found', 'error'); return; }
             const p = ctx.patient, logData = ctx.row, name = ctx.name;
-            // SESSIONEDIT2: date/type/fee/add-on/feedback come from the
-            // stored row, unchanged. Only doctor/mode/paid/modalities/VAS/
-            // notes are read from the form.
+            
+            
+            
             const preserved = ctx.preserved || {};
             const date = preserved.date || '';
             const type = preserved.type || 'Rehab Session';
@@ -12895,7 +12865,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
 
             const applyToRow = (r) => {
                 if (!r) return;
-                // Date/type/fee/add-on (r[8]/r[7]/r[9]/r[19]) untouched.
+                
                 r[6] = composedNote;
                 r[11] = money.paid; r[13] = mode; r[15] = money.paid;
                 if (doctor) r[16] = doctor;
@@ -12913,7 +12883,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                     ((prev[18] && String(t[1]) === String(prev[18])) || String(t[0]) === String(prev[0])) &&
                     ((typeof normId === 'function') ? normId(t[2]) === normId(p.id) : String(t[2]) === String(p.id)));
                 if (tx) {
-                    // Tx type/fee/add-on/service date untouched.
+                    
                     tx[4] = mode; tx[6] = money.paid;
                 }
             }
@@ -12953,7 +12923,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 showToast('Session updated', 'success');
                 if (typeof scheduleBackgroundReconcile === 'function') scheduleBackgroundReconcile(3000);
             } catch (err) {
-                // Roll back optimistic row + balances, same as old Edit Fee.
+                
                 for (let i = 0; i < prev.length; i++) logData[i] = prev[i];
                 if (gRow) for (let i = 0; i < prev.length; i++) gRow[i] = prev[i];
                 p.walletBalance = prevWallet; p.outstandingDue = prevDue;
@@ -12965,7 +12935,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             }
         };
 
-        // ---------- EDIT PATIENT (ADMIN & CLINICIAN) ----------
+        
         function openEditPatientModal(name) {
             const p = patientLookup[name];
             if (!p) {
@@ -12977,7 +12947,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             document.getElementById('ep-original-id').value = p.id;
             document.getElementById('ep-id').value = p.id;
 
-            // Detect branch from ID prefix (e.g. PHC26/1055 vs POC26/1049)
+            
             const currentBranch = String(p.id).substring(0, 3).toUpperCase() === 'PHC' ? 'PHC' : 'POC';
             const epBranchSelect = document.getElementById('ep-branch');
             if (epBranchSelect) {
@@ -12998,7 +12968,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             }
 
 
-            // Base Fee (show patient's regular base rate rather than a temporary discounted package rate)
+            
             const baseFeeInput = document.getElementById('ep-base-fee');
             if (baseFeeInput) {
                 const regFee = (typeof getPatientRegularRate === 'function' ? getPatientRegularRate(p) : 0) || p.regularRate || p.baseRate;
@@ -13014,7 +12984,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 }
             }
 
-            // Assigned Doctor
+            
             const epDocSelect = document.getElementById('ep-doctor');
             if (epDocSelect) {
                 const availableDoctors = (typeof getAvailableDoctors === 'function') ? getAvailableDoctors() : [];
@@ -13024,14 +12994,14 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 epDocSelect.disabled = !userIsAdmin;
             }
 
-            // Case Status
+            
             const epCaseStatus = document.getElementById('ep-case-status');
             if (epCaseStatus) {
                 epCaseStatus.value = p.closed ? 'closed' : 'active';
                 epCaseStatus.disabled = !userIsAdmin;
             }
 
-            // Admin badge
+            
             const adminBadge = document.getElementById('ep-admin-badge');
             if (adminBadge) {
                 if (userIsAdmin) {
@@ -13144,7 +13114,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 return;
             }
 
-            // Check if changing ID to an existing ID of another patient
+            
             if (newId !== oldId) {
                 const duplicatePatient = Object.values(patientLookup).find(pt => normId(pt.id) === normId(newId) && pt !== p);
                 if (duplicatePatient) {
@@ -13153,7 +13123,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 }
             }
 
-            // ── 1. UPDATE IN-MEMORY PATIENT OBJECT ──
+            
             const idChanged = (newId !== oldId);
             p.id = newId;
             p.name = newName;
@@ -13171,7 +13141,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 p.baseRate = (typeof getPatientEffectiveRate === 'function' ? getPatientEffectiveRate(p) : newBaseFee) || newBaseFee;
             }
 
-            // Handle Case Status change
+            
             if (newCaseStatus === 'closed' && !p.closed) {
                 p.closed = true;
                 p.closedDate = new Date().toISOString();
@@ -13197,7 +13167,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 }
             }
 
-            // ── 2. UPDATE GLOBAL DATABASE & SESSION ROWS (preserve clinical VAS/Mod session notes) ──
+            
             globalData.forEach(r => {
                 const rowId = String(r[1] || '').trim();
                 const rowName = String(r[2] || '').trim();
@@ -13222,7 +13192,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                     r[14] = newAddress;
                     if (newDoctor) r[16] = newDoctor;
 
-                    // Update Fee for enrollment rows & heal zero-fee sessions
+                    
                     if (userIsAdmin && (type.includes('enroll') || r[10] > 0)) {
                         r[9] = newBaseFee;
                     } else if (userIsAdmin && (!r[9] || r[9] === 0 || r[9] === '—' || r[9] === '-') && (type.includes('session') || type.includes('rehab'))) {
@@ -13231,7 +13201,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 }
             });
 
-            // Update patient's session logs
+            
             if (p.logs && p.logs.length > 0) {
                 p.logs.forEach(l => {
                     l[1] = newId;
@@ -13244,7 +13214,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 });
             }
 
-            // Update rawTransactions, rawPackages, rawExercises if ID or Name changed
+            
             if (idChanged || oldName !== newName) {
                 if (window.rawTransactions && Array.isArray(window.rawTransactions)) {
                     window.rawTransactions.forEach(tx => {
@@ -13269,7 +13239,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 }
             }
 
-            // Handle rename in patientLookup
+            
             if (oldName !== newName) {
                 patientLookup[newName] = p;
                 delete patientLookup[oldName];
@@ -13288,7 +13258,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
 
             const editedRedFlags = collectEditPatientRedFlags();
 
-            // ── 3. SYNC AUTHORITATIVELY TO BACKEND GOOGLE APPS SCRIPT ──
+            
             syncToBackend({
                 action: "updatePatient",
                 id: oldId,
@@ -13306,8 +13276,8 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 doctor: newDoctor,
                 caseStatus: newCaseStatus
             }).then(() => {
-                // SESSIONEDIT-20261212: Red Flags via existing extras path,
-                // after updatePatient so an ID rename has landed first.
+                
+                
                 try { saveEditPatientRedFlags(p, newId, newName, editedRedFlags, newGps); } catch (rfErr) { console.warn('redFlags save note:', rfErr); }
                 if (typeof scheduleBackgroundReconcile === 'function') scheduleBackgroundReconcile(2000);
             }).catch(err => {
@@ -13315,13 +13285,13 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             });
         }
 
-        // SHIVAY DISPLAY-ONLY (2026-12-11): the next Clinical ID comes
-        // ONLY from the backend getNextPatientId (core: global max+1 across
-        // both sheets and both branches -- 1091 after numbers 1001-1090,
-        // never 91). There is NO local fallback: on any failure (throw, no
-        // newId, unparsable, numeric <= 1000) the field is left untouched,
-        // a clear error is shown, and enrollment stays blocked until Sync
-        // ID succeeds. Returns the new ID, or null on failure.
+        
+        
+        
+        
+        
+        
+        
         function isValidClinicalId(id) {
             const m = String(id || '').trim().match(/^(POC|PHC)(\d{2})\/(\d+)$/);
             if (!m) return false;
@@ -13600,10 +13570,10 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             document.getElementById('bill-selection-modal').classList.add('hidden');
         }
 
-        // SAFE-ONLY helper: amount actually paid on one Database row.
-        // Original rows store it inconsistently: session rows in [15],
-        // due-payment rows in [16], older rows in [11]. First numeric value
-        // wins; never the fee.
+        
+        
+        
+        
         function paidOfLog(l) {
             if (!l) return 0;
             const t = String(l[7] || '').trim().toLowerCase();
@@ -13629,8 +13599,8 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             return 0;
         }
 
-        // SAFE-ONLY: number -> Indian English words (lakh/crore system),
-        // for the "Amount in words" line on the bill. Display text only.
+        
+        
         function amountInWords(num) {
             const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
             const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
@@ -13683,7 +13653,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             const docWeb = "Prismhealthcare.in";
             const docUdyam = "UDYAM-BR-06-0028454";
 
-            // Instant resolution from memory - Zero blocking delays!
+            
             let currentMax = Math.max(1000, Number(globalBillCounter) || 1000);
             globalBillCounter = currentMax + 1;
             const nextBillNo = globalBillCounter;
@@ -13744,7 +13714,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             const billItems = [];
 
             if (isAdvancePackageBill) {
-                // Advance-Paid Package Receipt (e.g. 10 sessions @ Rs 300 = Rs 3,000, Discount -Rs 300, Payable Rs 2,700, Paid UPI Rs 2,700, Due Rs 0)
+                
                 const pkgRow = pkgPurchaseLogs.length > 0 ? pkgPurchaseLogs[pkgPurchaseLogs.length - 1] : null;
                 const pkgSessions = (pkgRow ? toNum(pkgRow[10]) : 0) || toNum(p.purchased) || 1;
                 const pkgNetRate = (pkgRow ? toNum(pkgRow[9]) : 0) || toNum(p.baseRate) || 0;
@@ -13757,7 +13727,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 const pkgModeClean = (rawPkgMode && !['pending', 'advance', 'wallet', 'package'].includes(rawPkgMode.toLowerCase())) ? rawPkgMode : 'UPI / Cash';
                 const pkgDateStr = pkgRow && pkgRow[8] ? formatDateDMY(pkgRow[8]) : (p.enrollDate ? formatDateDMY(p.enrollDate) : dateStr);
 
-                // Include any extra add-on procedure charges incurred on attended sessions above the net package rate
+                
                 let extraAddonTotal = 0;
                 let extraPaidTotal = 0;
                 const pkgAddonGroups = {};
@@ -13844,16 +13814,16 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                     groups[fee].dates.push(l[8]);
                 });
 
-                // Prevent double-discounting: if package rate is already net of package discount (e.g. Rs 270 x 10 = Rs 2700),
-                // do NOT subtract p.discount (Rs 300) a second time from individual session fees.
+                
+                
                 const rawDiscount = Number(p.discount) || 0;
                 const isAlreadyNetPkgRate = (toNum(p.purchased) > 0 && rawDiscount > 0 && toNum(p.advance) > 0 &&
                     Math.abs((toNum(p.baseRate) * toNum(p.purchased)) - toNum(p.advance)) <= Math.max(10, toNum(p.purchased)));
                 discountAmount = isAlreadyNetPkgRate ? 0 : Math.min(total, rawDiscount);
                 grandTotal = Math.max(0, total - discountAmount);
 
-                // SAFE-ONLY: Paid and Due are computed from THIS bill's own sessions
-                // plus due-payment rows in the range — never from other days' payments.
+                
+                
                 const paidOnBill = Math.round(logs.concat(paymentLogs).reduce((s, l) => s + paidOfLog(l), 0) * 100) / 100;
                 const walletBalance = Math.max(0, toNum(p.walletBalance) || 0);
                 const walletSettledFee = Math.round(logs.filter(l => ['wallet', 'advance', 'package'].includes(String(l[13] || '').trim().toLowerCase())).reduce((s, l) => s + toNum(l[9]), 0) * 100) / 100;
@@ -13861,11 +13831,11 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 const walletApplied = Math.min(walletCoverageAvailable, Math.max(0, grandTotal - paidOnBill));
                 billAmountPaid = Math.round((paidOnBill + walletApplied) * 100) / 100;
                 billAmountDue = Math.max(0, Math.round((grandTotal - billAmountPaid) * 100) / 100);
-                // If sessions were already deducted via Wallet on backend, p.walletBalance is already post-deduction remaining balance
+                
                 const extraWalletToDeduct = Math.max(0, walletApplied - walletSettledFee);
                 walletAfter = Math.max(0, Math.round((walletBalance - extraWalletToDeduct) * 100) / 100);
 
-                // Derive crisp payment mode label for the Amount Paid row
+                
                 const modesSeen = new Set();
                 logs.concat(paymentLogs).forEach(l => {
                     const m = String(l[13] || '').trim();
@@ -13883,16 +13853,16 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                     savePayMode = Array.from(modesSeen)[0];
                 }
 
-                // Split each log into base rate + add-on so they appear as separate bill lines
-                const baseGroups = {};   // keyed by base rate
-                const addonGroups = {};  // keyed by add-on amount
+                
+                const baseGroups = {};   
+                const addonGroups = {};  
 
-                // Separate first session as Consultation, rest as Treatment
+                
                 const sortedLogs = logs.slice().sort((a, b) => new Date(a[8]) - new Date(b[8]));
                 const consultationLog = sortedLogs[0];
                 const treatmentLogs = sortedLogs.slice(1);
 
-                // Consultation row (first session)
+                
                 if (consultationLog) {
                     const cFee = toNum(consultationLog[9]);
                     const cProcRaw = String(consultationLog[19] || consultationLog[17] || '').trim();
@@ -13908,7 +13878,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                     }
                 }
 
-                // Treatment rows (all subsequent sessions — preserve exact historical fee unless explicit Addon column present)
+                
                 treatmentLogs.forEach(l => {
                     const totalFee = toNum(l[9]);
                     const procRaw = String(l[19] || l[17] || '').trim();
@@ -13927,7 +13897,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                     }
                 });
 
-                // Render base session rows
+                
                 Object.keys(baseGroups).forEach(feeKey => {
                     const g = baseGroups[feeKey];
                     const fee = g.fee || Number(feeKey);
@@ -13957,8 +13927,8 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                     </tr>`;
                 });
 
-                // Render add-on rows separately — grouped by procedure name + amount
-                const addonNamedGroups = {}; // keyed by "procedureName||amount"
+                
+                const addonNamedGroups = {}; 
                 logs.forEach(l => {
                     const totalFee = toNum(l[9]);
                     const procRaw = String(l[19] || l[17] || '').trim();
@@ -13999,8 +13969,8 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 });
             }
 
-            // SHIVAY DISPLAY-ONLY: remaining is the backend number only;
-            // the old lifetime-purchased-minus-logs fallback is deleted.
+            
+            
             const remPkgSessions = typeof getRemainingSessions === 'function' ? Math.max(0, getRemainingSessions(p) ?? 0) : 0;
             const wordsAmount = billAmountPaid > 0 ? billAmountPaid : grandTotal;
             const wordsLabel = billAmountPaid > 0 ? 'Amount Paid in Words' : 'Total Payable in Words';
@@ -14008,7 +13978,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             const rangeNoteHtml = (fromDate || toDate) ?
                 `<p style="margin:4px 0 0; font-size:10px; color:#4f46e5; font-weight:800;">Billed Period: ${fromDate ? formatDateDMY(fromDate) : 'Start'} to ${toDate ? formatDateDMY(toDate) : 'Latest'}</p>` : '';
 
-            // Construct Narrative Ledger only if checked (split dynamically by rendered row height so wrapped notes never collide with footer)
+            
             let ledgerPagesHtml = '';
             if (includeLedger && logs.length > 0) {
                 const ledgerHeaderHtml = buildDocHeader(stmtNo, '', 'margin-bottom: 2mm;');
@@ -14062,7 +14032,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 `<p class="editable addr-line" style="margin:2px 0; font-size:12px; color:#475569"></p>`;
             const certAddrClause = p.address ? `, residing at ${p.address},` : '';
 
-            // Handle page separation cleanly
+            
             const hasMorePages = includeLedger || includeCert || includeDischarge;
 
             const invoicePageHtml = `
@@ -14242,15 +14212,15 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 adjustBillScale();
             }, 300);
             
-            // Bill recording is handled authoritatively by saveBill below.
-            // Obsolete redundant logAppointment zero-fee sync removed to prevent ghost rows and audit spam.
+            
+            
 
-            // UIFIX4 bill-token fix: the backend ignores any client token and
-            // generates the real server token in saveBill. The old code invented
-            // a local token, auto-uploaded after 800ms, and uploaded with that
-            // local token before saveBill returned -> "Bill token not found"
-            // (worse on phone / slow network). Never invent a token here; the
-            // upload path waits for the server token (ensureBillRecordSaved).
+            
+            
+            
+            
+            
+            
             const billCtx = currentBillContext;
             billCtx._savePayload = {
                         action: "saveBill",
@@ -14295,12 +14265,12 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 }
             })();
 
-            // SAFE-ONLY: auto-upload to Drive on Generate Bill. The bill preview
-            // is already on screen; the PDF render + upload runs in the
-            // background (800ms later, after the preview paints), so it never
-            // slows the bill. The Save to Drive button shows the progress and
-            // turns to "Saved to Drive". If it fails, the button stays usable
-            // to retry — nothing is blocked.
+            
+            
+            
+            
+            
+            
             const ctxForUpload = currentBillContext;
             setTimeout(() => {
                 if (currentBillContext !== ctxForUpload || ctxForUpload.isSavedToDrive) return;
@@ -14308,10 +14278,10 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             }, 800);
         }
 
-        // UIFIX4: wait for / recover the SERVER bill token before any Drive
-        // upload or WhatsApp bill link. saveBill is idempotent by bill number
-        // on the backend (existing bill returns its existing token), so a
-        // retry after a lost response can never create a duplicate record.
+        
+        
+        
+        
         async function ensureBillRecordSaved(ctx, forceRefresh = false) {
             if (!ctx) return false;
             if (ctx._billRecordSaved && ctx.billToken && !forceRefresh) return true;
@@ -14350,9 +14320,9 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
         }
         window.ensureBillRecordSaved = ensureBillRecordSaved;
 
-        // SAFE-ONLY: one Drive upload at a time. If an auto-upload triggered
-        // by Generate Bill is still running, a manual click or WhatsApp just
-        // waits for the same upload instead of rendering the PDF twice.
+        
+        
+        
         async function saveBillToCloud(downloadLocally = false) {
             const ctx = currentBillContext;
             if (!ctx) {
@@ -14366,8 +14336,8 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             if (ctx._driveUploadPromise) {
                 try { await ctx._driveUploadPromise; } catch (e) {}
                 if (!downloadLocally) return !!ctx.isSavedToDrive;
-                // Download still needs a local render; inner skips re-upload
-                // when the Drive save already succeeded.
+                
+                
             }
             const uploadPromise = saveBillToCloudInner(downloadLocally, ctx);
             ctx._driveUploadPromise = uploadPromise;
@@ -14423,12 +14393,12 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 const pageWidthMM = 210,
                     pageHeightMM = 297;
 
-                // Pre-cache all loaded images from the live preview DOM to inline data URLs
-                // This completely eliminates network latency and CORS re-fetching in html2canvas!
+                
+                
 
-                /* QR-FIX-20261218: QR canvas ka bitmap outerHTML me copy
-                   nahi hota, isliye PDF me QR kabhi gayab ho jata tha.
-                   Canvas ko data-URL image me badal do pehle. */
+                
+
+ 
                 container.querySelectorAll('.qr-slot').forEach(slot => {
                     const cv = slot.querySelector('canvas');
                     if (cv) {
@@ -14459,7 +14429,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                     }
                 });
 
-                // Create isolated lightweight sandbox - isolates rendering from the 14,000-line main DOM!
+                
                 iframe = document.createElement('iframe');
                 iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:794px;height:1123px;border:none;opacity:0;pointer-events:none;';
                 document.body.appendChild(iframe);
@@ -14520,7 +14490,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                         new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 2000); })));
 
 
-                    // Micro-yield to allow browser paint
+                    
                     await new Promise(r => setTimeout(r, 25));
 
                     const elToRender = renderTarget.firstElementChild;
@@ -14533,9 +14503,9 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                         backgroundColor: '#ffffff'
                     });
 
-                    /* PDF-FIX-20261218: lamba page ek A4 me dabana
-                       (compress) band — proportional slices, har slice
-                       apne PDF page par, kuch sikudega/katega nahi. */
+                    
+
+ 
                     const slicePx = Math.floor(canvas.width * pageHeightMM / pageWidthMM);
                     let renderedPages = 0;
                     for (let y = 0; y < canvas.height; y += slicePx) {
@@ -14563,8 +14533,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 const pdfDataUri = pdf.output("datauristring");
                 const pdfBase64 = pdfDataUri.split(",")[1];
 
-                // UIFIX4: PDF is rendered. Before Drive upload, wait for the
-                // server bill record/token. Never upload with a local token.
+                
+                
                 const alreadySavedToDrive = !!ctx.isSavedToDrive;
                 let driveSaved = alreadySavedToDrive;
                 let driveError = null;
@@ -14591,8 +14561,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                             } catch (uploadErr) {
                                 const msg = String(uploadErr?.message || uploadErr || '');
                                 if (!/bill token not found|does not match bill number/i.test(msg)) throw uploadErr;
-                                // Recovery: re-read the authoritative token for
-                                // this bill number (idempotent saveBill), retry once.
+                                
+                                
                                 const refreshed = await ensureBillRecordSaved(ctx, true);
                                 if (!refreshed || !ctx.billToken) throw uploadErr;
                                 uploadResult = await uploadOnce();
@@ -14612,8 +14582,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 }
 
                 if (downloadLocally) {
-                    // Download PDF must succeed even if Drive/token save is
-                    // still pending or failed; Drive can be retried separately.
+                    
+                    
                     pdf.save(
                         "Prism_Bill_" +
                         String(ctx.stmtNo)
@@ -14757,7 +14727,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 return;
             }
 
-            // Auto-save bill PDF to Google Drive if not already saved (ZERO local computer downloads!)
+            
             if (currentBillContext && !currentBillContext.isSavedToDrive) {
                 showToast('Preparing clinical document in Google Drive before WhatsApp…', 'info');
                 const saved = await saveBillToDriveOnly();
@@ -14789,8 +14759,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 const cleanVerifyUrl = (verifyUrl || `https://prismhealthcare.in/verify.html?billNo=${stmtNo}`).replace(/%2F/gi, '/');
                 const formalName = getFormalPatientNameWithTitle(null, name);
 
-                // Keep message strictly 7-bit ASCII before URLs: WhatsApp Desktop on Windows
-                // miscounts UTF-8 multi-byte chars (emojis / ₹) and truncates trailing chars off clickable links.
+                
+                
                 const msg = encodeURIComponent(
                     `Hello ${formalName},\n\n` +
                     `Please find your official physiotherapy bill, session narrative ledger, and treatment completion certificate (Statement No: ${stmtNo}) for Rs. ${totalStr}.\n\n` +
@@ -14804,7 +14774,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
 
                 const waUrl = `https://api.whatsapp.com/send?phone=${waNumber}&text=${msg}`;
 
-                // Open WhatsApp in a new tab safely without popup blocker issues
+                
                 const win = window.open(waUrl, '_blank');
                 if (!win || win.closed || typeof win.closed === 'undefined') {
                     const a = document.createElement('a');
@@ -14925,7 +14895,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             if (el) el.addEventListener('input', updateEnrollLiveCalc);
         });
 
-        // ---------- DARK MODE ----------
+        
         function applyDarkModePreference() {
             let saved = null;
             try {
@@ -14949,7 +14919,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
         }
         applyDarkModePreference();
 
-        // ---------- MOBILE & TABLET SETTINGS MENU ----------
+        
         function toggleMobileSettingsMenu(e) {
             if (e && e.stopPropagation) e.stopPropagation();
             if (typeof closeNotifPanel === 'function') closeNotifPanel();
@@ -14979,7 +14949,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             }
         });
 
-        // ---------- COLLAPSIBLE DESKTOP SIDEBAR ----------
+        
         function toggleSidebarCollapse() {
             const sidebar = document.getElementById('sidebar');
             if (!sidebar) return;
@@ -14993,7 +14963,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
         }
         window.toggleSidebarCollapse = toggleSidebarCollapse;
 
-        // Restore saved sidebar collapsed state on load
+        
         try {
             if (localStorage.getItem('prism_sidebar_collapsed') === 'true') {
                 const sb = document.getElementById('sidebar');
@@ -15001,7 +14971,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             }
         } catch(e) {}
 
-        // Global shortcut Ctrl+B or Cmd+B to toggle sidebar
+        
         document.addEventListener('keydown', function(e) {
             if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B')) {
                 const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
@@ -15012,8 +14982,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             }
         });
 
-        // ---------- OUTSTANDING DUES WIDGET ----------
-        // ── SNOOZE HELPERS (frontend-only, localStorage) ──
+        
+        
         function getSnoozedDues() {
             try { return new Set(JSON.parse(localStorage.getItem('prism_snoozed_dues') || '[]')); }
             catch (e) { return new Set(); }
@@ -15049,7 +15019,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             const snoozed = getSnoozedDues();
             const showSnoozed = window._showSnoozedDues || false;
 
-            // Update the toggle button label
+            
             const snoozedBtn = document.getElementById('show-snoozed-btn');
             const snoozedLabel = document.getElementById('snoozed-btn-label');
             if (snoozedLabel) {
@@ -15117,7 +15087,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                     const encodedName = encodeURIComponent(r.name);
 
                     if (r.isSnoozed) {
-                        // Snoozed card — muted style with Unhide button
+                        
                         return `<div class="due-soon-row flex items-center gap-2 opacity-50">
                             <div class="flex-1 min-w-0">
                                 <span class="font-black text-xs uppercase text-slate-400 dark:text-slate-500 truncate block sm:inline">${stripSalutation(r.name)}</span>
@@ -15133,7 +15103,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                         </div>`;
                     }
 
-                    // Normal (active) due card — with Snooze button
+                    
                     return `<div class="due-soon-row flex items-center gap-2">
                         <input type="checkbox" class="due-batch-chk cursor-pointer accent-emerald-600 rounded flex-shrink-0" data-name="${encodedName}" onchange="updateDueBatchCount()" checked>
                         <div class="flex-1 min-w-0 cursor-pointer group" onclick="openDueSessionsModal('${safeName}')">
@@ -15154,7 +15124,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
         }
 
 
-        // ---------- DORMANT PATIENTS + PACKAGE ENDING SOON / EXPIRY / EXHAUSTED (ADMIN ONLY) ----------
+        
         function renderEndingSoonWidget() {
             const el = document.getElementById('ending-soon-list');
             if (!el) return;
@@ -15176,7 +15146,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 const rem = pkgSt ? pkgSt.remaining : toNum(p.sessionsRemaining);
                 const purchased = pkgSt ? pkgSt.purchased : toNum(p.purchased);
 
-                // Exclude exhausted (0 left) packages and non-package regular wallet balances from "Package Ending Soon".
+                
                 if (isRealPkgPatient && rem > 0 && pkgSt && (pkgSt.status === 'expired' || pkgSt.status === 'expiring_soon')) {
                     seen.add(key);
                     const prio = pkgSt.status === 'expired' ? 0 : 1;
@@ -15186,7 +15156,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                         phone: p.phone,
                         rem,
                         purchased,
-                        wallet: getFetchedWallet(p), // WALLET FETCH-ONLY
+                        wallet: getFetchedWallet(p), 
                         status: pkgSt.status,
                         expiryDate: pkgSt.expiryDate,
                         daysLeft: pkgSt.daysLeft,
@@ -15200,7 +15170,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                         phone: p.phone,
                         rem,
                         purchased,
-                        wallet: getFetchedWallet(p), // WALLET FETCH-ONLY
+                        wallet: getFetchedWallet(p), 
                         status: 'expiring_soon',
                         expiryDate: pkgSt ? pkgSt.expiryDate : null,
                         daysLeft: pkgSt ? pkgSt.daysLeft : null,
@@ -15243,20 +15213,20 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             if (window.lucide) lucide.createIcons();
         }
 
-        // ---------- FINANCE (ADMIN ONLY) ----------
-        // State: expenses + commission rules come from the backend (Prism-Backend-Finance.gs).
-        // Collection is computed from the session rows already on this device (globalData),
-        // fee-based — the same basis as the dashboard's monthly collection.
+        
+        
+        
+        
         window.financeExpenses = window.financeExpenses || [];
         window.financeCommissionRules = window.financeCommissionRules || {};
         window.financeMonthlySaved = window.financeMonthlySaved || {};
         window.financeBackendReady = window.financeBackendReady || false;
-        // UIFIX12 INSTANT EXPENDITURE: expenses/rules/monthly totals are
-        // cached in localStorage and hydrated here, so the Daily Registry
-        // Today's Expenditure card and the Finance tab paint instantly on
-        // open / date select / click. The backend refresh runs in the
-        // background and silently replaces the cache when it returns.
-        window._financeExpensesLoaded = false; // true after a live fetch
+        
+        
+        
+        
+        
+        window._financeExpensesLoaded = false; 
         window._financeLoadedAt = 0;
         window._financeLoadPromise = null;
         try {
@@ -15285,10 +15255,10 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             const detModal = document.getElementById('reg-expenditure-details-modal');
             if (detModal && !detModal.classList.contains('hidden') && typeof openRegistryExpenditureDetails === 'function') openRegistryExpenditureDetails();
         }
-        // Optimistic expense entry: amount/details/Finance update the
-        // moment Save is tapped; the backend call runs behind it. On
-        // failure the entry is rolled back. The pending entry is part of
-        // financeExpenses, so the commission duplicate guard sees it too.
+        
+        
+        
+        
         function optimisticAddExpense(entry) {
             entry._pending = true;
             window.financeExpenses = (window.financeExpenses || []).concat([entry]);
@@ -15304,11 +15274,11 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
         function confirmOptimisticExpense(entry) {
             if (entry) delete entry._pending;
             persistFinanceCache();
-            // Silent background refresh so rowIndex/server state syncs.
+            
             if (typeof loadFinanceData === 'function') loadFinanceData(true);
         }
-        // Doctors to show in the commission table even with no sessions yet.
-        // (Rajeev Kumar Roy — added 2026-11-06 at the user's request.)
+        
+        
 
         function finMonthKey() {
             const el = document.getElementById('fin-month');
@@ -15329,8 +15299,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
         }
         function finInr(n) { return '₹' + Math.round(n || 0).toLocaleString('en-IN'); }
 
-        // Session rows qualifying for doctor commission analytics.
-        // A session is a 'Rehab Session' row, or an 'Enrollment + Session 1' row (first session delivered at enrolment).
+        
+        
         function finIsCommissionSessionRow(r) {
             if (!r) return false;
             const type = String(r[7] || '').trim().toLowerCase();
@@ -15363,7 +15333,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 if (!date || date.slice(0, 7) !== monthKey) return;
                 const fee = toNum(r[9]);
                 const p = patientLookup[String(r[2] || '').trim()] || (typeof findPatient === 'function' ? findPatient(r[2]) : null);
-                // Prefer the clinician logged on the session row so reassignments do not alter historical commissions
+                
                 let doctor = cleanDoctorName(r[16]) || ((p && p.doctor) ? String(p.doctor).trim() : '') || 'Unassigned';
                 totalFees += fee;
                 const d = byDoctor[doctor] || (byDoctor[doctor] = { sessions: 0, fees: 0, _daySet: new Set(), activeDays: 0 });
@@ -15391,17 +15361,17 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             }
             return Math.round(fees * val / 100);
         }
-        // Branch of a session, from the patient's clinical ID: POC = Orthocare,
-        // PHC = Homecare. Used for per-branch commission.
+        
+        
         function finBranchForId(cid) {
             const c = String(cid || '').trim().toUpperCase();
             if (c.startsWith('POC')) return 'POC';
             if (c.startsWith('PHC')) return 'PHC';
             return 'Other';
         }
-        // Commission rule for one (doctor, branch). Rules are stored keyed by
-        // "doctor|branch"; a rule stored under "doctor|ALL" (an old branch-less
-        // row) applies to every branch of that doctor.
+        
+        
+        
         function finRuleFor(doctor, branch) {
             const rules = window.financeCommissionRules || {};
             return rules[doctor + '|' + branch] || rules[doctor + '|ALL'] || rules[doctor] || null;
@@ -15414,8 +15384,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             if (rule.mode === 'daily') return '\u20b9' + rule.value + ' / day';
             return rule.value + '% of fees';
         }
-        // A doctor's total commission across their branches, from a byDoctorBranch
-        // map ("doctor|branch" -> {doctor, branch, sessions, fees, activeDays}).
+        
+        
         function finDoctorTotalCommission(doc, byDoctorBranch) {
             let total = 0;
             Object.keys(byDoctorBranch || {}).forEach(key => {
@@ -15424,8 +15394,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             });
             return total;
         }
-        // Short rule text for a doctor across their branches, e.g. "POC 20% of fees"
-        // or "POC 20% of fees \u00b7 PHC \u20b9500 / day". Used in the report tables.
+        
+        
         function finDoctorRuleText(doc, byDoctorBranch) {
             const parts = [];
             const seen = new Set();
@@ -15439,8 +15409,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             });
             return parts.length ? parts.join(' \u00b7 ') : 'No rule';
         }
-        // Doctors added by hand (Rajeev Kumar Roy — POC — is seeded here). Stored in
-        // localStorage so they stay listed even before they have sessions or a rule.
+        
+        
         function finExtraDoctors() {
             try {
                 const raw = localStorage.getItem('prism_finance_extra_doctors');
@@ -15457,12 +15427,12 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 return (d ? d.slice(0, 7) : String(x.date || '').slice(0, 7)) === String(monthKey);
             });
         }
-        // ---------- DAILY COMMISSION PAYMENTS (2026-12-08) ----------
-        // A 'Commission' expense is a PAYMENT of commission, not a new
-        // expense. It is stored in the existing Expenses sheet with
-        // Category exactly 'Commission' and Note starting
-        // 'Commission \u2013 <Doctor> (<Branch>)'. It is never counted in
-        // Expenditure; it is matched against the calculated commission.
+        
+        
+        
+        
+        
+        
         function finIsCommissionExpense(x) {
             return String((x && x.category) || '').trim().toLowerCase() === 'commission';
         }
@@ -15475,10 +15445,10 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
         function finCommissionPaidForMonth(monthKey) {
             return finCommissionExpensesForMonth(monthKey).reduce(function (s, x) { return s + (toNum(x.amount) || 0); }, 0);
         }
-        // Doctor (+branch) parsed from a Commission note.
-        // Accepts 'Commission \u2013 Dr. Ravi Kumar (POC)' and the same prefix
-        // with extra user text after it. Returns null if the note has no
-        // Commission prefix, so an old hand-typed note never matches.
+        
+        
+        
+        
         function finCommissionNoteDoctor(note) {
             const m = String(note || '').match(/^\s*Commission\s*[\u2013\u2014\-]\s*(.+?)\s*\((POC|PHC|Other|ALL)\)/i);
             if (!m) return null;
@@ -15494,7 +15464,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             }
             return false;
         }
-        // Commission already paid to one doctor (and branch) on one date.
+        
         function finCommissionPaidForDoctorDate(doctor, branch, dateYmd) {
             const target = normDateYMD(dateYmd) || '';
             if (!target) return 0;
@@ -15510,9 +15480,9 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             });
             return total;
         }
-        // Duplicate guard (Commission only): same doctor + date + amount.
-        // A different amount, or a different doctor, on the same date is
-        // allowed, so a genuine second payment is never blocked.
+        
+        
+        
         function finCommissionDuplicate(doctor, branch, dateYmd, amount) {
             const target = normDateYMD(dateYmd) || '';
             if (!target) return false;
@@ -15525,8 +15495,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 return !!p && finSameDoctor(p.doctor, doctor);
             });
         }
-        // A date is usable for an expense when it is a real date and not in
-        // the future. Backdates are allowed; tomorrow is not.
+        
+        
         function finExpenseDateIsValid(dateYmd) {
             const d = normDateYMD(dateYmd);
             if (!d) return false;
@@ -15607,11 +15577,11 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
         function finTotalsForMonth(monthKey) {
             const stats = finSessionStatsForMonth(monthKey);
             const expenses = finExpensesForMonth(monthKey);
-            // UNIFIED (2026-12-11): Expenditure now INCLUDES commission paid.
-            // Commission Payable = calculated − paid is a separate memo line
-            // and is NOT deducted again. Net Saving = Collection − Expenditure,
-            // so paying commission DOES reduce Net Saving (this deliberately
-            // changes the Dec 8 rule, where paying left saving unchanged).
+            
+            
+            
+            
+            
             const expenditure = expenses.reduce((s, x) => s + (toNum(x.amount) || 0), 0);
             const commissionPaid = finCommissionPaidForMonth(monthKey);
             let commission = 0;
@@ -15628,18 +15598,18 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             return { collection: stats.totalFees, expenditure, commission, commissionPaid, commissionPayable, commissionBalance: commissionPayable, saving: stats.totalFees - expenditure, byDoctor: stats.byDoctor, byDoctorBranch: stats.byDoctorBranch };
         }
 
-        // UNIFIED (2026-12-11): Reconcile Report — admin-only, read-only.
-        // Calls the backend fetchReconcileReport action and lists each
-        // mismatch (type, patient ID + name, detail, amount where relevant).
-        // No fix buttons, no auto-fix: the backend owns any correction.
+        
+        
+        
+        
         const RECONCILE_TYPE_LABELS = {
             unlinked_credit: 'Unlinked Credit',
             blank_paid: 'Blank Paid',
             duplicate_id: 'Duplicate ID',
             branch_mismatch: 'Branch Mismatch'
         };
-        // escH lives inside the clinical-upgrade IIFE and is not global,
-        // so this view carries its own tiny escaper.
+        
+        
         function recEscH(s) {
             return String(s == null ? '' : s)
                 .replace(/&/g, '&amp;')
@@ -15703,8 +15673,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
         window.renderReconcileReport = renderReconcileReport;
         window.reconcileTypeLabel = reconcileTypeLabel;
         async function loadReconcileReport(force) {
-            // PERF-20261218: 60s fresh + dirty nahi = dobara fetch/render
-            // nahi. Refresh button aur auto-fill force=true bhejte hain.
+            
+            
             if (!force && window._reconcileLoadedAt &&
                 (Date.now() - window._reconcileLoadedAt) < 60000 && !window._reconcileDirty) return;
             if (window._reconcileLoadPromise) return window._reconcileLoadPromise;
@@ -15741,10 +15711,10 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             }
         }
         window.loadReconcileReport = loadReconcileReport;
-        // UNIFIED (2026-12-11): Reconcile auto-fill (Option B, oldest-first).
-        // Preview writes nothing. The fill runs ONLY when the admin clicks
-        // Confirm inside the preview — never on load, sync, open or refresh.
-        // One Auto-fill button per patient, blank_paid rows only.
+        
+        
+        
+        
         function reconcileInr(n) { return '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN'); }
         function reconcileAutoFillPanelFor(patientId) {
             const panels = document.querySelectorAll('.reconcile-autofill-panel');
@@ -15841,27 +15811,27 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
 
 
         async function loadFinanceData(force) {
-            // UIFIX12: admin-only data; never fetch/cache it for other roles.
+            
             const hideFin = typeof window.shouldHideFinancialsForCurrentUser === 'function' && window.shouldHideFinancialsForCurrentUser();
             if ((typeof isAdmin === 'function' && !isAdmin()) || hideFin) return;
-            // Dedupe: unlock prefetch, registry and Finance tab share one
-            // in-flight load instead of stacking slow Apps Script calls.
+            
+            
             if (window._financeLoadPromise) return window._financeLoadPromise;
-            // Fresh enough: paint from memory, refresh silently later.
+            
             if (!force && window._financeExpensesLoaded && (Date.now() - window._financeLoadedAt) < 60000) {
                 refreshFinanceViews();
                 return;
             }
             const run = (async () => {
-                // All three fetches run in PARALLEL (they used to run one
-                // after another, tripling the wait). Each is independent:
-                // a backend missing one action must not lose the others.
-                // The expenditure card re-renders the moment expenses land,
-                // without waiting for rules/monthly.
+                
+                
+                
+                
+                
                 let anyOk = false;
                 const expP = syncToBackend({ action: 'fetchExpenses' }).then(expRes => {
-                    // Keep any optimistic entry still saving so a refresh
-                    // can never make a just-added expense disappear.
+                    
+                    
                     const pending = (window.financeExpenses || []).filter(x => x && x._pending);
                     window.financeExpenses = (Array.isArray(expRes.expenses) ? expRes.expenses : []).concat(pending);
                     window._financeExpensesLoaded = true;
@@ -15869,7 +15839,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                     anyOk = true;
                     persistFinanceCache();
                     refreshFinanceViews();
-                }).catch(() => { /* old backend — cached expenses stay */ });
+                }).catch(() => {   });
                 const ruleP = syncToBackend({ action: 'fetchCommissionRules' }).then(ruleRes => {
                     const rules = {};
                     (Array.isArray(ruleRes.rules) ? ruleRes.rules : []).forEach(r => {
@@ -15883,7 +15853,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                     });
                     window.financeCommissionRules = rules;
                     anyOk = true;
-                }).catch(() => { /* old backend — cached rules stay */ });
+                }).catch(() => {   });
                 const savedP = syncToBackend({ action: 'fetchMonthlyFinance' }).then(savedRes => {
                     const saved = {};
                     (Array.isArray(savedRes.records) ? savedRes.records : []).forEach(r => {
@@ -15891,7 +15861,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                     });
                     window.financeMonthlySaved = saved;
                     anyOk = true;
-                }).catch(() => { /* old backend — cached records stay */ });
+                }).catch(() => {   });
                 await Promise.all([expP, ruleP, savedP]);
                 window.financeBackendReady = anyOk || window.financeBackendReady;
                 persistFinanceCache();
@@ -15934,10 +15904,10 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             populateFinanceExpenseDoctors();
             refreshFinanceExpenseDoctorRow();
 
-            // Doctor commission table — one row per (doctor, branch), each branch
-            // with its own rule. Rows come from this month's sessions, saved rules
-            // and the extra-doctors list (Rajeev Kumar Roy — POC — plus doctors
-            // added with the Add Doctor form below the table).
+            
+            
+            
+            
             const rules = window.financeCommissionRules || {};
             const pairMap = {};
             const addPair = (doc, branch) => { const k = doc + '|' + branch; if (!pairMap[k]) pairMap[k] = { doctor: doc, branch }; };
@@ -15949,8 +15919,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 if (br !== 'ALL') addPair(doc, br);
             });
             finExtraDoctors().forEach(ed => addPair(ed.name, ed.branch));
-            // A doctor with only a branch-less (ALL) rule and no sessions yet still
-            // gets a POC row so the rule stays visible and editable.
+            
+            
             Object.keys(rules).forEach(key => {
                 const sep = key.lastIndexOf('|');
                 if (sep < 0) return;
@@ -15990,7 +15960,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 }
             }
 
-            // Expense list for the month
+            
             const eList = document.getElementById('fin-expense-list');
             if (eList) {
                 const monthExpenses = finExpensesForMonth(monthKey).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
@@ -16015,7 +15985,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 }
             }
 
-            // Last 6 months history
+            
             const hBody = document.getElementById('fin-history-body');
             if (hBody) {
                 const rows = [];
@@ -16033,7 +16003,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 }
                 hBody.innerHTML = rows.join('');
             }
-            // Saved monthly records (from the sheet, newest first)
+            
             const sBody = document.getElementById('fin-saved-body');
             if (sBody) {
                 const saved = window.financeMonthlySaved || {};
@@ -16164,8 +16134,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                     }).join('');
                 }
             }
-            // Commission payment history (selected month, date-wise) — same
-            // Commission expense rows that drive Paid/Payable above.
+            
+            
             const histEl = document.getElementById('fin-comm-pay-history');
             if (histEl) {
                 const hist = finCommissionExpensesForMonth(monthKey).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
@@ -16191,14 +16161,14 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             if (window.lucide) lucide.createIcons();
         }
 
-        // ---------- TODAY'S EXPENDITURE (UIFIX11, instant in UIFIX12) ----------
-        // Replaces the Daily Doctor Commission bar in the Daily Registry.
-        // Amount = all expense entries for the registry date, every
-        // category including Commission payments recorded that day.
-        // UIFIX12: the amount always paints instantly from the cached
-        // expense list (memory/localStorage). If the live data is stale,
-        // a background refresh updates it silently — the card, the date
-        // change and the details popup never wait on Apps Script.
+        
+        
+        
+        
+        
+        
+        
+        
         function regExpenditureTargetDate(dateVal) {
             const dEl = document.getElementById('registry-date-input');
             return normDateYMD(dateVal || (dEl ? dEl.value : '')) || getLocalISOString();
@@ -16216,8 +16186,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 card.classList.add('hidden');
                 return;
             }
-            // Paint from cache now; refresh in the background if the live
-            // fetch has not happened yet or is older than a minute.
+            
+            
             if (typeof loadFinanceData === 'function' &&
                 (!window._financeExpensesLoaded || (Date.now() - (window._financeLoadedAt || 0)) > 60000)) {
                 loadFinanceData();
@@ -16233,9 +16203,9 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             if (amtEl) amtEl.innerText = finInr(total);
         }
 
-        // UIFIX13: popups live inside an animated (transformed) section,
-        // which traps position:fixed and lets the registry table paint
-        // over them. Move to <body> on open so they cover the viewport.
+        
+        
+        
         function regExpModalToBody(modal) {
             if (modal && modal.parentNode !== document.body) document.body.appendChild(modal);
             document.body.style.overflow = 'hidden';
@@ -16270,9 +16240,9 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             }
             const totEl = document.getElementById('reg-exp-details-total');
             if (totEl) totEl.innerText = finInr(total);
-            // Opens instantly from cache. Only if live data has never
-            // loaded yet, show a subtle note inside the popup while the
-            // background refresh completes (it re-renders this list).
+            
+            
+            
             if (!window._financeExpensesLoaded && listEl) {
                 listEl.innerHTML += '<p class="text-[11px] font-bold text-slate-400 italic">Updating…</p>';
                 if (typeof loadFinanceData === 'function') loadFinanceData();
@@ -16346,9 +16316,9 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                     return;
                 }
             }
-            // UIFIX12 optimistic save: close the popup and update the
-            // amount/details/Finance immediately; the backend call runs
-            // behind it and rolls the entry back if it fails.
+            
+            
+            
             const entry = optimisticAddExpense({ date, category, amount, note });
             closeRegistryAddExpenditure();
             showToast(category === 'Commission' ? 'Commission paid \u20b9' + Math.round(amount).toLocaleString('en-IN') + ' to ' + (doc ? doc.doctor : '') : 'Expenditure added', 'success');
@@ -16362,10 +16332,10 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
         }
 
 
-// ---------- SHARED REPORT CSS (monthly + yearly PDFs, browser print) ----------
-// NOTE: browsers do not support @page margin boxes or counter(page), so the
-// running footer with page numbers from the example PDFs is NOT possible here.
-// The cover has its own foot and the report ends with an in-flow foot.
+
+
+
+
 const REPORT_CSS = `
 @page { size: A4; margin: 24mm; }
 @page :first { margin: 0; }
@@ -16446,8 +16416,6 @@ tbody tr:nth-child(even) td { background: #f8fafc; }
 .cover-page .card .val { color: #fff; }
 .cover-page .card .note { color: #d1fae5; }
 .cover-page .foot { color: #a7f3d0; border-top-color: rgba(255,255,255,.25); margin-top: 20px; }
-/* Download mode (.dl): jsPDF adds 12mm margins on every page, so the cover
-   is sized to the usable page height (297 - 24 = 273mm) and tightened to fit. */
 .dl .cover-page { height: 273mm; padding: 12mm 14mm 8mm; }
 .dl .cover-page .cover-logo { width: 120px; height: 120px; }
 .dl .cover h1 { font-size: 32px; }
@@ -16473,11 +16441,11 @@ function finDaysInMonth(monthKey) {
 }
 
 
-        // ---------- PDF DOWNLOAD (html2pdf.js, loaded on demand from CDN) ----------
-        // The Monthly / Yearly PDF buttons download a real .pdf file instead of
-        // opening the browser print dialog. The library is fetched from a CDN the
-        // first time a report is downloaded; if it cannot load (no internet) or
-        // the download fails, the report falls back to the print window.
+        
+        
+        
+        
+        
         let _html2pdfPromise = null;
         function loadHtml2Pdf() {
             if (window.html2pdf) return Promise.resolve();
@@ -16506,9 +16474,9 @@ function finDaysInMonth(monthKey) {
                 return;
             }
             showToast('Preparing your PDF…', 'info');
-            // Download mode: 12mm margins on every page (jsPDF), so the cover is
-            // sized to the usable page height via the .dl rules in REPORT_CSS.
-            // The frame is the usable width (186mm = 703px at 96dpi).
+            
+            
+            
             const dlHtml = html.replace('<body>', '<body class="dl">');
             const iframe = document.createElement('iframe');
             iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:703px;height:20000px;border:0;visibility:hidden;';
@@ -16518,7 +16486,7 @@ function finDaysInMonth(monthKey) {
             doc.write(dlHtml);
             doc.close();
             try { iframe.style.height = (doc.body.scrollHeight + 40) + 'px'; } catch (e) {}
-            // Wait for the logo image to finish loading before rendering.
+            
             await new Promise(res => {
                 const imgs = Array.from(doc.images || []);
                 if (!imgs.length) return res();
@@ -16545,7 +16513,7 @@ function finDaysInMonth(monthKey) {
             }
         }
 
-        // ---------- MONTHLY REPORT PDF (downloads a .pdf file) ----------
+        
         function downloadMonthlyFinanceReport() {
             const monthKey = finMonthKey();
             const monthLabel = finMonthLabel(monthKey);
@@ -16554,10 +16522,10 @@ function finDaysInMonth(monthKey) {
             const rules = window.financeCommissionRules || {};
             const saved = (window.financeMonthlySaved || {})[monthKey] || null;
 
-            // New patients enrolled in the month
+            
             const newPatients = finNewPatientsForMonth(monthKey);
 
-            // Patients seen in the month (sessions delivered), with fees
+            
             const seenMap = {};
             (globalData || []).forEach(r => {
                 if (!r) return;
@@ -16576,7 +16544,7 @@ function finDaysInMonth(monthKey) {
             const seenList = Object.values(seenMap).sort((a, b) => b.fees - a.fees);
             const totalSessions = seenList.reduce((s, x) => s + x.sessions, 0);
 
-            // Last 6 months for the chart
+            
             const history = [];
             for (let i = 5; i >= 0; i--) {
                 const mk = finMonthShift(monthKey, -i);
@@ -16586,12 +16554,12 @@ function finDaysInMonth(monthKey) {
             const maxColl = Math.max(1, ...history.map(h => h.collection));
 
             const doctors = Object.keys(t.byDoctor).sort((a, b) => a.localeCompare(b));
-            // UNIFIED (2026-12-11): the expenditure list is ALL expenses now,
-            // so its rows add up to the Expenditure total (which includes
-            // commission paid).
+            
+            
+            
             const expenses = finExpensesForMonth(monthKey).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
 
-            // Cover brief: best month in the last 6, vs last month, rent+salary share, top doctor share
+            
             const prevM = history.length > 1 ? history[history.length - 2] : null;
             const bestM = history.reduce((b, h) => (h.collection > (b ? b.collection : -1) ? h : b), null);
             const rentSalary = expenses.filter(x => /rent|salary/i.test(String(x.category || ''))).reduce((s, x) => s + (toNum(x.amount) || 0), 0);
@@ -16711,7 +16679,9 @@ function finDaysInMonth(monthKey) {
                 <tr><td>${finInr(saved.collection)}</td><td>${finInr(saved.expenditure)}</td><td>${finInr(saved.commission)}</td><td>${(saved.commissionPayable === undefined || saved.commissionPayable === null) ? '—' : finInr(saved.commissionPayable)}</td><td>${finInr(saved.saving)}</td></tr></tbody></table>` : ''}
 
                 <div class="foot"><span>Generated by Prism ClinioSphere</span><span>${genDate}</span></div>
+
             </div>
+
             </body></html>`;
 
             downloadReportPDF(html, 'Prism-Monthly-Report-' + monthKey + '.pdf');
@@ -17090,25 +17060,36 @@ function finDaysInMonth(monthKey) {
 
             const html = `
             <html><head><meta charset="utf-8"><title>Annual Report — ${yearKey}</title>
+
             <style>${REPORT_CSS}</style></head><body>
             <div class="page cover-page">
                 <div class="cover">
                     <div class="cover-logo"><img src="prismapplogo.png" alt="Prism Physiotherapy logo" onerror="this.parentElement.style.display='none'"></div>
+
                     <h1>Annual Report ${yearKey}</h1>
+
                     <p class="tagline">Transforming Pain into Power</p>
+
                     <div class="rule"></div>
+
                     <p class="clinic">Prism Physiotherapy &amp; Rehabilitation Center</p>
+
                     <p class="addr">Bank Colony, Chanakya Puri, Danapur Nizamat, Patna, Bihar 801503<br>+91 97080 59081 &nbsp;|&nbsp; prismhealthcare.in &nbsp;|&nbsp; Mon–Sat 9 AM–10 PM, Sun 9 AM–5 PM</p>
+
                     <span class="tag">Admin only</span>
+
                     <div class="cover-kpis">
                         <div class="cover-kpi"><div class="lbl">Turnover</div><div class="val">${finInr(t.collection)}</div><div class="note">${finVsTxt(t.collection, yoy[1].collection)} vs ${yoy[1].year}</div></div>
                         <div class="cover-kpi"><div class="lbl">Net Saving</div><div class="val">${finInr(t.saving)}</div><div class="note">${finPctTxt(t.saving, t.collection)} of turnover · ${finVsTxt(t.saving, yoy[1].saving)}</div></div>
                         <div class="cover-kpi"><div class="lbl">Sessions</div><div class="val">${t.sessions}</div><div class="note">${monthsElapsed === 12 ? 'Full year' : 'Jan–' + monthShort(monthsElapsed - 1).split(' ')[0] + ' ' + yearKey.slice(2)}</div></div>
                         <div class="cover-kpi"><div class="lbl">New Patients</div><div class="val">${newPatients.length}</div><div class="note">Enrolled in ${yearKey}</div></div>
                     </div>
+
                 </div>
+
                 <div class="brief">
                     <h3>Year in brief — ${yearKey}${monthsElapsed < 12 ? ' (year to date)' : ''}</h3>
+
                     <ul>
                         ${bestM ? `<li><b>Best month: ${monthShort(bestM.i)}</b> — collection ${finInr(bestM.collection)} and saving ${finInr(monthSaving[bestM.i])}, the highest of the year.</li>` : ''}
                         ${weakM && weakM.i !== (bestM ? bestM.i : -1) ? `<li><b>Weakest month: ${monthShort(weakM.i)}</b> — collection ${finInr(weakM.collection)} and saving ${finInr(monthSaving[weakM.i])}, the lowest of the year.</li>` : ''}
@@ -17116,34 +17097,46 @@ function finDaysInMonth(monthKey) {
                         <li><b>Average fee per session ${finInr(avgFee)}</b> — turnover ${finVsTxt(t.collection, yoy[1].collection)} even though sessions ${finVsTxt(t.sessions, yoy[1].sessions)}.</li>
                         <li><b>New patients ${finVsTxt(newPatients.length, yoy[1].newPatients)}</b> vs ${yoy[1].year} (${newPatients.length} vs ${yoy[1].newPatients}).</li>
                     </ul>
+
                     <div class="callout"><b>How to read this report:</b> Turnover = total session fees in the year. Net Saving = Turnover − Expenditure (expenditure includes commission paid). Commission Payable is money still owed — shown separately, never deducted twice. Every table in this report adds up to the headline numbers above. Commission uses the current saved rules for all years; expenditure comes from the Expenses sheet, so years before expenses were recorded show ₹0.</div>
                 </div>
+
                 <div class="cards">
                     <div class="card"><div class="lbl">Expenditure</div><div class="val">${finInr(t.expenditure)}</div><div class="note">${finPctTxt(t.expenditure, t.collection)} of turnover</div></div>
                     <div class="card"><div class="lbl">Commission</div><div class="val">${finInr(t.commission)}</div><div class="note">${finPctTxt(t.commission, t.collection)} of turnover · Paid ${finInr(t.commissionPaid)} · Payable ${finInr(t.commissionPayable)}</div></div>
                     <div class="card"><div class="lbl">Avg fee / session</div><div class="val">${finInr(avgFee)}</div><div class="note">Turnover ÷ ${t.sessions} sessions</div></div>
                     <div class="card green"><div class="lbl">Avg saving / month</div><div class="val">${finInr(avgSavingMonth)}</div><div class="note">Avg collection / month ${finInr(monthsElapsed > 0 ? t.collection / monthsElapsed : 0)}</div></div>
                 </div>
+
                 <div class="foot"><span>Generated by Prism ClinioSphere — admin only</span><span>${genDate}</span></div>
+
             </div>
+
 
             <div class="page main-start">
                 <div class="head">
                     <img src="prismapplogo.png" alt="" onerror="this.style.display='none'">
                     <div>
                         <h1>Prism Physiotherapy &amp; Rehabilitation Center</h1>
+
                         <div class="sub">Annual Report — ${yearKey} · Generated ${genDate}${monthsElapsed < 12 ? ' · Year to date (Jan–' + monthShort(monthsElapsed - 1).split(' ')[0] + ')' : ''}</div>
+
                     </div>
+
                 </div>
+
 
                 <h2><span class="no">01</span> &nbsp;Year on Year — Turnover, Saving &amp; Growth</h2>
                 <table><thead><tr><th>Year</th><th class="num">Turnover</th><th class="num">Expenditure</th><th class="num">Comm. Payable</th><th class="num">Net Saving</th><th class="num">Saving Rate</th><th class="num">Sessions</th><th class="num">New Patients</th><th class="num">Growth</th></tr></thead><tbody>
+
                 ${yoy.map((y, i) => `<tr><td><b>${y.year}${i === 0 && monthsElapsed < 12 ? ' (YTD)' : ''}</b></td><td class="num">${finInr(y.collection)}</td><td class="num">${finInr(y.expenditure)}</td><td class="num">${finInr(y.commissionPayable)}</td><td class="num"><b>${finInr(y.saving)}</b></td><td class="num">${finPctTxt(y.saving, y.collection)}</td><td class="num">${y.sessions}</td><td class="num">${y.newPatients}</td><td class="num">${i < 2 ? (yoy[i + 1].collection > 0 ? `<span class="${y.collection >= yoy[i + 1].collection ? 'up' : 'down'}">${finVsTxt(y.collection, yoy[i + 1].collection)}</span>` : '—') : '—'}</td></tr>`).join('')}
                 </tbody></table>
                 <p class="note-line">Growth = turnover vs previous year.${monthsElapsed < 12 ? ' ' + yearKey + ' is year to date only.' : ''} Saving rate = Net Saving ÷ Turnover.</p>
 
+
                 <h2><span class="no">02</span> &nbsp;Quarter by Quarter — ${yearKey}</h2>
                 <table><thead><tr><th>Quarter</th><th class="num">Collection</th><th class="num">Expenditure</th><th class="num">Comm. Payable</th><th class="num">Saving</th><th class="num">Sessions</th><th class="num">New Patients</th></tr></thead><tbody>
+
                 ${stats.byQuarter.map((qq, qi) => {
                     const qT = [0, 1, 2].map(k => monthTotals[qi * 3 + k]);
                     const qExp = qT.reduce((s, x) => s + x.expenditure, 0);
@@ -17155,6 +17148,7 @@ function finDaysInMonth(monthKey) {
 
                 <h2><span class="no">03</span> &nbsp;Month by Month — ${yearKey}</h2>
                 <table><thead><tr><th>Month</th><th class="num">Collection</th><th class="num">Expenditure</th><th class="num">Comm. Payable</th><th class="num">Saving</th><th class="num">Sessions</th><th class="num">New</th></tr></thead><tbody>
+
                 ${stats.byMonth.map((mm, i) => {
                     const mk = yearKey + '-' + String(i + 1).padStart(2, '0');
                     const mt = monthTotals[i];
@@ -17177,6 +17171,7 @@ function finDaysInMonth(monthKey) {
                 ${stats.byMonth.map((mm, i) => `
                 <div class="bar-row"><div class="bar-label">${monthShort(i)}</div><div class="bar-track"><div class="bar-fill" style="width:${(mm.collection / maxColl) * 100}%;background:#0E7C5B"></div></div><div class="bar-value">${finInr(mm.collection)}</div></div>`).join('')}
                 <p class="note-line">${bestM ? monthShort(bestM.i) + ' was the strongest month (' + finInr(bestM.collection) + ').' : 'No sessions in ' + yearKey + '.'}</p>
+
 
                 <h2><span class="no">06</span> &nbsp;How Sessions Were Paid — ${yearKey}</h2>
                 ${payRows.length ? payRows.map(pr => `
@@ -17217,14 +17212,22 @@ function finDaysInMonth(monthKey) {
                 <h2><span class="no">12</span> &nbsp;Dues, Wallet &amp; Packages — Year End</h2>
                 <table><tbody>
                 <tr><td>Outstanding dues (as of ${genDate})</td><td class="num">${finInr(outstanding)}</td></tr>
+
                 <tr><td>Dues collected during ${yearKey}</td><td class="num">${finInr(stats.duesCollected)}</td></tr>
+
                 <tr><td>Wallet balance held (advances not yet used)</td><td class="num">${finInr(walletHeld)}</td></tr>
+
                 <tr><td>Wallet top-ups received in ${yearKey}</td><td class="num">${finInr(stats.walletTopups)}</td></tr>
+
                 <tr><td>Wallet-settled session fees in ${yearKey}</td><td class="num">${finInr(stats.walletSettled)}</td></tr>
+
                 <tr><td>Packages / wallet plans sold in ${yearKey}</td><td class="num">${stats.packagesSold}</td></tr>
+
                 </tbody></table>
                 <h2 style="margin-top:14px">Dues ageing — outstanding ${finInr(outstanding)}</h2>
+
                 <table><thead><tr><th>Age of Dues</th><th class="num">Amount</th><th class="num">Share</th></tr></thead><tbody>
+
                 <tr><td>0–30 days</td><td class="num">${finInr(ageing[0])}</td><td class="num">${finPctTxt(ageing[0], outstanding)}</td></tr>
                 <tr><td>31–60 days</td><td class="num">${finInr(ageing[1])}</td><td class="num">${finPctTxt(ageing[1], outstanding)}</td></tr>
                 <tr><td>61–90 days</td><td class="num">${finInr(ageing[2])}</td><td class="num">${finPctTxt(ageing[2], outstanding)}</td></tr>
@@ -17298,6 +17301,7 @@ function finDaysInMonth(monthKey) {
             const escAttr = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;'); };
             sel.innerHTML = pairs.length
                 ? pairs.map(function (p) { return '<option value="' + escAttr(p.doctor) + '|' + escAttr(p.branch) + '">' + escAttr(p.doctor) + ' (' + escAttr(p.branch) + ')</option>'; }).join('')
+
                 : '<option value="">No doctor listed \u2014 add one in the commission table</option>';
             if (prev && pairs.some(function (p) { return (p.doctor + '|' + p.branch) === prev; })) sel.value = prev;
         }
@@ -17308,10 +17312,10 @@ function finDaysInMonth(monthKey) {
             if (i < 0) return { doctor: sel.value, branch: 'POC' };
             return { doctor: sel.value.slice(0, i), branch: sel.value.slice(i + 1) };
         }
-        // Show the Doctor row only for Commission, and keep the note in
-        // sync: an empty note (or a note that is only an old Commission
-        // prefix) becomes 'Commission \u2013 <Doctor> (<Branch>)'. A note
-        // the user typed is never overwritten.
+        
+        
+        
+        
         function refreshFinanceExpenseDoctorRow() {
             const catEl = document.getElementById('fin-exp-category');
             const row = document.getElementById('fin-exp-doctor-row');
@@ -17333,9 +17337,9 @@ function finDaysInMonth(monthKey) {
             refreshFinanceExpenseDoctorRow();
             syncFinanceExpenseCommissionNote();
         }
-        // Pay one doctor's remaining day commission (Daily card Pay button).
-        // Re-checks the live paid total first, so a double tap or a stale
-        // button can never pay the same day twice.
+        
+        
+        
         async function payFinanceDailyCommission(doctor, branch, dateYmd, amount, noteText) {
             const target = normDateYMD(dateYmd) || getLocalISOString();
             if (!finExpenseDateIsValid(target)) { showToast('Date cannot be in the future', 'warning'); return; }
@@ -17359,9 +17363,9 @@ function finDaysInMonth(monthKey) {
             }
         }
 
-        // Daily payment entry row: reads the typed amount (full payable is
-        // pre-filled; a smaller amount is a partial payment) + optional note,
-        // then saves through the same Commission expense path as before.
+        
+        
+        
         function payFinanceDailyCommissionFromRow(rowIdx, doctor, branch, dateYmd) {
             const amtEl = document.getElementById('fin-daily-pay-amt-' + rowIdx);
             const noteEl = document.getElementById('fin-daily-pay-note-' + rowIdx);
@@ -17390,14 +17394,14 @@ function finDaysInMonth(monthKey) {
                 else if (!/^Commission\s*[\u2013\u2014\-]/.test(note)) note = prefix + ' \u2014 ' + note;
                 if (finCommissionDuplicate(doc.doctor, doc.branch, date, amount)) { showToast('Already recorded \u20b9' + Math.round(amount).toLocaleString('en-IN') + ' for ' + doc.doctor + ' on ' + formatDateDMY(date), 'warning'); return; }
             }
-            // UIFIX12 optimistic save (same shared cache as the registry
-            // card): totals update instantly, backend confirms behind it.
+            
+            
             const entry = optimisticAddExpense({ date, category, amount, note });
             if (amtEl) amtEl.value = '';
             if (noteEl) noteEl.value = '';
-            // Keep Date, Category and Doctor for the next daily entry.
-            // A backdated entry switches the Finance month to its own
-            // month so it is visible instead of silently disappearing.
+            
+            
+            
             const entryMonth = String(date).slice(0, 7);
             const monthEl = document.getElementById('fin-month');
             let switched = false;
@@ -17418,7 +17422,7 @@ function finDaysInMonth(monthKey) {
 
         async function deleteFinanceExpense(rowIndex) {
             if (!rowIndex) { showToast('This expense is not saved on the server yet — reopen the Finance tab to refresh.', 'warning'); return; }
-            // UIFIX12 optimistic delete: totals update instantly.
+            
             const removed = (window.financeExpenses || []).filter(x => toNum(x && x.rowIndex) === toNum(rowIndex));
             window.financeExpenses = (window.financeExpenses || []).filter(x => toNum(x && x.rowIndex) !== toNum(rowIndex));
             persistFinanceCache();
@@ -17457,9 +17461,9 @@ function finDaysInMonth(monthKey) {
             }
         }
 
-        // Add a doctor to the commission table (name + branch). Stored locally so
-        // the doctor stays listed even before they have sessions or a saved rule;
-        // the rule itself is saved to the backend with the row's Save button.
+        
+        
+        
         function addFinanceDoctor() {
             const nameEl = document.getElementById('fin-add-doc-name');
             const branchEl = document.getElementById('fin-add-doc-branch');
@@ -17482,7 +17486,7 @@ function finDaysInMonth(monthKey) {
             showToast(name + ' added to the commission table', 'success');
         }
 
-        // ---------- BATCH WHATSAPP REMINDER SEQUENTIAL ENGINE ----------
+        
 
         const DEFAULT_BATCH_REMINDER_TEMPLATE = 
 `Hello {name},
@@ -17506,8 +17510,8 @@ Team *Prism Physiotherapy*`;
             try {
                 const saved = localStorage.getItem('prism_custom_reminder_template');
                 if (saved && saved.trim()) {
-                    // UIFIX6 migration: purane saved template ka sign-off naya karo,
-                    // custom body text bilkul mat chhedo.
+                    
+                    
                     const migrated = saved
                         .replace(/Warm regards,\s*\n\s*\{clinic\}/g, 'Warm regards,\nTeam *Prism Physiotherapy*')
                         .replace(/Warm regards,\s*\n\s*Prism Physiotherapy & Rehabilitation Center/g, 'Warm regards,\nTeam *Prism Physiotherapy*')
@@ -17919,7 +17923,7 @@ Team *Prism Physiotherapy*`;
     const p = patientLookup[name];
     if (!p) return;
 
-    // Fast zero-wait in-memory due calculation
+    
     let freshDue = p.outstandingDue || 0;
     let freshCount = p.dueSessionCount || 0;
     if (typeof calculatePatientDueSessions === 'function') {
@@ -17929,7 +17933,7 @@ Team *Prism Physiotherapy*`;
         }
     }
 
-    // Open the modal immediately with local figures (<1ms)
+    
     markPaidContext = { name, p };
     document.getElementById('mp-patient-name').innerText = stripSalutation(name);
     document.getElementById('mp-total-due').innerText = `₹${(p.outstandingDue || 0).toLocaleString()}`;
@@ -17939,31 +17943,31 @@ Team *Prism Physiotherapy*`;
     document.getElementById('markpaid-modal').classList.remove('hidden');
     lucide.createIcons();
 
-    // Background verify only if patient not recently settled
+    
     const isRecentlySettled = p._recentSettlementTime && (Date.now() - p._recentSettlementTime < 180000);
     if (!isRecentlySettled) {
         syncToBackend({ action: "getUnpaidSessions", patientId: p.id }).then(result => {
             if (!result || !markPaidContext || markPaidContext.p?.id !== p.id) return;
             if (!result.unpaidLogs || !result.unpaidLogs.length) {
-                // If patient has due in memory, keep modal open
+                
                 return;
             }
             markPaidContext = { name, p, ...result };
             const modalEl = document.getElementById('markpaid-modal');
             if (modalEl && !modalEl.classList.contains('hidden')) {
-                document.getElementById('mp-total-due').innerText = `₹${(p.outstandingDue || 0).toLocaleString()}`; // DUECOL-20261211: stored Due column, never the gap-computed totalDue
+                document.getElementById('mp-total-due').innerText = `₹${(p.outstandingDue || 0).toLocaleString()}`; 
                 const fresh = (typeof calculatePatientDueSessions === 'function') 
                     ? calculatePatientDueSessions(p, result) 
                     : { activeDueSessions: result.unpaidLogs };
                 document.getElementById('mp-session-count').innerText = fresh.activeDueSessions.length;
-                // Never overwrite amount if user has already focused or entered a different value
+                
                 const amtEl = document.getElementById('mp-amount');
                 if (amtEl && document.activeElement !== amtEl && (!amtEl.value || Number(amtEl.value) === 0 || Number(amtEl.value) === (p.outstandingDue || 0))) {
-                    amtEl.value = p.outstandingDue || 0; // DUECOL-20261211: stored Due column
+                    amtEl.value = p.outstandingDue || 0; 
                 }
             }
         }).catch(() => {
-            // Quietly maintain cached amount if offline or timeout
+            
         });
     }
 }
@@ -17995,7 +17999,7 @@ async function confirmMarkPaid() {
 
     closeMarkPaidModal();
 
-    // ── 1. INSTANT OPTIMISTIC SETTLEMENT (< 10ms) ──
+    
     normalizePatientWalletDue(p);
     const prevDue = Number(p.outstandingDue) || 0;
     const prevWallet = Number(p.walletBalance) || 0;
@@ -18044,17 +18048,17 @@ async function confirmMarkPaid() {
         p.phone || '',
         p.age || '',
         p.gender || '',
-        p.diag || '', // SAFE-ONLY: Condition stays the real diagnosis — never a payment label
+        p.diag || '', 
         'Due Payment',
         today,
-        0,      // fee
-        0,      // purchased
-        amount, // advance
-        0,      // discount
-        mode,   // paymentMode
+        0,      
+        0,      
+        amount, 
+        0,      
+        mode,   
         p.address || '',
-        amount,          // amountPaid (col 15)
-        p.doctor || ''   // assignedDoctor (col 16)
+        amount,          
+        p.doctor || ''   
     ];
 
     if (!p.logs) p.logs = [];
@@ -18064,7 +18068,7 @@ async function confirmMarkPaid() {
         markRecentOptimisticLog(payRow);
     }
 
-    // Immediate UI feedback
+    
     if (typeof updatePatientWorkspaceUI === 'function') {
         updatePatientWorkspaceUI(name, p, false);
     }
@@ -18086,7 +18090,7 @@ async function confirmMarkPaid() {
         showToast(`Payment of ₹${amount.toLocaleString()} received from ${name} (${mode}) — ₹${optDue.toLocaleString()} still outstanding`, 'warning');
     }
 
-    // ── 2. NON-BLOCKING BACKGROUND SYNC TO GOOGLE APPS SCRIPT ──
+    
     syncToBackend({
         action: "logAppointment",
         id: p.id,
@@ -18094,7 +18098,7 @@ async function confirmMarkPaid() {
         doctor: cleanDoctorName(p.doctor) || '',
         assignedDoctor: cleanDoctorName(p.doctor) || '',
         phone: p.phone,
-        condition: p.diag || '', // SAFE-ONLY: real diagnosis, not a payment label
+        condition: p.diag || '', 
         fee: 0,
         purchased: 0,
         advance: amount,
@@ -18137,7 +18141,7 @@ async function confirmMarkPaid() {
     });
 }
 
-        // ---------- CSV EXPORT: PATIENT RECORDS ----------
+        
         function downloadCSV(filename, rows) {
             const csv = rows.map(r => r.map(cell => {
                 const s = String(cell ?? '');
@@ -18202,7 +18206,7 @@ async function confirmMarkPaid() {
             downloadCSV(`Prism_Billing_Summary_${getLocalISOString()}.csv`, rows);
         }
 
-        // ---------- PRINT DAILY REGISTRY ----------
+        
         function printDailyRegistry() {
             const dateVal = document.getElementById('registry-date-input').value;
             const rows = Array.from(document.querySelectorAll('#registry-table-body tr')).filter(r => r.style.display !== 'none');
@@ -18397,31 +18401,31 @@ async function confirmMarkPaid() {
     const dot = document.getElementById('connection-dot');
     const text = document.getElementById('connection-text');
     
-    // Target the new mobile bulb IDs
+    
     const bulbPing = document.getElementById('status-bulb-ping');
     const bulbInner = document.getElementById('status-bulb-inner');
 
     if (navigator.onLine) {
-        // Desktop indicator (Green)
+        
         if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
         if (text) {
             text.className = 'text-emerald-600';
             text.innerText = 'Online';
         }
 
-        // Mobile Bulb indicator (Green)
+        
         if (bulbPing) bulbPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
         if (bulbInner) bulbInner.className = 'relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-600';
         
     } else {
-        // Desktop indicator (Red)
+        
         if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-500';
         if (text) {
             text.className = 'text-rose-600';
             text.innerText = 'Offline';
         }
 
-        // Mobile Bulb indicator (Red)
+        
         if (bulbPing) bulbPing.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75';
         if (bulbInner) bulbInner.className = 'relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-600';
     }
@@ -18430,16 +18434,16 @@ async function confirmMarkPaid() {
         window.addEventListener('offline', updateConnectionStatus);
         document.addEventListener('DOMContentLoaded', updateConnectionStatus);
 
-        // AUTO-REFRESH DATA EVERY 120 SECONDS
+        
         setInterval(() => {
-            // UIFIX7: skip background refresh while tab is hidden; the load
-            // guard also prevents overlap with a load already running.
+            
+            
             if (navigator.onLine && !document.hidden) {
                 loadAdminData(false);
             }
-        }, 120 * 1000); // 120 seconds
+        }, 120 * 1000); 
 
-        // ---------- KEYBOARD SHORTCUT ----------
+        
         document.addEventListener('keydown', (e) => {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
                 e.preventDefault();
@@ -18450,7 +18454,7 @@ async function confirmMarkPaid() {
             }
         });
 
-        // ---------- AUTO-CLOSE INACTIVE CASES (7+ DAYS NO SESSION) ----------
+        
         function getAutoClosedSyncedSet() {
             try {
                 const raw = localStorage.getItem("prism_auto_closed_synced");
@@ -18482,7 +18486,7 @@ async function confirmMarkPaid() {
             if (!p) return null;
             let latestMs = 0;
 
-            // 0. Check in-memory or audit-log case restart timestamp
+            
             if (p.lastRestartMs && p.lastRestartMs > 0) {
                 const rd = new Date(p.lastRestartMs);
                 const rMid = !isNaN(rd.getTime()) ? new Date(rd.getFullYear(), rd.getMonth(), rd.getDate()).getTime() : NaN;
@@ -18513,8 +18517,8 @@ async function confirmMarkPaid() {
                 });
             }
 
-            // 1. Scan p.logs for actual clinical sessions (Rehab / Session / Enrollment + Session 1) or Case Restarted
-            //    Financial-only rows (Due Payment, Wallet Topup, Bill Issued, Package Added) do NOT reset session inactivity.
+            
+            
             if (p.logs && p.logs.length > 0) {
                 p.logs.forEach(l => {
                     const type = String(l[7] || '').trim().toLowerCase();
@@ -18531,7 +18535,7 @@ async function confirmMarkPaid() {
                 });
             }
 
-            // 2. Scan window.rawTransactions ONLY for Case Restarted / Reopened events (never override backdated sessions)
+            
             if (window.rawTransactions && window.rawTransactions.length > 0) {
                 const pNormId = normId(p.id);
                 window.rawTransactions.forEach(tx => {
@@ -18545,7 +18549,7 @@ async function confirmMarkPaid() {
                 });
             }
 
-            // 3. Fall back to enrollment date ONLY if no clinical sessions or case restarts exist yet
+            
             if (latestMs === 0) {
                 const enrollVal = p.enrollDate || (p.enrollTime ? new Date(p.enrollTime) : null);
                 const ms = parseLocalDayMs(enrollVal);
@@ -18575,7 +18579,7 @@ async function confirmMarkPaid() {
                 seenKeys.add(dedupKey);
                 if (p.closed) return;
 
-                // Respect fresh local manual Active/Restart toggle (3-minute window)
+                
                 const cleanPName = stripSalutation(p.name || '');
                 const manualEntry = manualMap[dedupKey] || (p.id && manualMap[p.id]) || manualMap[cleanPName] || manualMap[p.name];
                 if (manualEntry && manualEntry.status === 'Active' && manualEntry.ts && (nowMs - Number(manualEntry.ts) < 180000)) {
@@ -18588,7 +18592,7 @@ async function confirmMarkPaid() {
                 const actMidnight = new Date(lastActivity.getFullYear(), lastActivity.getMonth(), lastActivity.getDate()).getTime();
                 const diffDays = Math.floor((todayMidnight - actMidnight) / (1000 * 60 * 60 * 24));
 
-                // 7+ days without any session or case restart -> automatically close case
+                
                 if (diffDays >= 7) {
                     p.closed = true;
                     p.closedDate = todayYMD;
@@ -18611,7 +18615,7 @@ async function confirmMarkPaid() {
                 console.log(`Auto-closed ${closedCount} inactive cases (>= 7 days without session).`);
             }
 
-            // Persist all newly auto-closed cases to Google Sheets via one locked atomic backend call
+            
             if (!skipSync && pendingSyncKeys.length > 0 && typeof syncToBackend === 'function') {
                 const cooldownOk = !window._lastAutoCloseSyncAt || (Date.now() - window._lastAutoCloseSyncAt > 30000);
                 if (!window._autoCloseSyncInFlight && cooldownOk) {
@@ -18638,13 +18642,13 @@ async function confirmMarkPaid() {
             return closedCount;
         }
         window.autoCloseInactiveCases = autoCloseInactiveCases;
-        // ---------- EXDEL15: AUTO-DELETE PRESCRIBED EXERCISES ----------
-        // Rule (user-confirmed 2026-12-19): delete a patient's prescribed
-        // exercises ONLY when the case is Closed/Discharged AND either
-        //   (a) 15+ days have passed since the case-close date, OR
-        //   (b) 15+ days have passed since the last session/restart
-        //       (inactive: auto-close happens at 7 days, +8 more = 15).
-        // Patient record, sessions and billing history are never touched.
+        
+        
+        
+        
+        
+        
+        
         function prismExerciseAutoDeleteDecision(p, todayMidnightMs) {
             if (!p || !p.closed) return { del: false, reason: 'active' };
             const dayMs = 1000 * 60 * 60 * 24;
@@ -18653,8 +18657,8 @@ async function confirmMarkPaid() {
             const lastAct = (typeof getPatientLastActivityDate === 'function') ? getPatientLastActivityDate(p) : null;
             const actMs = lastAct ? new Date(lastAct.getFullYear(), lastAct.getMonth(), lastAct.getDate()).getTime() : NaN;
             const inactiveAge = isNaN(actMs) ? null : Math.floor((todayMidnightMs - actMs) / dayMs);
-            // A session/restart AFTER the close date means the case came back
-            // to life — the old close date must not trigger deletion.
+            
+            
             const activityAfterClose = (!isNaN(closedMs) && !isNaN(actMs) && actMs > closedMs);
             if (!activityAfterClose && closedAge !== null && closedAge >= 15) return { del: true, reason: 'closed-15d', closedAge, inactiveAge };
             if (inactiveAge !== null && inactiveAge >= 15) return { del: true, reason: 'inactive-15d', closedAge, inactiveAge };
@@ -18693,10 +18697,10 @@ async function confirmMarkPaid() {
             _exAutoDeleteRunning = true;
             let deletedPatients = 0, deletedExercises = 0;
             try {
-                // Cap per load so a large backlog never hammers the backend;
-                // the rest are cleared on subsequent PMS loads (idempotent).
+                
+                
                 for (const t of targets.slice(0, 50)) {
-                    // Clear locally first (prescription only)
+                    
                     if (window.exercisePlans) window.exercisePlans[t.pid] = [];
                     if (typeof exercisePlans !== 'undefined') exercisePlans[t.pid] = [];
                     let ok = false;
@@ -18705,7 +18709,7 @@ async function confirmMarkPaid() {
                         ok = !!(res && res.status === 'success');
                     } catch (e) { ok = false; }
                     if (!ok) {
-                        // Fallback: existing per-exercise delete API
+                        
                         try {
                             const results = await Promise.all(t.plans.map(ex =>
                                 syncToBackend({ action: "deleteExercise", id: t.pid, exerciseName: ex.name })
@@ -18747,7 +18751,7 @@ async function confirmMarkPaid() {
             const cleanName = stripSalutation(actualName);
             const dateStr = getLocalISOString();
 
-            // ── INSTANT OPTIMISTIC UI UPDATE ──
+            
             p.closed = false;
             p.closedDate = null;
             p.lastRestartMs = Date.now();
@@ -18779,7 +18783,7 @@ async function confirmMarkPaid() {
             }
             showToast(`${cleanName}'s case restarted`, 'success');
 
-            // ── RECORD IN AUDIT LOGS & DATABASE (SOURCE OF TRUTH) ──
+            
             syncToBackend({
                 action: "updateCaseStatus",
                 patientId: p.id,
@@ -18791,13 +18795,13 @@ async function confirmMarkPaid() {
                 scheduleBackgroundReconcile(2000);
             }).catch(e => {
                 console.warn("Case restart backend sync delayed/queued:", e);
-                // Preserve local active state so clinical logging is never blocked!
+                
                 scheduleBackgroundReconcile(5000);
             });
         }
         window.restartPatientCase = restartPatientCase;
 
-// ---------- WRAP PROCESS DATA ----------
+
 const _originalProcessData = processData;
 processData = function() {
     _originalProcessData();
@@ -18807,7 +18811,7 @@ processData = function() {
     }
 };
 
-        // ===== PROGRESS NOTES / SOAP (FIXED) =====
+        
         let progressNotes = {};
 
         function clearProgressNoteForm() {
@@ -18882,7 +18886,7 @@ function closeProgressNotesModal() {
     `).join('');
         }
 
-        // ===== HOME EXERCISE PLANS (FIXED IDs & STICKY DATA) =====
+        
         let exercisePlans = {};
 
 function normId(id) {
@@ -19037,14 +19041,14 @@ document.getElementById('instruction-picker-2').addEventListener('click', functi
     document.getElementById('ex-input-instructions').value = '';
     document.getElementById('ex-input-video').value = '';
     
-    // Default Values (Editable)
+    
     document.getElementById('ex-input-sets').value = '3 Sets x 10 Reps';
     document.getElementById('ex-input-freq').value = '2 Times a Day';
     
     document.getElementById('ex-input-prescribed-date').value = getLocalISOString();
     document.getElementById('ex-input-review-date').value = '';
 
-    // CLEAR THE CART
+    
     exCart = []; 
     renderExerciseCart(); 
 }
@@ -19059,7 +19063,7 @@ document.getElementById('instruction-picker-2').addEventListener('click', functi
     }
 
     container.innerHTML = exercises.map((ex, idx) => {
-        // Switch colors based on whether it is a General Instruction or an Exercise
+        
         const isGen = ex.isGeneral === true || ex.name.includes("GENERAL");
         const themeClass = isGen ? "border-indigo-200 bg-indigo-50/30" : "border-emerald-100 bg-white";
         const iconClass = isGen ? "bg-indigo-100 text-indigo-600" : "bg-emerald-100 text-emerald-600";
@@ -19122,7 +19126,7 @@ document.getElementById('instruction-picker-2').addEventListener('click', functi
 
     const pendingSyncs = [];
 
-    // CASE 1: If there are library items in the cart
+    
     if (exCart.length > 0) {
         exCart.forEach(item => {
             const exerciseData = {
@@ -19133,7 +19137,7 @@ document.getElementById('instruction-picker-2').addEventListener('click', functi
                 frequency: freq,
                 prescribedDate: prescribedDate,
                 reviewDate: reviewDate,
-                isGeneral: false // Mark as specific exercise
+                isGeneral: false 
             };
             exercisePlans[selectedPatientId].push(exerciseData);
 
@@ -19153,7 +19157,7 @@ document.getElementById('instruction-picker-2').addEventListener('click', functi
             });
         });
     }
-    // CASE 2: If the cart is empty but there is General Instruction text
+    
     else if (instrText !== "") {
         const generalData = {
             name: "GENERAL INSTRUCTIONS & PRECAUTIONS",
@@ -19187,7 +19191,7 @@ document.getElementById('instruction-picker-2').addEventListener('click', functi
         return;
     }
 
-    // ── INSTANT UI UPDATE — don't make the clinician wait on the network ──
+    
     renderExercisePlanList();
     if (typeof renderExTabPatientExercises === 'function' && selectedPatientName) {
         renderExTabPatientExercises(selectedPatientName);
@@ -19195,7 +19199,7 @@ document.getElementById('instruction-picker-2').addEventListener('click', functi
     clearExerciseForm();
     showToast('Saved successfully', 'success');
 
-    // ── NON-BLOCKING BACKGROUND SYNC (fired together, not one-by-one) ──
+    
     Promise.all(pendingSyncs.map(payload => syncToBackend(payload).catch(() => {})))
         .then(() => scheduleBackgroundReconcile(2000));
 }
@@ -19221,7 +19225,7 @@ document.getElementById('instruction-picker-2').addEventListener('click', functi
         }
 
         async function deleteExercise(patientId, index) {
-    patientId = String(patientId || '').trim(); // Ensure it's a string
+    patientId = String(patientId || '').trim(); 
     const plan = exercisePlans[patientId];
     
     if (!plan || !plan[index]) return;
@@ -19238,19 +19242,19 @@ document.getElementById('instruction-picker-2').addEventListener('click', functi
     });
     if (!confirmed) return;
 
-    // 1. Remove from local UI immediately
+    
     plan.splice(index, 1);
     renderExercisePlanList();
     if (typeof renderExTabPatientExercises === 'function' && selectedPatientName) {
         renderExTabPatientExercises(selectedPatientName);
     }
 
-    // 2. Sync deletion to the Google Sheet
+    
     showToast('Deleting from cloud...', 'info');
     try {
         const result = await syncToBackend({
             action: "deleteExercise",
-            id: patientId, // This must be the Clinical ID
+            id: patientId, 
             exerciseName: exName
         });
         
@@ -19265,9 +19269,9 @@ document.getElementById('instruction-picker-2').addEventListener('click', functi
     }
 }
 
-// ==========================================
-// DEDICATED EXERCISES TAB CONTROLLER (EXERCISES.JS DIRECT INTEGRATION)
-// ==========================================
+
+
+
 let currentLibRegion = 'All';
 let currentLibCategory = 'All';
 let currentLibSearch = '';
@@ -19290,8 +19294,8 @@ function escapeExHtml(str) {
 }
 
 window.initExerciseTab = function(force) {
-    // PERF-20261218: patient/plans/selection same aur 60s fresh ho toh
-    // poora tab dobara render nahi (DOM waisa hi rehta hai, scroll bhi).
+    
+    
     const _exSig = Object.keys(patientLookup || {}).length + '|' +
         (window.exTabSelectedPatient || '') + '|' +
         Object.values(window.exercisePlans || {}).reduce((s, a) => s + (Array.isArray(a) ? a.length : 0), 0);
@@ -19315,10 +19319,10 @@ window.initExerciseTab = function(force) {
             }).join('');
     }
 
-    // Default to "-- Select Patient --" (empty string), NOT auto-selecting the 1st patient!
-    // SAFE-ONLY: restore the exercise tab's own patient first — the old code
-    // restored window.selectedPatientName (the Log Sessions patient), which
-    // wiped the exercise selection on every background refresh.
+    
+    
+    
+    
     let currentVal = '';
     if (window.exTabSelectedPatient && activeNames.includes(window.exTabSelectedPatient)) {
         currentVal = window.exTabSelectedPatient;
@@ -19328,7 +19332,7 @@ window.initExerciseTab = function(force) {
 
     setExTabSelectedPatient(currentVal);
 
-    // Initialize Exercise Library UI
+    
     renderExRegionPills();
     renderExCategoryPills();
     renderExLibraryGrid();
@@ -19340,7 +19344,7 @@ window.initExerciseTab = function(force) {
     window._exercisesLoadedAt = Date.now();
 };
 
-// Searchable Patient Dropdown / Combobox Controller
+
 window.openExPatientDropdown = function() {
     const menu = document.getElementById('ex-patient-dropdown-menu');
     const chevron = document.getElementById('ex-patient-chevron');
@@ -19464,9 +19468,9 @@ window.selectExTabPatient = function(patientName) {
 };
 
 window.setExTabSelectedPatient = function(patientName) {
-    // SAFE-ONLY: remember the exercise tab's own patient. The old code never
-    // stored it, so any background refresh restored the Log Sessions patient
-    // (or nobody) and the exercise selection vanished.
+    
+    
+    
     window.exTabSelectedPatient = patientName || '';
     const select = document.getElementById('ex-tab-patient-select');
     if (select) select.value = patientName || '';
@@ -19515,7 +19519,7 @@ window.clearSelectedPatient = function() {
     openExPatientDropdown();
 };
 
-// Global click-outside listener for patient combobox
+
 document.addEventListener('click', function(e) {
     const wrap = document.getElementById('ex-patient-combobox-wrap');
     if (wrap && !wrap.contains(e.target)) {
@@ -19523,7 +19527,7 @@ document.addEventListener('click', function(e) {
     }
 });
 
-// Backward compatibility shim
+
 window.filterExTabPatientDropdown = function(query) {
     filterExPatientDropdown(query);
 };
@@ -19583,7 +19587,7 @@ window.renderExTabPatientExercises = function(patientName) {
     renderExLibraryGrid();
 };
 
-// Region filter pills
+
 window.renderExRegionPills = function() {
     const container = document.getElementById('ex-region-pills');
     if (!container) return;
@@ -19602,7 +19606,7 @@ window.renderExRegionPills = function() {
 
     const regions = (suggestedList.length > 0) ? ['All', 'Suggested', ...Object.keys(lib)] : ['All', ...Object.keys(lib)];
     
-    // Count total exercises
+    
     let totalCount = 0;
     const regionCounts = {};
     for (const r of Object.keys(lib)) {
@@ -19658,7 +19662,7 @@ window.setExRegion = function(region) {
     renderExLibraryGrid();
 };
 
-// Subcategory filter pills
+
 window.renderExCategoryPills = function() {
     const container = document.getElementById('ex-category-pills');
     if (!container) return;
@@ -19752,7 +19756,7 @@ window.clearExLibSearch = function() {
 };
 
 
-// ===== Exercises tab one-click select (UIFIX44) =====
+
 window.normExKey = function(name){ return String(name||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(); };
 window.getAssignedPlansForExTab = function(){
     const select=document.getElementById('ex-tab-patient-select');
@@ -19806,7 +19810,7 @@ window.toggleLibExerciseSelection = function(region,category,exName){
     return assignLibExerciseToPatient(region,category,exName);
 };
 
-// Render Exercise Cards Grid from exercises.js
+
 window.renderExLibraryGrid = function() {
     const grid = document.getElementById('ex-lib-grid');
     const countLabel = document.getElementById('ex-lib-results-count');
@@ -19825,7 +19829,7 @@ window.renderExLibraryGrid = function() {
         return;
     }
 
-    // Get assigned exercises for current active patient
+    
     const select = document.getElementById('ex-tab-patient-select');
     const patientName = select ? select.value : '';
     const p = (patientLookup && patientName) ? patientLookup[patientName] : null;
@@ -19834,7 +19838,7 @@ window.renderExLibraryGrid = function() {
     const assignedNamesSet = new Set(assignedPlans.map(item => normExKey(item.name)));
     if (typeof renderExSelectedStrip === 'function') renderExSelectedStrip();
 
-    // Filter exercises
+    
     const matched = [];
 
     if (currentLibRegion === 'Suggested') {
@@ -19862,7 +19866,7 @@ window.renderExLibraryGrid = function() {
                 const exList = regObj[cat] || [];
                 for (const ex of exList) {
                     if (currentLibSearch) {
-                        // Hindi/Roman-Hindi search: name + region + category (exercise-search.js)
+                        
                         if (window.PrismExerciseSearch
                             ? !PrismExerciseSearch.matches(ex, region, cat, currentLibSearch)
                             : !ex.name.toLowerCase().includes(currentLibSearch)) continue;
@@ -19967,7 +19971,7 @@ window.renderExLibraryGrid = function() {
         `;
     }).join('');
 
-    // Load More Button
+    
     if (matched.length > currentLibDisplayLimit) {
         grid.innerHTML += `
             <div class="col-span-full text-center py-4">
@@ -20000,7 +20004,7 @@ window.handleRemoveBtnClick = function(btn) {
     deleteAssignedByName(pid, name, patientName);
 };
 
-// 1-Tap Direct Assignment from Library to Patient
+
 window.assignLibExerciseToPatient = async function(region, category, exName) {
     const select = document.getElementById('ex-tab-patient-select');
     const patientName = select ? select.value : '';
@@ -20018,7 +20022,7 @@ window.assignLibExerciseToPatient = async function(region, category, exName) {
     const pid = normId(p.id);
     const displayName = stripSalutation(p.name || patientName);
 
-    // Duplicate guard: one exercise can be selected only once
+    
     const existingPlans = (window.exercisePlans && window.exercisePlans[pid]) ? window.exercisePlans[pid] : ((typeof exercisePlans !== 'undefined' && exercisePlans[pid]) ? exercisePlans[pid] : []);
     if (existingPlans.some(item => normExKey(item.name) === normExKey(exName))) {
         showToast(`"${exName}" is already selected`, 'info');
@@ -20026,7 +20030,7 @@ window.assignLibExerciseToPatient = async function(region, category, exName) {
         return;
     }
 
-    // Find exercise details in EXERCISE_LIBRARY
+    
     const lib = getExerciseLibrary();
     let exObj = null;
     if (lib && lib[region] && lib[region][category]) {
@@ -20058,11 +20062,11 @@ window.assignLibExerciseToPatient = async function(region, category, exName) {
         exercisePlans[pid] = window.exercisePlans[pid];
     }
 
-    // Update UI immediately (grid + suggested sync)
+    
     refreshExTabSelectionUI(patientName);
     showToast(`"${exName}" selected for ${displayName}`, 'success');
 
-    // Cloud background sync
+    
     try {
         await syncToBackend({
             action: "saveExercise",
@@ -20156,7 +20160,7 @@ window.deleteAllPatientExercises = async function() {
     });
     if (!confirmed) return;
 
-    // 1. Clear locally immediately
+    
     if (window.exercisePlans && window.exercisePlans[pid]) {
         window.exercisePlans[pid] = [];
     }
@@ -20164,11 +20168,11 @@ window.deleteAllPatientExercises = async function() {
         exercisePlans[pid] = [];
     }
 
-    // 2. Refresh UI immediately
+    
     renderExTabPatientExercises(patientName);
     showToast(`Deleted all exercises for ${displayName}`, 'info');
 
-    // 3. Sync deletion to Google Sheets
+    
     try {
         const result = await syncToBackend({
             action: "deleteAllExercises",
@@ -20196,7 +20200,7 @@ window.deleteAllPatientExercises = async function() {
     }
 };
 
-// Slide-Over Prescriptions Drawer
+
 window.toggleExDrawer = function(show) {
     const drawer = document.getElementById('ex-prescriptions-drawer');
     if (!drawer) return;
@@ -20294,7 +20298,7 @@ window.renderExDrawerList = function() {
     if (window.lucide) lucide.createIcons();
 };
 
-// Custom Exercise Modal Handlers
+
 window.openCustomExerciseModal = function() {
     const select = document.getElementById('ex-tab-patient-select');
     const patientName = select ? select.value : '';
@@ -20361,7 +20365,7 @@ window.saveCustomExerciseToPatient = async function() {
     if (!window.exercisePlans[pid]) window.exercisePlans[pid] = [];
     window.exercisePlans[pid].push(newEx);
 
-    // Reset and close
+    
     if (nameInput) nameInput.value = '';
     if (instrInput) instrInput.value = '';
     if (videoInput) videoInput.value = '';
@@ -20370,7 +20374,7 @@ window.saveCustomExerciseToPatient = async function() {
     renderExTabPatientExercises(patientName);
     showToast(`Custom exercise "${name}" added for ${displayName}`, 'success');
 
-    // Cloud sync
+    
     try {
         await syncToBackend({
             action: "saveExercise",
@@ -20413,8 +20417,8 @@ window.shareExTabViaWhatsApp = function() {
         return;
     }
 
-    // UIFIX20-20261216: WhatsApp sends only an update notice. The exercise
-    // list and videos stay in the patient portal (Prescribed Exercises).
+    
+    
     const text = `*PRISM PHYSIOTHERAPY & REHABILITATION CENTER*\n` +
                `*HOME EXERCISE UPDATE*\n\n` +
                `Dear ${displayName},\n\n` +
@@ -20474,7 +20478,7 @@ window.shareExTabViaWhatsApp = function() {
                         return;
                     }
 
-                    // Administrator exclusive authority: only admin accounts can delete sessions or modify session fees
+                    
                     const userIsAdmin = (typeof isAdmin === 'function') ? isAdmin() : false;
                     if (userIsAdmin) {
                         const actionArea = document.createElement('div');
@@ -20490,7 +20494,7 @@ window.shareExTabViaWhatsApp = function() {
                             const dateLabel = formatDateDMY(sessionDate) || 'this';
                             const patientLabel = stripSalutation(name);
 
-                            // Find all valid session logs for this patient on this exact date (never include Due Payment / Wallet Topup / Package Added)
+                            
                             const sameDaySessions = (p.logs || []).filter(l => {
                                 const t = String(l[7] || '').trim().toLowerCase();
                                 if (['case closed', 'case restarted', 'bill issued', 'package added', 'due payment', 'wallet topup', 'topup', 'enrollment (package)'].includes(t)) return false;
@@ -20523,10 +20527,10 @@ window.shareExTabViaWhatsApp = function() {
                             }
 
                             if (deleteMode === 'all') {
-                                // ── DELETE ALL SESSIONS ON THIS DATE (e.g. BOTH SESSIONS) ──
+                                
                                 const targetsToDelete = [...sameDaySessions];
 
-                                // 1. Record tombstones for all sessions on this day
+                                
                                 if (typeof trackDeletedSessionKey === 'function') {
                                     targetsToDelete.forEach(t => {
                                         if (t[0]) trackDeletedSessionKey(t[0]);
@@ -20536,7 +20540,7 @@ window.shareExTabViaWhatsApp = function() {
                                     }
                                 }
 
-                                // 2. Purge from optimistic memory buffer
+                                
                                 if (Array.isArray(_recentOptimisticLogs)) {
                                     _recentOptimisticLogs = _recentOptimisticLogs.filter(r => {
                                         const rPid = normId(r[1]);
@@ -20545,7 +20549,7 @@ window.shareExTabViaWhatsApp = function() {
                                     });
                                 }
 
-                                // 3. Compute exact session payment/due status BEFORE removing rows
+                                
                                 const preDelStatus = (typeof computeSessionPaymentStatus === 'function') ? computeSessionPaymentStatus(p) : null;
                                 const preDelDueMap = new Map();
                                 targetsToDelete.forEach(t => {
@@ -20553,7 +20557,7 @@ window.shareExTabViaWhatsApp = function() {
                                     preDelDueMap.set(t, sStat ? (sStat.actualDue || 0) : null);
                                 });
 
-                                // Optimistic removal from p.logs & globalData
+                                
                                 targetsToDelete.forEach(t => {
                                     const idxP = p.logs.indexOf(t);
                                     if (idxP >= 0) p.logs.splice(idxP, 1);
@@ -20565,7 +20569,7 @@ window.shareExTabViaWhatsApp = function() {
                                     if (idxG >= 0) globalData.splice(idxG, 1);
                                 });
 
-                                // Purge corresponding transactions
+                                
                                 if (window.rawTransactions && Array.isArray(window.rawTransactions)) {
                                     window.rawTransactions = window.rawTransactions.filter(tx => {
                                         const txPid = normId(tx[2]);
@@ -20577,7 +20581,7 @@ window.shareExTabViaWhatsApp = function() {
                                     });
                                 }
 
-                                // 4. Balance & remaining adjustments for all deleted sessions (never blindly wipe due cleared elsewhere)
+                                
                                 targetsToDelete.forEach(t => {
                                     const sFee = toNum(t[9]);
                                     const sMode = String(t[13] || '').trim();
@@ -20610,7 +20614,7 @@ window.shareExTabViaWhatsApp = function() {
                                 updateGlobalStats();
                                 showToast(`All ${targetsToDelete.length} sessions deleted for ${dateLabel}`, "info");
 
-                                // 5. Sync to backend spreadsheet
+                                
                                 syncToBackend({
                                     action: "deleteSession",
                                     id: p.id,
@@ -20627,12 +20631,12 @@ window.shareExTabViaWhatsApp = function() {
                                 });
 
                             } else {
-                                // ── DELETE ONLY 1 SESSION (THIS SPECIFIC RECORD) ──
+                                
                                 const timestamp = logData[0];
                                 const sessionFee = toNum(logData[9]);
                                 const sessionMode = String(logData[13] || '').trim();
 
-                                // 1. Record tombstones for this specific session only
+                                
                                 if (typeof trackDeletedSessionKey === 'function') {
                                     if (timestamp) trackDeletedSessionKey(timestamp);
                                     if (pidNorm && dateNorm && timestamp) {
@@ -20641,7 +20645,7 @@ window.shareExTabViaWhatsApp = function() {
                                     }
                                 }
 
-                                // 2. Purge from optimistic memory buffer (only this specific timestamp)
+                                
                                 if (Array.isArray(_recentOptimisticLogs)) {
                                     _recentOptimisticLogs = _recentOptimisticLogs.filter(r => {
                                         const rPid = normId(r[1]);
@@ -20650,7 +20654,7 @@ window.shareExTabViaWhatsApp = function() {
                                     });
                                 }
 
-                                // 3. Compute exact session payment/due status BEFORE removing row
+                                
                                 const preDelOneStatus = (typeof computeSessionPaymentStatus === 'function') ? computeSessionPaymentStatus(p) : null;
                                 const oneIdxP = p.logs.indexOf(logData);
                                 const oneStat = preDelOneStatus && preDelOneStatus.sessionStatus ? (preDelOneStatus.sessionStatus[timestamp] || preDelOneStatus.sessionStatus[oneIdxP]) : null;
@@ -20658,7 +20662,7 @@ window.shareExTabViaWhatsApp = function() {
                                 const parsedOne = (typeof parseDbRowPayment === 'function') ? parseDbRowPayment(logData) : null;
                                 const onePaid = (parsedOne && parsedOne.explicitPaid !== null) ? parsedOne.explicitPaid : toNum(logData[15]);
 
-                                // Optimistic removal from in-memory datasets
+                                
                                 if (oneIdxP >= 0) p.logs.splice(oneIdxP, 1);
 
                                 const idxG = globalData.findIndex(r => {
@@ -20667,7 +20671,7 @@ window.shareExTabViaWhatsApp = function() {
                                 });
                                 if (idxG >= 0) globalData.splice(idxG, 1);
 
-                                // Purge corresponding transaction if present
+                                
                                 if (window.rawTransactions && Array.isArray(window.rawTransactions)) {
                                     const txIdx = window.rawTransactions.findIndex(tx => {
                                         const txPid = normId(tx[2]);
@@ -20679,7 +20683,7 @@ window.shareExTabViaWhatsApp = function() {
                                     if (txIdx >= 0) window.rawTransactions.splice(txIdx, 1);
                                 }
 
-                                // 4. Balance & remaining adjustments for 1 session
+                                
                                 if (isWalletMode(sessionMode)) {
                                     p.sessionsRemaining = (p.sessionsRemaining || 0) + 1;
                                     p.walletBalance = (p.walletBalance || 0) + sessionFee;
@@ -20705,7 +20709,7 @@ window.shareExTabViaWhatsApp = function() {
                                 updateGlobalStats();
                                 showToast(`1 session deleted for ${dateLabel}`, "info");
 
-                                // 5. Sync to backend spreadsheet
+                                
                                 syncToBackend({
                                     action: "deleteSession",
                                     id: p.id,
@@ -20752,9 +20756,9 @@ window.shareExTabViaWhatsApp = function() {
         };
     })();
 (function() {
-    // ─── INQUIRY REGISTRY MODULE ───
+    
     window.iqRegistry = window.iqRegistry || [];
-    window.currentIqFilter = 'pending'; // 'pending' | 'confirmed' | 'all'
+    window.currentIqFilter = 'pending'; 
 
     window.loadInquiriesFromStorage = function() {
         try {
@@ -20773,7 +20777,7 @@ window.shareExTabViaWhatsApp = function() {
         }
     };
 
-    // Initialize inquiry registry from storage on page load
+    
     if (!window.iqRegistry || !window.iqRegistry.length) {
         window.iqRegistry = window.loadInquiriesFromStorage();
     }
@@ -20781,7 +20785,7 @@ window.shareExTabViaWhatsApp = function() {
         if (typeof renderIqTable === 'function') renderIqTable();
     }, 100);
 
-    // Attach phone formatter to inquiry input
+    
     function initIqPhone() {
         const ph = document.getElementById('iq-phone');
         if (ph && typeof setupPhoneInputFormatting === 'function') {
@@ -20790,7 +20794,7 @@ window.shareExTabViaWhatsApp = function() {
     }
     initIqPhone();
 
-    // 1. Logic to Save and Sync Inquiry
+    
     window.saveInquiryToCloud = async function() {
         const salEl = document.getElementById('iq-salutation');
         const salutation = salEl ? salEl.value.trim() : '';
@@ -20837,13 +20841,13 @@ window.shareExTabViaWhatsApp = function() {
             rowIndex: null
         };
 
-        // ── 1. INSTANT LOCAL UPDATE ──
+        
         if (!window.iqRegistry) window.iqRegistry = [];
         window.iqRegistry.unshift(newInquiry);
         window.saveInquiriesToStorage(window.iqRegistry);
         renderIqTable();
 
-        // Reset form immediately
+        
         if (document.getElementById('iq-name')) document.getElementById('iq-name').value = '';
         if (document.getElementById('iq-diagnosis')) document.getElementById('iq-diagnosis').value = '';
         if (document.getElementById('iq-note')) document.getElementById('iq-note').value = '';
@@ -20865,7 +20869,7 @@ window.shareExTabViaWhatsApp = function() {
             }, 1500);
         }
 
-        // ── 2. NON-BLOCKING BACKGROUND SYNC ──
+        
         syncToBackend({
             action: "saveInquiry",
             name: fullName,
@@ -20891,7 +20895,7 @@ window.shareExTabViaWhatsApp = function() {
         });
     };
 
-    // 2. Filter & Search Controls
+    
     window.setIqFilter = function(filter) {
         window.currentIqFilter = filter;
         ['pending', 'confirmed', 'all'].forEach(f => {
@@ -20915,7 +20919,7 @@ window.shareExTabViaWhatsApp = function() {
         }, 120);
     };
 
-    // 3. Render Inquiry Table
+    
     window.renderIqTable = function() {
         const body = document.getElementById('iq-table-body');
         if (!body) return;
@@ -21011,7 +21015,7 @@ window.shareExTabViaWhatsApp = function() {
         if (window.lucide) lucide.createIcons({ root: body });
     };
 
-    // 4. Mark / Toggle Inquiry Confirmed (Local + Cloud)
+    
     window.markInquiryConfirmed = function(inquiryId) {
         if (!window.iqRegistry) return;
         const entry = window.iqRegistry.find((i, idx) => {
@@ -21070,7 +21074,7 @@ window.shareExTabViaWhatsApp = function() {
         }
     };
 
-    // 5. Convert Inquiry to Enrolled Patient
+    
     window.convertInquiryToPatient = function(idVal) {
         const list = window.iqRegistry || [];
         const inq = list.find(i => i.id === idVal) || (typeof idVal === 'number' ? list[idVal] : null);
@@ -21079,15 +21083,15 @@ window.shareExTabViaWhatsApp = function() {
             return;
         }
 
-        // Mark inquiry as confirmed & update database
-        // Automatically removes it from the 'Pending' list and counts as Confirmed
+        
+        
         if (!inq.confirmed) {
             inq.confirmed = true;
             inq.status = 'Confirmed';
             window.saveInquiriesToStorage(window.iqRegistry);
             renderIqTable();
 
-            // Background sync to Google Sheet database
+            
             if (inq.rowIndex) {
                 syncToBackend({
                     action: "markInquiryConfirmed",
@@ -21098,7 +21102,7 @@ window.shareExTabViaWhatsApp = function() {
             }
         }
 
-        // Switch to Enroll Tab
+        
         const enrollBtn = document.querySelector('button[onclick*="enroll"]');
         switchTab('enroll', enrollBtn);
 
@@ -21155,7 +21159,7 @@ window.shareExTabViaWhatsApp = function() {
         }, 300);
     };
 
-    // 6. WhatsApp Reminder Action
+    
     window.sendIqFollowUp = function(name, phone, diag) {
         const cleanPhone = getWhatsAppNumber(phone);
         if (!cleanPhone) {
@@ -21173,26 +21177,26 @@ window.shareExTabViaWhatsApp = function() {
         window.open(`https://api.whatsapp.com/send?phone=${cleanPhone}&text=${msg}`, '_blank');
     };
 
-    // 7. Load inquiries on init
+    
     window.addEventListener('load', function() {
         initIqPhone();
         renderIqTable();
     });
 
-    // Also load immediately on script parse
+    
     if (document.getElementById('iq-table-body')) {
         renderIqTable();
     }
 })();
 
-// Mobile slide-up drawer controller for patient log calendar
+
 function toggleSessionDrawer(show) {
     const container = document.getElementById('session-form-container');
     const backdrop = document.getElementById('session-drawer-backdrop');
     const bottomNav = document.getElementById('mobile-bottom-nav');
     if (!container || !backdrop) return;
 
-    // Direct reset if user is on desktop mode (width >= 1024px)
+    
     if (window.innerWidth >= 1024) {
         container.style.transform = '';
         backdrop.classList.add('hidden');
@@ -21203,8 +21207,8 @@ function toggleSessionDrawer(show) {
 
     if (show) {
         backdrop.classList.remove('hidden');
-        if (bottomNav) bottomNav.classList.add('hidden'); // Hide bottom nav on mobile to prevent overlay clipping
-        // Small delay to let browser register the display change before animating transition
+        if (bottomNav) bottomNav.classList.add('hidden'); 
+        
         setTimeout(() => {
             backdrop.style.opacity = '1';
             container.style.transform = 'translateY(0)';
@@ -21212,15 +21216,15 @@ function toggleSessionDrawer(show) {
     } else {
         backdrop.style.opacity = '0';
         container.style.transform = 'translateY(100%)';
-        // Hide overlay element fully after slide transition completes
+        
         setTimeout(() => {
             backdrop.classList.add('hidden');
-            if (bottomNav) bottomNav.classList.remove('hidden'); // Restore bottom nav visibility
+            if (bottomNav) bottomNav.classList.remove('hidden'); 
         }, 300);
     }
 }
 
-// Clean up transforms if user changes screen orientation (Portrait/Landscape)
+
 window.addEventListener('resize', () => {
     const container = document.getElementById('session-form-container');
     if (container) {
@@ -21232,7 +21236,7 @@ window.addEventListener('resize', () => {
     }
 });
 
-// Mobile "More" modules bottom sheet controller
+
 function toggleMobileMoreSheet() {
     const sheet = document.getElementById('mobile-more-sheet');
     const backdrop = document.getElementById('mobile-more-backdrop');
@@ -21254,46 +21258,46 @@ function closeMobileMoreSheet() {
     if (backdrop) backdrop.classList.add('hidden');
 }
 
-// Tracks the active auto-hide timer for mobile inquiry action rows
+
 let iqActionsTimeout;
 
-// Controls mobile-only collapsible action sub-rows in Inquiry Registry (Autohides after 5 seconds)
+
 function toggleIqActionsMobile(idVal) {
-    if (window.innerWidth >= 1024) return; // Ignore on desktop
+    if (window.innerWidth >= 1024) return; 
 
     const targetRow = document.getElementById(`iq-mob-actions-${idVal}`);
     if (!targetRow) return;
 
     const isCurrentlyHidden = targetRow.classList.contains('hidden');
 
-    // Clear any existing active auto-hide timer
+    
     clearTimeout(iqActionsTimeout);
 
-    // Automatically hide all open mobile inquiry actions
+    
     document.querySelectorAll('.iq-mobile-action-row').forEach(row => {
         row.classList.add('hidden');
     });
 
-    // Expand the selected row if it was closed
+    
     if (isCurrentlyHidden) {
         targetRow.classList.remove('hidden');
 
-        // Automatically hide this row after 5 seconds of inactivity
+        
         iqActionsTimeout = setTimeout(() => {
             targetRow.classList.add('hidden');
         }, 5000);
     }
 }
 
-// ---------- 5-MINUTE AUTO-LOGOUT & ANIMATED WELCOME / SCREENSAVER SYSTEM ----------
+
 let inactivityTimeout = null;
 let lastActivityTick = Date.now();
-const INACTIVITY_LIMIT = 5 * 60 * 1000; // 5 minutes in milliseconds
-const ACTIVITY_THROTTLE_MS = 3 * 1000;  // 3 seconds throttle for active gestures
+const INACTIVITY_LIMIT = 5 * 60 * 1000; 
+const ACTIVITY_THROTTLE_MS = 3 * 1000;  
 let isAutoLoggingOut = false;
 
-// SAFE-ONLY: Pause auto-logout (frontend only, stored in this browser).
-// Status & toggle live inside Settings menu rather than the front-page header.
+
+
 const AUTO_LOGOUT_PAUSE_KEY = 'prism_auto_logout_paused';
 const SCREENSAVER_IDLE_KEY = 'prism_screensaver_idle_ms';
 const SCREENSAVER_PRESETS = [60000, 120000, 300000, 30000, 0];
@@ -21308,7 +21312,7 @@ function isAutoLogoutPaused() {
 function getScreensaverIdleMs() {
     try {
         const raw = localStorage.getItem(SCREENSAVER_IDLE_KEY);
-        if (raw === null || raw === '') return 60000; // Default: 1 min automatic screensaver
+        if (raw === null || raw === '') return 60000; 
         const n = parseInt(raw, 10);
         if (SCREENSAVER_PRESETS.includes(n)) return n;
     } catch (e) {}
@@ -21389,8 +21393,8 @@ function openWelcomeScreensaverOverlay(mode) {
     const hintEl = document.getElementById('cs-ws-hint');
 
     if (badgeEl) badgeEl.innerText = isSaver ? 'Ambient Screensaver' : 'Welcome Back';
-    // SCREENSAVER + LOGIN FIX 2026-12-08: in screensaver mode the greeting stands alone
-    // (no name after it), so drop its trailing comma there; welcome mode keeps it.
+    
+    
     if (greetEl) greetEl.innerText = isSaver ? ctx.greeting.replace(/,\s*$/, '') : ctx.greeting;
     if (userEl) userEl.innerText = ctx.displayName;
     if (subEl) subEl.innerText = isSaver ? 'ClinioSphere \u2022 Clinical Standby Mode' : 'ClinioSphere \u2022 Initializing Clinical Workspace';
@@ -21409,7 +21413,7 @@ function openWelcomeScreensaverOverlay(mode) {
 
     if (typeof updateLiveClock === 'function') updateLiveClock();
 
-    // Close transient header menus when screensaver engages
+    
     if (isSaver) {
         const sm = document.getElementById('mobile-settings-menu');
         if (sm) sm.classList.add('hidden');
@@ -21452,7 +21456,7 @@ function showWelcomeScreen() {
     openWelcomeScreensaverOverlay('welcome');
     csWelcomeHideTimer = setTimeout(() => {
         hideWelcomeScreensaver(false);
-    }, 1650); // PASTELFINAL3: welcome auto-cut, fully gone by 2s
+    }, 1650); 
 }
 function startScreensaver() {
     try {
@@ -21494,7 +21498,7 @@ function updateAutoLogoutPauseUI() {
         rowBtn.classList.toggle('ring-amber-200/90', paused);
         rowBtn.classList.toggle('dark:ring-amber-800/60', paused);
     }
-    // Keep front-page header free of the auto-logout pill (setting lives in Settings menu)
+    
     const pill = document.getElementById('auto-logout-paused-pill');
     if (pill) {
         pill.classList.add('hidden');
@@ -21515,7 +21519,7 @@ function toggleAutoLogoutPause() {
     updateAutoLogoutPauseUI();
     if (paused) {
         if (inactivityTimeout) { clearTimeout(inactivityTimeout); inactivityTimeout = null; }
-        checkInactivity(); // Keep automatic screensaver schedule active even when auto-logout is paused
+        checkInactivity(); 
         showToast('Auto-logout paused \u2014 manage anytime from Settings', 'info');
     } else {
         resetInactivityTimer();
@@ -21543,7 +21547,7 @@ function updateLastActivity(timestamp) {
 }
 
 function executeAutoLogout() {
-    // SAFE-ONLY: paused means never auto-log out (manual logout still works).
+    
     if (isAutoLogoutPaused()) return;
     if (isAutoLoggingOut) return;
     try {
@@ -21557,7 +21561,7 @@ function executeAutoLogout() {
     }
     hideWelcomeScreensaver(true);
 
-    // 1. Immediately lock UI & hide clinical data for patient privacy on mobile & desktop
+    
     try {
         const lockEl = document.getElementById('lock-screen');
         const root = document.getElementById('app-root');
@@ -21566,8 +21570,8 @@ function executeAutoLogout() {
             lockEl.style.removeProperty('display');
             lockEl.style.display = '';
         }
-        // SCREENSAVER + LOGIN FIX 2026-12-08: focus the active login input when the
-        // lock screen comes back (auto-logout), so typing works straight away.
+        
+        
         setTimeout(() => {
             try {
                 const pwdPanel = document.getElementById('lock-password-panel');
@@ -21583,7 +21587,7 @@ function executeAutoLogout() {
         }
     } catch (e) {}
 
-    // 2. Clear credentials and unlock token immediately
+    
     try {
         localStorage.removeItem('prism_unlocked');
         localStorage.removeItem('prism_last_activity');
@@ -21593,7 +21597,7 @@ function executeAutoLogout() {
 
     showToast("Logged out due to 5 minutes of inactivity", "warning");
 
-    // 3. Dispatch audit log asynchronously (fire-and-forget, non-blocking)
+    
     try {
         const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : 'admin';
         const sessId = (typeof getCurrentSessionId === 'function') ? getCurrentSessionId() : '';
@@ -21611,7 +21615,7 @@ function executeAutoLogout() {
         }
     } catch (e) {}
 
-    // 4. Clean reload after notification
+    
     setTimeout(() => {
         location.reload();
     }, 800);
@@ -21635,7 +21639,7 @@ function checkInactivity() {
         startScreensaver();
     }
 
-    // Schedule next check for whichever idle milestone comes next
+    
     const remainingTargets = [];
     if (!isAutoLogoutPaused()) remainingTargets.push(INACTIVITY_LIMIT - elapsed);
     if (saverMs > 0 && !isWelcomeScreensaverOpen()) remainingTargets.push(saverMs - elapsed);
@@ -21659,7 +21663,7 @@ function resetInactivityTimer() {
     checkInactivity();
 }
 
-// Throttled handler for user interaction events (taps, keystrokes, scroll, and waking screensaver)
+
 function onUserActivityThrottled(ev) {
     if (isWelcomeScreensaverOpen()) {
         const wsEl = document.getElementById('cs-welcome-screensaver');
@@ -21691,7 +21695,7 @@ function onUserActivityThrottled(ev) {
     resetInactivityTimer();
 }
 
-// Complete event coverage: touch gestures on mobile + keyboard/mouse on desktop
+
 const allActivityEvents = [
     'mousemove', 'scroll', 'touchmove', 'mousedown', 'keypress',
     'keydown', 'touchstart', 'touchend', 'click', 'pointerdown', 'wheel'
@@ -21700,9 +21704,9 @@ allActivityEvents.forEach(eventName => {
     document.addEventListener(eventName, onUserActivityThrottled, { passive: true, capture: true });
 });
 
-// CRITICAL FOR MOBILE:
-// When mobile phone wakes, screen unlocks, or tab returns to foreground:
-// Check whether elapsed time exceeded auto-logout or screensaver limits while suspended.
+
+
+
 function handleMobileResume() {
     try {
         if (localStorage.getItem('prism_unlocked') !== '1') return;
@@ -21718,7 +21722,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('focus', handleMobileResume);
 window.addEventListener('pageshow', handleMobileResume);
 
-// Fallback Heartbeat: checks every 5 seconds while active
+
 setInterval(() => {
     try {
         if (localStorage.getItem('prism_unlocked') === '1') {
@@ -21736,19 +21740,19 @@ setInterval(() => {
     } catch (e) {}
 }, 5000);
 
-// Multi-tab synchronization: if another tab logs out, lock immediately
+
 window.addEventListener('storage', (e) => {
     if (e.key === 'prism_unlocked' && e.newValue !== '1') {
         executeAutoLogout();
     }
 });
 
-// Initialize check immediately if already unlocked
+
 if (localStorage.getItem('prism_unlocked') === '1') {
     checkInactivity();
 }
 
-// ===== WHATSAPP MESSAGE POPUP =====
+
 (function() {
     const overlay = document.createElement('div');
     overlay.id = 'wa-popup-overlay';
@@ -21827,12 +21831,12 @@ if (localStorage.getItem('prism_unlocked') === '1') {
         closeWaPopup();
     };
 
-    // Override sendQuickSessionReceipt
+    
     window.sendQuickSessionReceipt = function(p, row, totalPaidOverride) {
         if (!p) return;
         const phone = p.phone || '';
 
-        // Extract payment mode
+        
         let mode = 'Cash';
         if (row) {
             const v13 = row[13];
@@ -21845,7 +21849,7 @@ if (localStorage.getItem('prism_unlocked') === '1') {
             }
         }
 
-        // Extract amount paid
+        
         let paid = 0;
         if (totalPaidOverride !== undefined && totalPaidOverride !== null && !isNaN(totalPaidOverride)) {
             paid = Number(totalPaidOverride);
@@ -21891,7 +21895,7 @@ if (localStorage.getItem('prism_unlocked') === '1') {
         );
     };
 
-    // Override sendDueReminder
+    
     window.sendDueReminder = function(name) {
         const p = patientLookup[name];
         if (!p || !getWhatsAppNumber(p.phone)) { showToast('Invalid phone number', 'warning'); return; }
@@ -21917,7 +21921,7 @@ if (localStorage.getItem('prism_unlocked') === '1') {
         );
     };
 
-    // WA popup wrapper for confirmMarkPaid — calls the real function then shows WA popup
+    
     const _origConfirmMarkPaid = window.confirmMarkPaid;
     window.confirmMarkPaid = function() {
         if (!markPaidContext) return;
@@ -21927,13 +21931,13 @@ if (localStorage.getItem('prism_unlocked') === '1') {
         if (!mode || mode === "" || mode === "Select Mode") { showToast('Please select a payment mode', 'warning'); return; }
         if (isNaN(amount) || amount <= 0) { showToast('Enter a valid amount', 'warning'); return; }
 
-        // Compute authoritative settlement figures directly (<1ms)
+        
         const prevDue = Number(p.outstandingDue) || 0;
         const prevWallet = Number(p.walletBalance) || 0;
         const newDue = Math.max(0, prevDue - amount);
         const newWallet = (amount > prevDue) ? (prevWallet + (amount - prevDue)) : prevWallet;
 
-        // Call the real wallet-ledger confirmMarkPaid
+        
         _origConfirmMarkPaid();
 
         const statusText = newDue === 0
@@ -21969,16 +21973,16 @@ if (localStorage.getItem('prism_unlocked') === '1') {
         );
     };
 })();
-// ---------- UPDATED MULTI-SELECT EXERCISE LIBRARY LOGIC ----------
+
 let currentLibLevel = 0; 
 let libPart = "";
 let libCat = "";
-let exCart = []; // Current selection
+let exCart = []; 
 
 function toggleExLibraryPicker() {
     const el = document.getElementById('ex-lib-overlay');
     if (!el.classList.contains('show')) {
-        // We no longer reset exCart here, allowing you to build the list
+        
         renderLibLevel0();
     }
     el.classList.toggle('show');
@@ -22005,7 +22009,7 @@ function renderLibLevel1(part) {
     currentLibLevel = 1;
     const backBtn = document.getElementById('ex-lib-back-btn');
     backBtn.style.display = 'block';
-    backBtn.onclick = () => renderLibLevel0(); // Points back to Step 1
+    backBtn.onclick = () => renderLibLevel0(); 
     document.getElementById('ex-lib-breadcrumb').innerText = `${part} > Select Category`;
     const cont = document.getElementById('ex-lib-content');
     let h = '<div class="space-y-2 pb-4">';
@@ -22023,7 +22027,7 @@ function renderLibLevel2(cat) {
     libCat = cat;
     const backBtn = document.getElementById('ex-lib-back-btn');
     backBtn.style.display = 'block';
-    backBtn.onclick = () => renderLibLevel1(libPart); // Points back to Step 2
+    backBtn.onclick = () => renderLibLevel1(libPart); 
     document.getElementById('ex-lib-breadcrumb').innerText = `${libPart} > ${cat}`;
     const cont = document.getElementById('ex-lib-content');
     const items = EXERCISE_LIBRARY[libPart][cat];
@@ -22054,39 +22058,39 @@ h += `</div>`;
 
 function toggleCartItem(idx) {
     const ex = EXERCISE_LIBRARY[libPart][libCat][idx];
-    // Check if exercise is already in our list
+    
     const foundIdx = exCart.findIndex(item => item.name === ex.name);
     
     if (foundIdx > -1) {
-        // If it exists, remove it (This is your "Remove option")
+        
         exCart.splice(foundIdx, 1);
     } else {
-        // If it doesn't exist, add it to the list
+        
         exCart.push(ex);
     }
     
-    // Update the Name box immediately so the user sees the list growing
+    
     document.getElementById('ex-input-name').value = exCart.map(item => item.name).join(', ');
     
-    renderLibLevel2(libCat); // Re-renders the library to show indigo highlights/checkmarks
+    renderLibLevel2(libCat); 
 }
 
 function confirmLibraryBatch() {
     if (exCart.length === 0) { 
-        // If nothing is selected, clear the form fields
+        
         document.getElementById('ex-input-name').value = "";
         window.tempSelectedSteps = "";
         toggleExLibraryPicker(); 
         return; 
     }
 
-    // 1. Build the comma-separated list of names (e.g. "Chin Tucks, Ankle Pumps")
+    
     const namesList = exCart.map(item => item.name).join(', ');
     
-    // 2. Build the numbered/bulleted list of steps for the patient view
+    
     const combinedSteps = exCart.map(item => `[${item.name}]\n${item.steps}`).join('\n\n');
 
-    // 3. Update the UI
+    
     document.getElementById('ex-input-name').value = namesList;
     window.tempSelectedSteps = combinedSteps;
 
@@ -22099,7 +22103,7 @@ document.getElementById('ex-lib-overlay').addEventListener('click', function(e) 
 
 function addToCart(part, cat, idx) {
     const ex = EXERCISE_LIBRARY[part][cat][idx];
-    // Prevent duplicates
+    
     if (!exCart.some(item => item.name === ex.name)) {
         exCart.push({
             ...ex,
@@ -22108,7 +22112,7 @@ function addToCart(part, cat, idx) {
         });
         showToast(`Added ${ex.name} to cart`, 'success');
         renderExerciseCart();
-        renderLibLevel2(cat); // Refresh library view to show "Added" status
+        renderLibLevel2(cat); 
 updateLibFooterCount();
     }
 }
@@ -22117,7 +22121,7 @@ function removeFromCart(name) {
     exCart = exCart.filter(item => item.name !== name);
     renderExerciseCart();
     updateLibFooterCount();
-    if (currentLibLevel === 2) renderLibLevel2(libCat); // Sync library if open
+    if (currentLibLevel === 2) renderLibLevel2(libCat); 
 }
 
 function renderExerciseCart() {
@@ -22144,7 +22148,7 @@ function renderExerciseCart() {
         </div>
     `).join('');
 
-    // Update the hidden field and internal steps for the save button
+    
     document.getElementById('ex-input-name').value = exCart.map(i => i.name).join(', ');
     window.tempSelectedSteps = exCart.map(i => `[${i.name}]\n${i.steps}`).join('\n\n');
     
@@ -22162,7 +22166,7 @@ function toggleExSteps(idx) {
         if (chevron) chevron.style.transform = 'rotate(0deg)';
     }
 }
-// Auto-fill logic for Amount Paid
+
 document.getElementById('session-payment-mode').addEventListener('change', function() {
     const mode = this.value;
     const baseRate = Number(document.getElementById('base-rate-display').value) || 0;
@@ -22170,10 +22174,10 @@ document.getElementById('session-payment-mode').addEventListener('change', funct
     const total = baseRate + addOn;
     const amountInput = document.getElementById('session-amount-paid');
 
-    // Show/hide conditional fields
+    
     document.getElementById('split-payment-row').classList.toggle('hidden', mode !== 'Split');
     document.getElementById('session-discount-row').classList.toggle('hidden', mode !== 'Cash' && mode !== 'UPI' && mode !== 'Card' && mode !== 'Split');
-    document.getElementById('pkg-expiry-row').classList.toggle('hidden', true); // shown via enroll only
+    document.getElementById('pkg-expiry-row').classList.toggle('hidden', true); 
 
     if (!mode || mode === "" || mode === "Select Mode") {
         amountInput.value = '';
@@ -22192,7 +22196,7 @@ document.getElementById('session-payment-mode').addEventListener('change', funct
     } else if (mode === 'Split') {
         amountInput.readOnly = true;
         amountInput.placeholder = 'Auto = Cash + UPI';
-        // Auto-sum split fields
+        
         ['split-cash','split-upi'].forEach(id => {
             document.getElementById(id).oninput = function() {
                 const cash = Number(document.getElementById('split-cash').value) || 0;
@@ -22211,7 +22215,7 @@ document.getElementById('session-payment-mode').addEventListener('change', funct
     updateAdvanceHint();
 });
 
-// Also update amount if Add-on fee or Discount % is typed
+
 document.getElementById('session-add-fee').addEventListener('input', function() {
     const mode = document.getElementById('session-payment-mode').value;
     const baseRate = Number(document.getElementById('base-rate-display').value) || 0;
@@ -22268,7 +22272,7 @@ function updatePartialHint() {
 
     if (paid > 0 && gap > 0) {
         const p = selectedPatientName ? patientLookup[selectedPatientName] : null;
-        const wallet = p ? getFetchedWallet(p) : 0; // WALLET FETCH-ONLY
+        const wallet = p ? getFetchedWallet(p) : 0; 
         const walletCovered = Math.min(wallet, gap);
         const netDue = gap - walletCovered;
 
@@ -22301,7 +22305,7 @@ function calculatePatientDueSessions(p, backendResult) {
         rawLogs = backendResult.unpaidLogs.slice();
     } else {
         const pid = normId(p.id);
-        // 1. Check window.rawTransactions (authoritative transaction ledger in memory)
+        
         if (window.rawTransactions && window.rawTransactions.length > 0) {
             const txMatches = window.rawTransactions.filter(r => {
                 if (normId(r[2]) !== pid) return false;
@@ -22313,7 +22317,7 @@ function calculatePatientDueSessions(p, backendResult) {
                 rawLogs = txMatches.slice();
             }
         }
-        // 2. Check Database session rows in p.logs
+        
         if (rawLogs.length === 0 && p.logs && p.logs.length > 0) {
             rawLogs = p.logs.filter(l => {
                 const t = String(l[7] || '').trim().toLowerCase();
@@ -22322,7 +22326,7 @@ function calculatePatientDueSessions(p, backendResult) {
                 if (parsed.modeLower === 'complimentary' || isWalletMode(parsed.mode)) return false;
                 return parsed.fee > 0 && (parsed.modeLower === 'pending' || parsed.paidOrFee < parsed.fee);
             });
-            // If none marked pending specifically, but patient has outstandingDue, capture session fee rows
+            
             if (rawLogs.length === 0 && totalDue > 0) {
                 rawLogs = p.logs.filter(l => {
                     const t = String(l[7] || '').trim().toLowerCase();
@@ -22454,11 +22458,11 @@ function openDueSessionsModal(name) {
     const p = patientLookup[name];
     if (!p) return;
 
-    // 1. FAST ZERO-WAIT: Render modal instantly (<10ms) using in-memory data
+    
     const initial = calculatePatientDueSessions(p, null);
     renderDueSessionsModal(name, initial.activeDueSessions, initial.totalDue, '#6366f1', '#4f46e5');
 
-    // 2. BACKGROUND REFRESH: Silently verify with backend without blocking or freezing UI (skip if recently settled)
+    
     const isRecentlySettled = p._recentSettlementTime && (Date.now() - p._recentSettlementTime < 180000);
     if (!isRecentlySettled) {
         syncToBackend({ action: "getUnpaidSessions", patientId: p.id }).then(result => {
@@ -22491,20 +22495,20 @@ function openDueSessionsModal(name) {
         });
     }
 }
-// autoReconcilePayment DISABLED — wallet ledger engine handles all reconciliation
-// Historical rows are NEVER modified. processData() recalculates from scratch each time.
-function autoReconcilePayment(name, newRows) { /* intentionally empty */ }/* 
-   ================================================================
-   SPA MOBILE GESTURE & STEP-BY-STEP BACK-BUTTON MANAGEMENT SYSTEM
-   ================================================================
-   Behaves identically to native mobile apps (Instagram, Facebook, etc.):
-   - Priority 1: Closes any active search dropdown / picker
-   - Priority 2: Closes any open mobile drawer / sidebar
-   - Priority 3: Closes any active dialog modal / popup
-   - Priority 4: Exits active patient workspace (in Log Session tab)
-   - Priority 5: Walks back through tab history step-by-step (e.g. C -> B -> A)
-   - Priority 6: On the root tab (overview), requires a 2nd press within 2s to exit
-*/
+
+
+function autoReconcilePayment(name, newRows) {   }
+
+
+
+
+
+
+
+
+
+
+ 
 
 let appTabHistory = ['overview'];
 let modalHistoryDepth = 0;
@@ -22524,65 +22528,65 @@ function syncModalHistoryOnClose() {
     }
 }
 
-// 1. HELPER: Close whatever overlay/modal/drawer is currently open (one step at a time)
+
 function closeActiveOverlay() {
-    // A00. Activity Notifications slide-over panel
+    
     const notifPanel = document.getElementById('notif-panel');
     if (notifPanel && !notifPanel.classList.contains('hidden') && notifPanel.classList.contains('open')) {
         if (typeof closeNotifPanel === 'function') closeNotifPanel();
         return true;
     }
 
-    // A0. Mobile More modules bottom sheet
+    
     const moreSheet = document.getElementById('mobile-more-sheet');
     if (moreSheet && !moreSheet.classList.contains('hidden')) {
         closeMobileMoreSheet();
         return true;
     }
 
-    // A. Search results dropdown
+    
     const searchRes = document.getElementById('search-results');
     if (searchRes && !searchRes.classList.contains('hidden')) {
         searchRes.classList.add('hidden');
         return true;
     }
 
-    // B. Mobile sidebar drawer
+    
     const sidebar = document.getElementById('sidebar');
     if (sidebar && sidebar.classList.contains('sidebar-open')) {
         closeSidebar();
         return true;
     }
 
-    // C. Mobile session logging bottom drawer
+    
     const drawerBackdrop = document.getElementById('session-drawer-backdrop');
     if (drawerBackdrop && !drawerBackdrop.classList.contains('hidden')) {
         toggleSessionDrawer(false);
         return true;
     }
 
-    // D. Exercise Prescriptions slide-over drawer
+    
     const exDrawer = document.getElementById('ex-prescriptions-drawer');
     if (exDrawer && !exDrawer.classList.contains('hidden')) {
         toggleExDrawer(false);
         return true;
     }
 
-    // E. Custom Exercise modal
+    
     const customEx = document.getElementById('ex-custom-modal');
     if (customEx && !customEx.classList.contains('hidden')) {
         closeCustomExerciseModal();
         return true;
     }
 
-    // F. WhatsApp Routine Confirmation Popup
+    
     const waPopup = document.getElementById('wa-popup-overlay');
     if (waPopup && waPopup.classList.contains('show')) {
         waPopup.classList.remove('show');
         return true;
     }
 
-    // G. Body Chart Pain Mapping Modal (SOAP assessment)
+    
     const bodyChart = document.getElementById('overlay');
     if (bodyChart && bodyChart.classList.contains('show')) {
         if (typeof closeModal === 'function') closeModal();
@@ -22590,7 +22594,7 @@ function closeActiveOverlay() {
         return true;
     }
 
-    // H. Clinical Instruction Pickers
+    
     const instr1 = document.getElementById('instruction-picker');
     if (instr1 && instr1.classList.contains('show')) {
         instr1.classList.remove('show');
@@ -22602,14 +22606,14 @@ function closeActiveOverlay() {
         return true;
     }
 
-    // I. Dynamic Due Sessions Modal
+    
     const dueModal = document.getElementById('due-sessions-modal');
     if (dueModal) {
         dueModal.remove();
         return true;
     }
 
-    // J. Topmost Standard Dialog Modals (in z-index / layered order)
+    
     const modals = [
         'admin-hub-modal',
         'user-mgmt-modal',
@@ -22638,7 +22642,7 @@ function closeActiveOverlay() {
         }
     }
 
-    // K. Active Patient Workspace in Log Sessions tab
+    
     const patientWs = document.getElementById('patient-workspace');
     if (patientWs && !patientWs.classList.contains('hidden')) {
         const activeTab = document.querySelector('section:not(.section-hidden)')?.id;
@@ -22654,11 +22658,11 @@ function closeActiveOverlay() {
     return false;
 }
 
-// 2. INTERCEPT TAB SWITCHING: Maintain step-by-step breadcrumb history
+
 const _originalSwitchTab = window.switchTab;
 window.switchTab = function(id, btn, isBackStep = false) {
     if (!id) return;
-    // Guard: Only administrators can view the Audit Report
+    
     if (id === 'audit' && typeof isAdmin === 'function' && !isAdmin()) {
         if (typeof showToast === 'function') {
             showToast("Access Denied: Only administrators can view the Audit Report.", "error");
@@ -22675,7 +22679,7 @@ window.switchTab = function(id, btn, isBackStep = false) {
     _originalSwitchTab(id, btn);
 };
 
-// 3. INTERCEPT MODAL OPENING FUNCTIONS: Push modal history entry
+
 const modalFunctionsToWrap = [
     'generateBill', 'viewPatientDetail', 'openMarkPaidPrompt', 
     'openExercisePlanModal', 'openCaseModal', 'openBranchDetailModal', 'openTotalIncomeModal',
@@ -22694,7 +22698,7 @@ modalFunctionsToWrap.forEach(fnName => {
     }
 });
 
-// Wrap toggleSessionDrawer for mobile
+
 const _origToggleSessionDrawer = window.toggleSessionDrawer;
 if (typeof _origToggleSessionDrawer === 'function') {
     window.toggleSessionDrawer = function(show) {
@@ -22705,7 +22709,7 @@ if (typeof _origToggleSessionDrawer === 'function') {
     };
 }
 
-// Wrap toggleExDrawer
+
 const _origToggleExDrawer = window.toggleExDrawer;
 if (typeof _origToggleExDrawer === 'function') {
     window.toggleExDrawer = function(show) {
@@ -22716,7 +22720,7 @@ if (typeof _origToggleExDrawer === 'function') {
     };
 }
 
-// Wrap toggleInstructionPicker
+
 const _origToggleInstructionPicker = window.toggleInstructionPicker;
 if (typeof _origToggleInstructionPicker === 'function') {
     window.toggleInstructionPicker = function() {
@@ -22728,7 +22732,7 @@ if (typeof _origToggleInstructionPicker === 'function') {
     };
 }
 
-// Automatic history sync when user closes a modal via onscreen button (X, Cancel, or backdrop click)
+
 document.addEventListener('click', function(e) {
     const btn = e.target.closest('button, [onclick]');
     if (!btn) return;
@@ -22747,14 +22751,14 @@ document.addEventListener('click', function(e) {
     }
 }, true);
 
-// 4. THE BRAIN: Handle Popstate (Android Back Button, iOS Swipe Back, Browser Back)
+
 window.addEventListener('popstate', function(event) {
     if (ignoreNextPopstate) {
         ignoreNextPopstate = false;
         return;
     }
 
-    // Step 1: If any modal/drawer/overlay/search is open, close ONLY that one element
+    
     if (closeActiveOverlay()) {
         if (modalHistoryDepth > 0) modalHistoryDepth--;
         return;
@@ -22762,29 +22766,29 @@ window.addEventListener('popstate', function(event) {
 
     if (modalHistoryDepth > 0) modalHistoryDepth--;
 
-    // Step 2: Step-by-step Tab History (e.g. Tab C -> Tab B -> Tab A)
+    
     if (appTabHistory.length > 1) {
-        appTabHistory.pop(); // Remove the current tab
+        appTabHistory.pop(); 
         const prevTab = appTabHistory[appTabHistory.length - 1];
         const prevBtn = document.querySelector(`.nav-btn[onclick*="'${prevTab}'"], .mobile-nav-btn[onclick*="'${prevTab}'"]`);
-        window.switchTab(prevTab, prevBtn, true); // true = don't push another state
+        window.switchTab(prevTab, prevBtn, true); 
         return;
     }
 
-    // Step 3: Root Tab (Overview) - Double-back to exit protection (Instagram / Facebook standard)
+    
     const now = Date.now();
     if (now - lastRootBackPress < 2000) {
-        // Double-pressed within 2 seconds -> Allow natural browser exit
+        
         history.back();
     } else {
         lastRootBackPress = now;
-        // Keep user on overview so they don't exit accidentally
+        
         history.pushState({ type: 'tab', tabId: 'overview' }, '', '#overview');
         showToast('Press back again to exit', 'info');
     }
 });
 
-// 5. INITIAL STATE: Set root baseline when app unlocks
+
 const _originalUnlockApp = window.unlockApp;
 window.unlockApp = function() {
     _originalUnlockApp();
@@ -22793,7 +22797,7 @@ window.unlockApp = function() {
     history.replaceState({ type: 'tab', tabId: 'overview' }, '', '#overview');
 };
     
-// ===== DUPLICATE PATIENT DETECTION ON ENROLLMENT =====
+
 (function() {
     const nameInput = document.getElementById('en-name');
     const phoneInput = document.getElementById('en-phone');
@@ -22969,9 +22973,9 @@ window.unlockApp = function() {
         viewPatientDetail(name);
     };
 })();
-// Calendar visual states (enrolled, full due, partial due, multiple sessions, single session) are natively handled in renderCalendar().
 
-// ─── USER MANAGEMENT MODULE (ADMINISTRATOR ONLY) ───
+
+
 (function() {
     window.openUserManagementModal = async function() {
         if (typeof isAdmin === 'function' && !isAdmin()) {
@@ -23171,7 +23175,7 @@ window.unlockApp = function() {
                 status: "Active"
             });
 
-            // If an mPIN was specified, also persist it immediately to ensure instant activation
+            
             if (mpin && /^\d{4,6}$/.test(mpin)) {
                 try {
                     await syncToBackend({ action: "setMPin", username: username, mpin: mpin, phone: phone });
@@ -23182,7 +23186,7 @@ window.unlockApp = function() {
                 showToast(`User account @${username} created successfully!`, "success");
             }
 
-            // Clear input form
+            
             if (usernameInput) usernameInput.value = '';
             if (passwordInput) passwordInput.value = '';
             if (fullnameInput) fullnameInput.value = '';
@@ -23190,7 +23194,7 @@ window.unlockApp = function() {
             if (phoneInput) phoneInput.value = '';
             if (mpinInput) mpinInput.value = '';
 
-            // Refresh accounts table
+            
             await refreshUserAccountsList();
         } catch (err) {
             console.error("addUser error:", err);
@@ -23286,7 +23290,7 @@ window.unlockApp = function() {
     };
 })();
 
-// ─── CLINIC ADMINISTRATOR COMMAND CENTER MODULE (ADMIN ONLY) ───
+
 (function() {
     const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -23326,7 +23330,7 @@ window.unlockApp = function() {
                 }
             });
 
-            // 1. Calculate Metrics
+            
             let totalPatients = uniquePatients.length;
             let activeCount = 0;
             let totalRevenue = 0;
@@ -23351,7 +23355,7 @@ window.unlockApp = function() {
                 if (!p.closed) docStats[primaryDoc].activePatients++;
                 docStats[primaryDoc].dues += toNum(p.outstandingDue || 0);
 
-                // Logs analysis
+                
                 (p.logs || []).forEach(l => {
                     const type = String(l[7] || '').trim().toLowerCase();
                     const fee = toNum(l[9]);
@@ -23359,7 +23363,7 @@ window.unlockApp = function() {
                         totalRevenue += fee;
                     }
 
-                    // Doctor attribution for this log
+                    
                     const logDoc = cleanDoctorName(l[16]) || primaryDoc;
                     if (!docStats[logDoc]) {
                         docStats[logDoc] = {
@@ -23382,7 +23386,7 @@ window.unlockApp = function() {
                 });
             });
 
-            // 2. Update KPI cards in Admin Hub
+            
             const pEl = document.getElementById('ah-stat-patients');
             if (pEl) pEl.innerText = totalPatients.toLocaleString();
 
@@ -23395,7 +23399,7 @@ window.unlockApp = function() {
             const duesEl = document.getElementById('ah-stat-dues');
             if (duesEl) duesEl.innerText = '₹' + Math.round(totalDues).toLocaleString();
 
-            // 3. Render Doctor & Clinician Performance Table
+            
             const tbody = document.getElementById('ah-clinician-performance-body');
             if (tbody) {
                 const docArray = Object.values(docStats).sort((a, b) => (b.revenue - a.revenue) || (b.totalSessions - a.totalSessions));
@@ -23516,7 +23520,7 @@ window.unlockApp = function() {
                 }
             });
 
-            // Sort newest first by default in export too
+            
             uniquePatients.sort((a, b) => {
                 let idNumA = 0, idNumB = 0;
                 if (a.id) {
@@ -23577,7 +23581,7 @@ window.unlockApp = function() {
                     sessionsCount,
                     Math.round(totalPaid),
                     Math.round(toNum(p.outstandingDue || 0)),
-                    Math.round(getFetchedWallet(p)), // WALLET FETCH-ONLY
+                    Math.round(getFetchedWallet(p)), 
                     escapeCSV(statusStr)
                 ];
                 rows.push(rowData.join(","));
@@ -23645,10 +23649,10 @@ window.unlockApp = function() {
             }
         }
     };
-    // CLEANUP-20261212: backend migrates Patient_Clinical_Extras into
-    // Patient_Database, verifies it, and only then deletes the SOAP and
-    // Patient_Clinical_Extras tabs plus the five unused logistics
-    // columns. Nothing is deleted when verification fails.
+    
+    
+    
+    
     window.runCleanupUnusedTabs = async function() {
         if (typeof isAdmin === 'function' && !isAdmin()) {
             if (typeof showToast === 'function') showToast("Access Denied: Only administrators can run sheet cleanup.", "error");
@@ -23716,14 +23720,14 @@ window.unlockApp = function() {
     };
 })();
 
-/* ============================================================================
-   PRISM CLINIOSPHERE — UNIFIED CLINICAL & OPERATIONS UPGRADE MODULE (v1.0)
-   1. Role-Specific Dashboards (Director / Therapist Clinical-Only / Front Desk)
-   2. Patient EMR Safety & Red Flags + Electrotherapy Contraindication Alerts
-   4. Per-Session 12-Modality Checklist + VAS 0-10 Slider + Feedback + VAS Chart
-   5. Package Expiry Date & Auto-Exhausted Status + Visual Session Punch Card
-   6. Built-in Automated Feature Test Suite (18 Assertions)
-   ============================================================================ */
+
+
+
+
+
+
+
+ 
 (function () {
     const EMR_STORAGE_KEY = 'prism_patient_emr_v1';
     const PKG_STORAGE_KEY = 'prism_pkg_expiry_v1';
@@ -23815,9 +23819,9 @@ window.unlockApp = function() {
         return ymd;
     }
 
-    // ========================================================================
-    // MODULE A: ROLE-SPECIFIC DASHBOARDS (DIRECTOR / THERAPIST / FRONT DESK)
-    // ========================================================================
+    
+    
+    
     window.getUserRoleTier = function (profileOverride) {
         const profile = profileOverride || (typeof getCurrentUserProfile === 'function' ? getCurrentUserProfile() : null);
         const roleStr = String((profile && profile.role) || '').trim().toLowerCase();
@@ -23845,7 +23849,7 @@ window.unlockApp = function() {
         const tier = window.getUserRoleTier();
         const panel = document.getElementById('role-dashboard-panel');
 
-        // 1. Director: full executive view
+        
         if (tier === 'director') {
             [
                 'overview-hero-collection-btn', 'overview-branch-poc-btn', 'overview-branch-phc-btn',
@@ -23859,7 +23863,7 @@ window.unlockApp = function() {
             return tier;
         }
 
-        // Gather live clinical/ops counts safely
+        
         const allPatients = [];
         const seenIds = new Set();
         Object.values(window.patientLookup || (typeof patientLookup !== 'undefined' ? patientLookup : {}) || {}).forEach(p => {
@@ -23892,7 +23896,7 @@ window.unlockApp = function() {
             }
         });
 
-        // 2. Therapist: strict clinical-only dashboard (hide all revenue/collection/charts/dues)
+        
         if (tier === 'therapist') {
             [
                 'overview-hero-collection-btn', 'overview-branch-poc-btn', 'overview-branch-phc-btn',
@@ -23935,7 +23939,9 @@ window.unlockApp = function() {
                                 `;
                             }).join('')}
                         </div>
+
                     </div>
+
                 ` : '';
 
                 panel.classList.remove('hidden');
@@ -23945,45 +23951,74 @@ window.unlockApp = function() {
                             <div>
                                 <span class="text-[9px] font-black uppercase tracking-widest text-indigo-200 flex items-center gap-1.5">
                                     <i data-lucide="stethoscope" class="w-3.5 h-3.5"></i> Therapist Clinical Workspace
+
                                 </span>
+
                                 <h3 class="text-base sm:text-lg font-black tracking-tight mt-0.5">Clinical Focus Mode (Financials Hidden)</h3>
+
                             </div>
+
                             <span class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-[9px] font-black uppercase tracking-wider">Strict Clinical View</span>
+
                         </div>
+
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
                             <div class="p-3 rounded-2xl bg-white/10 border border-white/15">
                                 <div class="text-[9px] font-black uppercase text-indigo-200">Active Cases</div>
+
                                 <div class="text-2xl font-black mt-0.5">${activePatients.length}</div>
+
                             </div>
+
                             <div class="p-3 rounded-2xl bg-white/10 border border-white/15">
                                 <div class="text-[9px] font-black uppercase text-emerald-200">Sessions Today</div>
+
                                 <div class="text-2xl font-black mt-0.5">${sessionsToday}</div>
+
                             </div>
+
                             <div class="p-3 rounded-2xl bg-rose-500/25 border border-rose-300/30">
                                 <div class="text-[9px] font-black uppercase text-rose-100">Red-Flag Alerts</div>
+
                                 <div class="text-2xl font-black mt-0.5">${redFlagPatients.length}</div>
+
                             </div>
+
                             <div class="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-300/30">
                                 <div class="text-[9px] font-black uppercase text-emerald-100">VAS Improving</div>
+
                                 <div class="text-2xl font-black mt-0.5">${vasImprovedCount}</div>
+
                             </div>
+
                         </div>
+
                         <div class="flex flex-wrap gap-2">
                             <button onclick="switchTab('log-session')" class="px-3.5 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95">
                                 <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i> Log Clinical Session
+
                             </button>
+
                             <button onclick="switchTab('exercises')" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer border border-white/20 active:scale-95">
                                 <i data-lucide="dumbbell" class="w-3.5 h-3.5"></i> Exercise Plans
+
                             </button>
+
                             <button onclick="switchTab('patients')" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer border border-white/20 active:scale-95">
                                 <i data-lucide="users" class="w-3.5 h-3.5"></i> Patient Directory
+
                             </button>
+
                             <button onclick="switchTab('visit-registry')" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer border border-white/20 active:scale-95">
                                 <i data-lucide="calendar" class="w-3.5 h-3.5"></i> Today's Registry
+
                             </button>
+
                         </div>
+
                         ${patientCardsHtml}
                     </div>
+
                 `;
                 if (window.lucide) lucide.createIcons({ root: panel });
             }
@@ -24016,37 +24051,61 @@ window.unlockApp = function() {
                         <div>
                             <span class="text-[9px] font-black uppercase tracking-widest text-emerald-100 flex items-center gap-1.5">
                                 <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i> Front Desk Operations Hub
+
                             </span>
+
                             <h3 class="text-base sm:text-lg font-black tracking-tight mt-0.5">Intake, Daily Desk &amp; Renewals</h3>
+
                         </div>
+
                         <span class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-[9px] font-black uppercase tracking-wider">Receptionist View</span>
+
                     </div>
+
                     <div class="grid grid-cols-3 gap-2.5 mb-4">
                         <div class="p-3 rounded-2xl bg-white/10 border border-white/15">
                             <div class="text-[9px] font-black uppercase text-emerald-100">Visits Today</div>
+
                             <div class="text-2xl font-black mt-0.5">${sessionsToday}</div>
+
                         </div>
+
                         <div class="p-3 rounded-2xl bg-amber-500/25 border border-amber-300/30">
                             <div class="text-[9px] font-black uppercase text-amber-100">Renewals Due</div>
+
                             <div class="text-2xl font-black mt-0.5">${expiringOrExhaustedCount}</div>
+
                         </div>
+
                         <div class="p-3 rounded-2xl bg-rose-500/25 border border-rose-300/30">
                             <div class="text-[9px] font-black uppercase text-rose-100">Pending Dues</div>
+
                             <div class="text-2xl font-black mt-0.5">${duePatientsCount}</div>
+
                         </div>
+
                     </div>
+
                     <div class="flex flex-wrap gap-2">
                         <button onclick="switchTab('enroll')" class="px-3.5 py-2 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95">
                             <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> New Patient Enrollment
+
                         </button>
+
                         <button onclick="switchTab('inquiry')" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer border border-white/20 active:scale-95">
                             <i data-lucide="phone-incoming" class="w-3.5 h-3.5"></i> Log Inquiry
+
                         </button>
+
                         <button onclick="switchTab('log-session')" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer border border-white/20 active:scale-95">
                             <i data-lucide="check-square" class="w-3.5 h-3.5"></i> Daily Check-In
+
                         </button>
+
                     </div>
+
                 </div>
+
             `;
             if (window.lucide) lucide.createIcons({ root: panel });
         }
@@ -24258,6 +24317,7 @@ window.unlockApp = function() {
                 ? 'bg-rose-600 text-white'
                 : 'bg-rose-100 dark:bg-rose-900/70 text-rose-800 dark:text-rose-200 border border-rose-300 dark:border-rose-700';
             return `<span class="px-2 py-0.5 rounded-lg text-[9px] font-black uppercase ${cls}">${escH(f)}</span>`;
+
         }).join('');
 
         return `
@@ -24296,9 +24356,9 @@ window.unlockApp = function() {
         return pills.join('');
     };
 
-    // ========================================================================
-    // MODULE D: 12-MODALITY CHECKLIST + VAS 0-10 SLIDER + FEEDBACK + VAS CHART
-    // ========================================================================
+    
+    
+    
     window.getSelectedSessionModalities = function () {
         const selected = [];
         document.querySelectorAll('#session-modalities-grid .session-mod-chip[data-selected="1"]').forEach(btn => {
@@ -24318,7 +24378,7 @@ window.unlockApp = function() {
             btn.setAttribute('data-selected', '1');
             btn.className = 'session-mod-chip px-2.5 py-1 rounded-xl text-[10px] font-black border border-indigo-600 bg-indigo-600 text-white shadow-sm transition-all cursor-pointer';
 
-            // Safety check against active patient's EMR Red Flags
+            
             const activeName = typeof selectedPatientName !== 'undefined' ? selectedPatientName : window._currentWorkspacePatient;
             const pMap = typeof patientLookup !== 'undefined' ? patientLookup : window.patientLookup;
             const p = activeName && pMap ? pMap[activeName] : null;
@@ -24534,11 +24594,11 @@ window.unlockApp = function() {
         return out;
     };
 
-    // UNIFIED (2026-12-11): session modalities come from the backend
-    // Database column V (0-based index 21) on the session row FIRST; the old
-    // "Mod:" note-text parse is only a fallback for rows logged before the
-    // modalities column existed. Display only — nothing here computes
-    // wallet / due / remaining / expiry.
+    
+    
+    
+    
+    
     window.getSessionModalities = function (row) {
         if (row) {
             const field = Array.isArray(row) ? row[21] : (row.modalities !== undefined ? row.modalities : row[21]);
@@ -24672,9 +24732,9 @@ window.unlockApp = function() {
         });
     };
 
-    // ========================================================================
-    // MODULE E: PACKAGE EXPIRY DATE, AUTO-EXHAUSTED STATUS & VISUAL PUNCH CARD
-    // ========================================================================
+    
+    
+    
     window.setEnrollValidityDays = function (days) {
         const el = document.getElementById('en-pkg-expiry-days');
         if (el) el.value = String(days);
@@ -24717,12 +24777,12 @@ window.unlockApp = function() {
         return rec;
     };
 
-    // FIFO package queue: the oldest package with sessions left is used first.
-    // A new (re-)package stays queued behind it until the first one finishes
-    // (0 left) or expires. Per-package expiry = created date + validity days
-    // (default 45, from the patient's package-expiry record when present).
-    // The Packages sheet is the source of truth; with no rows for the patient
-    // we fall back to the old lifetime purchased/remaining numbers.
+    
+    
+    
+    
+    
+    
     function pkgShortId(id) {
         const s = String(id || '');
         if (!s) return '';
@@ -24730,14 +24790,14 @@ window.unlockApp = function() {
         return s.replace('PKG-', '');
     }
 
-    // SHIVAY DISPLAY-ONLY (2026-12-11): the frontend package queue is a
-    // re-shape of BACKEND package rows only. The log-derived remaining function
-    // (remaining computed from Database logs) is DELETED. No expiry is
-    // computed here: status, expiryDate and daysLeft are read straight off
-    // the backend rows (core: derived status, 45-day validity, deduped by
-    // packageId). The only frontend choices are which backend row is
-    // "current" (backend currentPackage, else the activePackageId row, else
-    // the oldest usable row) and showing one row per packageId.
+    
+    
+    
+    
+    
+    
+    
+    
     function normBackendPkg(pk) {
         if (!pk) return null;
         const id = String(pk.packageId || pk.id || '').trim();
@@ -24819,10 +24879,10 @@ window.unlockApp = function() {
         return q ? q.current : null;
     };
 
-    // PKGREMAIN-20261216: package payment detail (display only).
-    // Remaining to Pay = package total (netPayable) - amount paid toward
-    // that package. Separate from Wallet/Outstanding Due; never negative,
-    // Paid display capped at package total (extra stays in wallet).
+    
+    
+    
+    
     window.getPackagePaymentDetailFromPackages = function (packages, currentId) {
         const list = (Array.isArray(packages) ? packages : []).filter(function (pk) {
             return pk && !['cancelled', 'closed'].includes(String(pk.statusNorm || pk.status || '').toLowerCase());
@@ -24862,15 +24922,15 @@ window.unlockApp = function() {
         if (!q || !q.hasQueue) return null;
         return window.getPackagePaymentDetailFromPackages(q.packages, q.current ? q.current.id : (p.activePackageId || ''));
     };
-    // Package a new payment should count toward: oldest with balance left.
+    
     window.getPackageIdForPayment = function (p) {
         const d = window.getPackagePaymentDetail(p);
         if (!d) return '';
         if (d.withBalance.length) return d.withBalance[0].id;
         return d.current ? d.current.id : '';
     };
-    // Optimistic echo so detail recalculates immediately after a payment;
-    // backend refresh overwrites with sheet truth.
+    
+    
     window.applyOptimisticPackagePayment = function (p, amount) {
         const amt = Number(amount) || 0;
         if (!p || !(amt > 0) || !p.packageBreakdown || !Array.isArray(p.packageBreakdown.packages)) return '';
@@ -24881,15 +24941,15 @@ window.unlockApp = function() {
         return pkgId;
     };
 
-    // SHIVAY DISPLAY-ONLY: The frontend re-pointing function is DELETED. It overwrote
-    // p.sessionsRemaining and p.activePackageId from the frontend queue.
-    // The backend balances applied at every sync already carry the core
-    // values; nothing re-points them afterwards.
+    
+    
+    
+    
 
-    // Days attended = attended clinical sessions (1 session = 1 day). Same
-    // visit rules as Recent Sessions: admin rows (case closed/restarted, bill
-    // issued, package added, due payment, topups) never count, and an
-    // enrollment row on the same day as a rehab/session-1 row counts once.
+    
+    
+    
+    
     window.countAttendedDays = function (p) {
         if (!p || !Array.isArray(p.logs)) return 0;
         const admin = ['case closed', 'case restarted', 'bill issued', 'package added', 'due payment', 'wallet topup', 'topup', 'enrollment (package)'];
@@ -24910,9 +24970,9 @@ window.unlockApp = function() {
         return n;
     };
 
-    // Regular (no-package) tracker: a 20-day line — 10 days fills half of it.
-    // Past 20 the line keeps counting: the scale grows 20 -> 40 -> 60... so
-    // 25 days shows 62% on a 40-day line, 30 days shows 75%, 40 days is full.
+    
+    
+    
     window.renderRegularTrackerHTML = function (attendedDays) {
         const attended = Math.max(0, Number(attendedDays) || 0);
         if (attended <= 0) return '';
@@ -24945,12 +25005,12 @@ window.unlockApp = function() {
         `;
     };
 
-    // SHIVAY DISPLAY-ONLY (2026-12-11): package status is read from the
-    // backend only -- the backend current package / package rows (status,
-    // used, remaining, expiryDate, daysLeft) plus backend sessionsRemaining.
-    // No localStorage expiry record, no log-derived remaining, no 45/90-day
-    // arithmetic. "expiring_soon" is a display threshold on the backend
-    // daysLeft (<= 7 days, or <= 2 sessions left), not a recomputation.
+    
+    
+    
+    
+    
+    
     window.getPatientPackageStatus = function (p, nowDateOverride) {
         if (!p) return { status: 'regular', purchased: 0, used: 0, remaining: null, expiryDate: null, daysLeft: null };
         const q = (typeof window.getPatientPackageQueue === 'function') ? window.getPatientPackageQueue(p) : null;
@@ -24959,9 +25019,9 @@ window.unlockApp = function() {
         const attendedDays = cur ? cur.used : ((typeof p.attended === 'number') ? p.attended : ((typeof window.countAttendedDays === 'function') ? window.countAttendedDays(p) : 0));
         if (cur) {
             const status = (cur.remaining <= 2 || (cur.daysLeft !== null && cur.daysLeft <= 7)) ? 'expiring_soon' : 'active';
-            // UNIFIED (2026-12-11): Used is shown as purchased − remaining
-            // (both backend numbers) alongside Remaining; the backend row's
-            // sessionsUsed is only a fallback when remaining is not a number.
+            
+            
+            
             const used = (typeof cur.remaining === 'number') ? Math.max(0, cur.total - cur.remaining) : cur.used;
             return { status: status, purchased: cur.total, used: used, remaining: cur.remaining, expiryDate: cur.expiryDate, daysLeft: cur.daysLeft, currentPackage: cur, queue: q.packages, totalRemaining: q.totalRemaining, queueTotalPurchased: q.totalPurchased, packageId: cur.id, attendedDays: attendedDays };
         }
@@ -24974,10 +25034,10 @@ window.unlockApp = function() {
             const last = q.packages[q.packages.length - 1];
             return { status: 'exhausted', purchased: last.total, used: last.total, remaining: 0, expiryDate: last.expiryDate, daysLeft: last.daysLeft, currentPackage: null, queue: q.packages, totalRemaining: q.totalRemaining, queueTotalPurchased: 0, packageId: last.id, attendedDays: last.total };
         }
-        // No backend package rows: only the backend scalars speak. A real
-        // backend activePackageId + backend remaining means a package is in
-        // use; without either, the patient is regular. Expiry cannot be
-        // judged without backend package data, so it is never guessed.
+        
+        
+        
+        
         const purchased = Number(p.purchased) || 0;
         const hasRealPackage = isRealPackageIdStr(p.activePackageId) || purchased >= 2;
         let status = 'regular';
@@ -24989,14 +25049,14 @@ window.unlockApp = function() {
         return { status: status, purchased: purchased, used: used, remaining: remaining, expiryDate: null, daysLeft: null, attendedDays: attendedDays };
     };
 
-    // SHIVAY DISPLAY-ONLY (2026-12-11): Wallet logging is refused when
-    // the BACKEND queue status is expired or exhausted (brief: refuse Wallet
-    // mode when the backend queue status is expired/exhausted). Wallet
-    // money does not reopen a dead queue; wallet-only patients are status
-    // 'regular', not expired/exhausted, so they are unaffected. The
-    // backend/FIFO current package id is what session logging sends (see
-    // submitSessionsFast -> getCurrentPackage). No localStorage expiry
-    // record is consulted anywhere here.
+    
+    
+    
+    
+    
+    
+    
+    
     window.checkPackageExpiryBeforeSubmit = function (p) {
         if (!p) return true;
         const modeEl = document.getElementById('session-payment-mode');
@@ -25098,9 +25158,9 @@ window.unlockApp = function() {
         `;
     };
 
-    // ========================================================================
-    // ENROLLMENT, WORKSPACE & PATIENT 360 INTEGRATION HOOKS
-    // ========================================================================
+    
+    
+    
     window.captureAndSaveEnrollmentExtras = function (enrolledId, name, dateStr, enrolledSessions) {
         const redFlags = [];
         document.querySelectorAll('#en-redflags-group input[type="checkbox"]:checked').forEach(cb => {
@@ -25159,8 +25219,8 @@ window.unlockApp = function() {
             rfEl.classList.toggle('hidden', !html);
         }
 
-        // UNIFIED (2026-12-11): patient extras from the backend clinical-extras
-        // data shown in the workspace.
+        
+        
         const extrasEl = document.getElementById('ws-emr-extras-bar');
         if (extrasEl) {
             const html = window.renderEmrMetadataPillsHTML(emr);
@@ -25210,9 +25270,9 @@ window.unlockApp = function() {
         window.renderPatientVasChart(p);
     };
 
-    // ========================================================================
-    // MODULE F: AUTOMATED FEATURE TEST SUITE (18 DETERMINISTIC ASSERTIONS)
-    // ========================================================================
+    
+    
+    
     window.runClinioSphereTestSuite = function () {
         const results = [];
         function test(suite, name, fn) {
@@ -25225,7 +25285,7 @@ window.unlockApp = function() {
             }
         }
 
-        // 1. Role-Specific Dashboards (3 tests)
+        
         test('Role Dashboards', 'Admin/Director resolves to director tier', () =>
             window.getUserRoleTier({ role: 'Admin' }) === 'director');
         test('Role Dashboards', 'Physiotherapist/Doctor resolves to therapist clinical-only tier', () =>
@@ -25233,7 +25293,7 @@ window.unlockApp = function() {
         test('Role Dashboards', 'Receptionist resolves to front_desk tier', () =>
             window.getUserRoleTier({ role: 'Receptionist' }) === 'front_desk');
 
-        // 2. EMR Safety & Electrotherapy Contraindications (4 tests)
+        
         test('EMR Red Flags', 'Pacemaker blocks IFT electrotherapy as critical', () => {
             const r = window.checkElectrotherapyContraindication({ redFlags: ['Cardiac Pacemaker'] }, 'IFT');
             return r.blocked === true && r.severity === 'critical';
@@ -25251,7 +25311,7 @@ window.unlockApp = function() {
             return html.includes('Hypertension') && html.includes('TKR') && html.includes('Tape');
         });
 
-        // 3. Domiciliary Home Care (PHC) Logistics (3 tests)
+        
         test('Modalities & VAS', 'Compose & parse round-trip preserves VAS, modalities & feedback', () => {
             const note = window.composeClinicalSessionNote('Knee flexion improved', {
                 vas: 3,
@@ -25286,11 +25346,11 @@ window.unlockApp = function() {
             window.getVasLabel(8).text === 'Severe' &&
             window.getVasLabel(10).text === 'Extreme');
 
-        // 5. Package Expiry Date & Auto-Exhausted Status (5 tests)
-        // SHIVAY DISPLAY-ONLY (2026-12-11): these fixtures carry BACKEND
-        // package rows (status / used / remaining / expiryDate / daysLeft).
-        // The old localStorage-override fixtures tested a frontend expiry
-        // computation that no longer exists.
+        
+        
+        
+        
+        
         test('Package Expiry', 'Active package with >2 sessions & >7 days stays ACTIVE', () => {
             const mockP = {
                 purchased: 10, sessionsRemaining: 7,
@@ -25352,7 +25412,7 @@ window.unlockApp = function() {
             return stPkg.used === 29 && stPkg.remaining === 1 && htmlPkg.includes('29 days attended');
         });
 
-        // 6. Google Sheet Cloud Sync Hydration (1 test)
+        
         test('Cloud Sync', 'hydrateClinicalExtrasFromBackend syncs EMR Red Flags & Package Expiry', () => {
             const prevEmr = localStorage.getItem(EMR_STORAGE_KEY);
             const prevPkg = localStorage.getItem(PKG_STORAGE_KEY);
@@ -25387,7 +25447,7 @@ window.unlockApp = function() {
             }
         });
 
-        // 7. Package Submit Guard & Compulsory Doctor Selection (2 tests)
+        
         test('Package Expiry', 'checkPackageExpiryBeforeSubmit allows active package & blocks expired package', () => {
             const modeEl = document.getElementById('session-payment-mode');
             const prevMode = modeEl ? modeEl.value : null;
@@ -25648,7 +25708,7 @@ window.unlockApp = function() {
                 selectedBillPatientName = mockKey;
                 confirmBillGeneration();
                 const out = pagesEl.innerHTML;
-                // Also verify with 1 session already attended inside the 10-session advance package
+                
                 patientLookup[mockKey].logs.push(
                     ['11/19/2026 10:00:00', 'POC26/1084', 'Mrs. Nira kumari', '917858915721', '50', 'Female', 'Knee Osteoarthritis', 'Rehab Session', '2026-11-19', 270, '', 0, 0, 'Wallet', '', 0, 'Dr Ravi Kumar, PT']
                 );
@@ -25772,7 +25832,7 @@ window.unlockApp = function() {
             }
         });
 
-        // 8. Doctor Clinical Workspace & Financial Privacy (4 tests)
+        
         test('Doctor Financial Privacy', 'shouldHideFinancialsForCurrentUser returns true for therapist and false for director', () => {
             const docHide = window.shouldHideFinancialsForCurrentUser({ role: 'Senior Physiotherapist' });
             const adminHide = window.shouldHideFinancialsForCurrentUser({ role: 'Admin' });
@@ -25853,7 +25913,7 @@ window.unlockApp = function() {
             }
         });
 
-        // 9. Case Restart & Resilient Session Logging (2 tests)
+        
         test('Case Restart From Search', 'restartCaseFromSearch restarts closed patient, sets p.closed to false, and selects patient', () => {
             const mockKey = '__TEST_SEARCH_RESTART_PATIENT';
             const mockName = 'Restart Test Patient';
@@ -25908,11 +25968,11 @@ window.unlockApp = function() {
                 patientLookup[mockKey] = mockPat;
                 patientLookup[mockName] = mockPat;
                 selectedPatientName = mockName;
-                selectedDates = []; // simulate unselected dates
-                if (modeEl) modeEl.value = ''; // simulate unselected mode
-                // UNIFIED (2026-12-11): mandatory payment entry blocks blank
-                // mode + blank amount, so this auto-default test now sets an
-                // explicit amount and still asserts the mode defaults to Cash.
+                selectedDates = []; 
+                if (modeEl) modeEl.value = ''; 
+                
+                
+                
                 if (amtEl) amtEl.value = '400';
 
                 if (typeof submitSessionsFast === 'function') {
@@ -25935,7 +25995,7 @@ window.unlockApp = function() {
             }
         });
 
-        // 10. Regression Suite for Remaining Financial, Registry, Edit, Finance & Enrollment Fixes
+        
         test('Wallet Visit Cash-In Zero', 'renderRegistryUI does not double-count prepaid Wallet/Package visit fees into Cash In', () => {
             const mockKey = '__TEST_WALLET_REG';
             const prevGlob = globalData.slice();
@@ -26099,8 +26159,8 @@ window.unlockApp = function() {
                 window.financeCommissionRules = { 'Rajeev Kumar Roy|POC': { mode: 'percent', value: 20 } };
                 globalData.push(['01/05/2099 10:00:00', 'POC99/0001', 'NoLookup Patient', '', '', '', 'Back', 'Rehab Session', '2099-01-05', 1000, 0, 1000, 0, 'Cash', '', 1000, 'Rajeev Kumar Roy']);
                 const totals = finTotalsForMonth(mk);
-                // UNIFIED (2026-12-11): saving = collection - expenditure;
-                // unpaid commission is a memo (payable), not deducted.
+                
+                
                 return totals.commission === 200 && totals.collection === 1000 && totals.saving === 1000 && totals.commissionPayable === 200;
             } finally {
                 globalData.length = 0; globalData.push(...prevGlob);
@@ -26332,7 +26392,7 @@ window.unlockApp = function() {
                     document.getElementById('en-doctor').value = 'Dr Ravi';
                 }
 
-                // Case 1: Package unchecked -> Regular Enrollment + Session 1 attended + blocks immediate duplicate
+                
                 const pkgChk = document.getElementById('en-is-package');
                 if (pkgChk) { pkgChk.checked = false; window.toggleEnrollPackageMode(); }
                 window._enrollSubmitLock = false;
@@ -26341,7 +26401,7 @@ window.unlockApp = function() {
                 const regPayloads = syncedPayloads.filter(p => p && p.action === 'enrollPatient');
                 const regularOk = Boolean(regPat && regPat.logs.length === 1 && regPat.logs[0][7] === 'Enrollment + Session 1' && regPayloads.length === 1 && regPayloads[0].isPackage === false);
 
-                // Attempt duplicate enrollment of same patient -> must block without adding second row
+                
                 window._enrollSubmitLock = false;
                 document.getElementById('en-name').value = 'Bimla Test';
                 document.getElementById('en-id').value = 'PHC98/1002';
@@ -26353,7 +26413,7 @@ window.unlockApp = function() {
                 const afterDupEnrollPayloads = syncedPayloads.filter(p => p && p.action === 'enrollPatient');
                 const dupBlocked = (afterDupEnrollPayloads.length === 1 && !patientLookup['Mrs. Bimla Test']?.logs[1]);
 
-                // Case 2: Package checked -> Enrollment (Package) + Session 1 attended + Baseline VAS & Body Chart sync
+                
                 if (pkgChk) { pkgChk.checked = true; window.toggleEnrollPackageMode(); }
                 const enVasEnabledPre = document.getElementById('en-vas-enabled')?.checked === false;
                 let bcVasSyncOk = true;
@@ -26397,7 +26457,7 @@ window.unlockApp = function() {
                     pkgPayload && pkgPayload.isPackage === true && pkgPayload.markFirstSessionAttended === true && pkgPayload.vasScore === 7
                 );
 
-                // Verify local Daily Registry paints Regular once (₹300) + Package once (₹2700) = 2 visits, 0 payment_only rows, ₹3,000 total
+                
                 globalData.length = 0;
                 globalData.push(...regPat.logs, ...pkgPat.logs);
                 const regDateEl = document.getElementById('registry-date-input');
@@ -26453,14 +26513,14 @@ window.unlockApp = function() {
                 localStorage.setItem('prism_screensaver_idle_ms', '60000');
                 if (lockEl) lockEl.classList.add('hidden');
 
-                // 1. Pausing auto-logout updates Settings badge while keeping front-page pill hidden
+                
                 toggleAutoLogoutPause();
                 const pillEl = document.getElementById('auto-logout-paused-pill');
                 const pillHidden = !pillEl || (getComputedStyle(pillEl).display === 'none' && pillEl.classList.contains('hidden'));
                 const badgePausedOk = document.getElementById('auto-logout-pause-badge')?.innerText === 'Paused';
                 if (!pillHidden || !badgePausedOk) throw new Error(`Pill/Settings mismatch: pillHidden=${pillHidden}, badge=${document.getElementById('auto-logout-pause-badge')?.innerText}`);
 
-                // 2. Interactive session sets pending welcome & showWelcomeScreen displays welcome mode
+                
                 window._csTestingMode = false;
                 startNewSession('Dr Ravi', 'Password', 'SESS-WS59', true);
                 const pendingSetOk = window._pendingWelcomeScreen === true;
@@ -26475,7 +26535,7 @@ window.unlockApp = function() {
                 );
                 if (!pendingSetOk || !welcomeShownOk) throw new Error(`Welcome check failed: pending=${pendingSetOk}, mode=${wsEl?.getAttribute('data-mode')}, user=${shownUser}`);
 
-                // 3. After hiding welcome, exceeding 60s idle auto-starts screensaver even when auto-logout is paused
+                
                 window.hideWelcomeScreensaver(true);
                 updateLastActivity(Date.now() - 65000);
                 checkInactivity();
@@ -26486,7 +26546,7 @@ window.unlockApp = function() {
                 );
                 if (!autoSaverOk) throw new Error(`Auto-screensaver check failed: disp=${wsEl?.style.display}, mode=${wsEl?.getAttribute('data-mode')}`);
 
-                // 4. Cycling timeout updates Settings label
+                
                 if (typeof window.cycleScreensaverTimeout === 'function') window.cycleScreensaverTimeout();
                 const cycledVal = document.getElementById('screensaver-idle-badge')?.innerText;
                 if (cycledVal !== 'Auto \u2022 2m') throw new Error(`Cycle badge mismatch: ${cycledVal}`);
@@ -26592,7 +26652,7 @@ window.unlockApp = function() {
                 window.syncToBackend = () => Promise.resolve({ status: 'ok', packageId: 'PHC99/1001/PKG26/01' });
                 window.showEnrollmentSuccessPopup = () => {};
 
-                // Enroll with regular rate 300, 10-session pkg with 300 discount => 270/session
+                
                 document.getElementById('en-salutation').value = 'Mrs.';
                 document.getElementById('en-name').value = 'Rate Revert Patient';
                 document.getElementById('en-gender').value = 'Female';
@@ -26620,7 +26680,7 @@ window.unlockApp = function() {
                     p && getPatientRegularRate(p) === 300 && getPatientEffectiveRate(p) === 270 && p.baseRate === 270
                 );
 
-                // Consume remaining 9 sessions (package ends 10/10)
+                
                 selectedPatientName = p.name;
                 updatePatientWorkspaceUI(p.name, p, false);
                 const rateDuringPkg = Number(document.getElementById('base-rate-display')?.value);
@@ -26637,7 +26697,7 @@ window.unlockApp = function() {
                     rateAfterPkgEnd === 300
                 );
 
-                // Temporary 10% discount on a post-package session charges 270 but keeps regular rate 300
+                
                 selectedDates = ['2026-12-01'];
                 document.getElementById('session-payment-mode').value = 'Cash';
                 document.getElementById('session-discount-pct').value = '10';
@@ -26689,7 +26749,7 @@ window.unlockApp = function() {
                 const hintRegular = (document.getElementById('advance-remaining-hint')?.textContent || '').toUpperCase();
                 const okRegular = badgeRegular.includes('SETTLED') && hintRegular.includes('REGULAR') && !hintRegular.includes('DUE') && !hintRegular.includes('WALLET');
 
-                // With wallet credit only (even ₹1,000 or stale backend sessionsRemaining: 2 on a Regular account) => shows Wallet Balance, NEVER Active Package
+                
                 patientLookup['Mr. Tiwari Test'].walletBalance = 1000;
                 patientLookup['Mr. Tiwari Test'].sessionsRemaining = 2;
                 selectPatient('Mr. Tiwari Test');
@@ -26699,7 +26759,7 @@ window.unlockApp = function() {
                 const modeAfterSelect = document.getElementById('session-payment-mode')?.value;
                 const okWallet = hintWallet.includes('WALLET BALANCE: ₹1,000') && !hintWallet.includes('ACTIVE PACKAGE') && !hintWallet.includes('2 SESSIONS') && badgeWallet.includes('WALLET: ₹1,000') && modeAfterSelect === 'Cash';
 
-                // With due => shows only Due
+                
                 patientLookup['Mr. Tiwari Test'].walletBalance = 0;
                 patientLookup['Mr. Tiwari Test'].sessionsRemaining = 0;
                 patientLookup['Mr. Tiwari Test'].outstandingDue = 700;
@@ -26708,7 +26768,7 @@ window.unlockApp = function() {
                 const hintWithDue = (document.getElementById('advance-remaining-hint')?.textContent || '').toUpperCase();
                 const okWithDue = badgeWithDue.includes('DUE: ₹700') && hintWithDue.includes('DUE: ₹700') && !hintWithDue.includes('TODAY:');
 
-                // Exhausted 0/10 package patient & Regular wallet-only patient (Vinita ₹200 / Tiwari ₹1,000) are NOT shown in Package Ending Soon, and rate recovers 270 -> 300 even when completed
+                
                 const niraLogs = [['2026-11-18T10:00:00', 'POC26/1084', 'Mrs. Nira kumari', '', '', '', 'Knee OA', 'Enrollment', '2026-11-18', 270, 10, 2700, 300, 'UPI', '', 2700, 'Dr Ravi']];
                 for (let d = 1; d <= 9; d++) niraLogs.push(['2026-11-' + String(18 + d).padStart(2, '0') + 'T10:00:00', 'POC26/1084', 'Mrs. Nira kumari', '', '', '', 'Knee OA', 'Rehab Session', '2026-11-' + String(18 + d).padStart(2, '0'), 270, 0, 0, 0, 'Wallet', '', 0, 'Dr Ravi']);
                 patientLookup['Mrs. Nira Exhausted'] = {
@@ -26761,16 +26821,16 @@ window.unlockApp = function() {
                     'Dr. Pct Test|POC': { mode: 'percent', value: 20 }
                 };
 
-                // Monthly calculation counts 2 active days * 500 = 1000 for Dr. Daily Test + 20% * 500 = 100 => 1100
+                
                 const monthTotals = finTotalsForMonth('2026-12');
                 const monthOk = monthTotals.commission === 1100;
 
-                // Daily calculation on 2026-12-01 gives 500 (Dr. Daily Test) + 100 (Dr. Pct Test) = 600
+                
                 const day1 = finDailyCommissionData('2026-12-01');
                 const day2 = finDailyCommissionData('2026-12-03');
                 const dayMathOk = day1.totalCommission === 600 && day1.rows.length === 2 && day2.totalCommission === 500;
 
-                // Render Finance Daily Commission UI
+                
                 if (document.getElementById('fin-month')) document.getElementById('fin-month').value = '2026-12';
                 if (document.getElementById('fin-daily-date')) document.getElementById('fin-daily-date').value = '2026-12-01';
                 renderFinanceTab();
@@ -26779,7 +26839,7 @@ window.unlockApp = function() {
                 const monthDailyTxt = document.getElementById('fin-month-daily-body')?.textContent || '';
                 const finUiOk = badgeTxt.includes('₹600') && bodyTxt.includes('Dr. Daily Test') && bodyTxt.includes('/ day') && monthDailyTxt.includes('03-12-2026');
 
-                // Admin sees Visit Registry expenditure bar; Therapist does NOT
+                
                 if (regDateEl) regDateEl.value = '2026-12-01';
                 renderRegistryExpenditureSummary('2026-12-01');
                 const regCard = document.getElementById('reg-expenditure-card');
@@ -26836,7 +26896,7 @@ window.unlockApp = function() {
         return { total: results.length, passed, failed, results };
     };
 
-    // Auto-bind DOM listeners cleanly on load
+    
     document.addEventListener('DOMContentLoaded', function () {
         const regDateEl = document.getElementById('en-reg-date');
         if (regDateEl) {

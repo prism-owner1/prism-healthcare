@@ -8,9 +8,7 @@
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     
-    <style id="prism-boot-critical">
-        #lock-screen .lock-card{visibility:hidden!important}
-html.prism-ready #lock-screen .lock-card{visibility:visible!important}
+    <style id="prism-boot-critical">#tab-overview{visibility:hidden!important}#tab-overview.dash-only-done{visibility:visible!important}
         html { background: #fdf2f8; font-synthesis: none; }
         body { font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-weight: 400; }
         body { margin: 0; }
@@ -32,7 +30,10 @@ html.prism-ready #lock-screen .lock-card{visibility:visible!important}
         html:not(.prism-ready) .bg-logo-image { visibility: hidden !important; }
         #cs-welcome-screensaver:not(.cs-ws-visible) { display: none !important; }
         #prism-screensaver:not(.show) { display: none !important; }
-        #lock-screen#lock-screen .lock-card { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0,1fr) 470px; align-items: center; gap: 48px; width: min(1180px,94vw); max-width: 1180px; background: transparent; border: 0; box-shadow: none; padding: 0; margin: auto; box-sizing: border-box; }
+#lock-screen #lock-mpin-input{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:56px!important;opacity:0!important;z-index:30!important;pointer-events:auto!important;cursor:text!important;-webkit-tap-highlight-color:transparent}
+        #lock-screen .lock-mpin-input-container{position:relative!important;z-index:5!important}
+        #prism-screensaver:not(.show),#cs-welcome-screensaver:not(.cs-ws-visible){display:none!important;pointer-events:none!important}
+                #lock-screen#lock-screen .lock-card { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0,1fr) 470px; align-items: center; gap: 48px; width: min(1180px,94vw); max-width: 1180px; background: transparent; border: 0; box-shadow: none; padding: 0; margin: auto; box-sizing: border-box; }
         #lock-screen#lock-screen .lock-sphere { display: none !important; }
         #lock-screen#lock-screen .lock-welcome-pane { display: block; background: transparent; border: 0; padding: 0 0 0 2%; text-align: left; }
         #lock-screen#lock-screen .lock-welcome-top { display: none !important; }
@@ -67,7 +68,17 @@ html.prism-ready #lock-screen .lock-card{visibility:visible!important}
             #lock-screen#lock-screen .mpin-box { width: 58px; height: 56px; }
         }
     </style>
-    <script id="prism-boot-auth-check">
+    <script id="prism-pin-fallback">
+window.__prismPinVisible=false;
+window.renderMPinDots=function(){var i=document.getElementById('lock-mpin-input');if(!i)return;var v=i.value.replace(/\D/g,'').substring(0,4);i.value=v;var b=document.querySelectorAll('#lock-mpin-dots .mpin-box');b.forEach(function(x,n){x.classList.remove('filled','active');if(v[n]){x.classList.add('filled');x.textContent=window.__prismPinVisible?v[n]:'\u2022';}else{x.textContent='';}});if(v.length<4&&b[v.length])b[v.length].classList.add('active');if(v.length===4&&window.__prismPinAuto!==v){window.__prismPinAuto=v;setTimeout(function(){if(typeof window.checkMPinLogin==='function')window.checkMPinLogin();},60);}};
+window.toggleMPinVisibility=function(){window.__prismPinVisible=!window.__prismPinVisible;window.renderMPinDots();var i=document.getElementById('lock-mpin-input');if(i)i.focus();};
+window.showMPinPanel=function(){var p=document.getElementById('lock-mpin-panel'),w=document.getElementById('lock-password-panel');if(p)p.classList.remove('hidden');if(w)w.classList.add('hidden');var a=document.getElementById('lock-tab-mpin'),b=document.getElementById('lock-tab-password');if(a){a.classList.add('is-active');a.setAttribute('aria-selected','true');}if(b){b.classList.remove('is-active');b.setAttribute('aria-selected','false');}var i=document.getElementById('lock-mpin-input');if(i){i.value='';window.__prismPinAuto='';window.renderMPinDots();setTimeout(function(){i.focus();},80);}};
+window.showPasswordLogin=function(){var p=document.getElementById('lock-mpin-panel'),w=document.getElementById('lock-password-panel');if(p)p.classList.add('hidden');if(w)w.classList.remove('hidden');var a=document.getElementById('lock-tab-mpin'),b=document.getElementById('lock-tab-password');if(a){a.classList.remove('is-active');a.setAttribute('aria-selected','false');}if(b){b.classList.add('is-active');b.setAttribute('aria-selected','true');}var u=document.getElementById('lock-username');if(u)setTimeout(function(){u.focus();},80);};
+window.__prismPinCheckFallback=function(){var i=document.getElementById('lock-mpin-input');if(!i||i.value.length<4)return;var e=document.getElementById('lock-error');if(e)e.textContent='Loading, please wait...';var n=0;var t=setInterval(function(){n++;if(typeof window.checkMPinLogin==='function'&&window.checkMPinLogin!==window.__prismPinCheckFallback){clearInterval(t);window.checkMPinLogin();}else if(n>40){clearInterval(t);if(e)e.textContent='Please refresh the page and try again.';}},250);};
+window.checkMPinLogin=window.__prismPinCheckFallback;
+document.addEventListener('DOMContentLoaded',function(){var i=document.getElementById('lock-mpin-input');if(!i)return;var c=i.closest('.lock-mpin-input-container');if(c)c.addEventListener('pointerdown',function(){setTimeout(function(){i.focus();},0);});i.addEventListener('input',function(){window.renderMPinDots();});var lock=document.getElementById('lock-screen');if(lock&&getComputedStyle(lock).display!=='none')setTimeout(function(){i.focus();},250);});
+</script>
+<script id="prism-boot-auth-check">
     (function () {
         
         
@@ -3503,7 +3514,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
 </script>
 
     
-</head>
+<script>setInterval(function(){var o=document.getElementById("tab-overview");if(o&&document.getElementById("dash-stats"))o.classList.add("dash-only-done")},200)</script></head>
 
 <body class="text-slate-900 min-h-screen flex">
     
@@ -3740,7 +3751,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                     <div id="live-date-text" class="text-[9px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mb-0.5"></div>
                     
                     <div id="live-time-text" class="text-base font-black text-slate-900 dark:text-slate-100 tracking-wider"></div>
-                    <div id="pms-version-marker" class="text-[8px] font-black uppercase tracking-widest text-slate-400 mt-1">v19Dec-EXDEL15</div>
+                    <div id="pms-version-marker" class="text-[8px] font-black uppercase tracking-widest text-slate-400 mt-1">v20Dec-APPTCOL</div>
                 </div>
                 
                 <div class="sidebar-bottom-collapsed hidden flex-col items-center justify-center p-2.5 bg-gradient-to-br from-indigo-50/60 to-emerald-50/30 dark:from-slate-900 dark:to-indigo-950/30 rounded-2xl border border-indigo-100/70 dark:border-slate-800 shadow-sm cursor-pointer" onclick="toggleSidebarCollapse()" title="Clinical Cloud Active (Click to expand)">
@@ -8235,23 +8246,23 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
 
     
         <div id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-slate-950/90 border-t border-slate-200/90 dark:border-slate-800/90 py-1.5 grid grid-cols-5 items-center z-50 shadow-[0_-8px_25px_rgba(15,23,42,0.08)] backdrop-blur-2xl">
-            <button onclick="switchTab('overview', this); closeMobileMoreSheet();" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-[8.5px] font-black uppercase transition-all mobile-nav-active cursor-pointer">
+            <button onclick="switchTab('overview', this); closeMobileMoreSheet();" data-mobile-tab="overview" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-[8.5px] font-black uppercase transition-all mobile-nav-active cursor-pointer">
                 <i data-lucide="layout-grid" class="w-5 h-5 transition-transform duration-200"></i>
                 <span>Home</span>
             </button>
-            <button onclick="switchTab('enroll', this); closeMobileMoreSheet();" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-[8.5px] font-black uppercase transition-all cursor-pointer">
+            <button onclick="switchTab('enroll', this); closeMobileMoreSheet();" data-mobile-tab="enroll" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-[8.5px] font-black uppercase transition-all cursor-pointer">
                 <i data-lucide="user-plus" class="w-5 h-5 transition-transform duration-200"></i>
                 <span>Enroll</span>
             </button>
-            <button onclick="switchTab('log-session', this); closeMobileMoreSheet();" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-[8.5px] font-black uppercase transition-all cursor-pointer">
+            <button onclick="switchTab('log-session', this); closeMobileMoreSheet();" data-mobile-tab="log-session" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-[8.5px] font-black uppercase transition-all cursor-pointer">
                 <i data-lucide="calendar-plus" class="w-5 h-5 transition-transform duration-200"></i>
                 <span>Log</span>
             </button>
-            <button onclick="switchTab('appointments', this); closeMobileMoreSheet();" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-[8.5px] font-black uppercase transition-all cursor-pointer" title="Appointments">
+            <button onclick="switchTab('appointments', this); closeMobileMoreSheet();" data-mobile-tab="appointments" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-[8.5px] font-black uppercase transition-all cursor-pointer" title="Appointments">
                 <i data-lucide="calendar-days" class="w-5 h-5 transition-transform duration-200"></i>
                 <span>Appts</span>
             </button>
-            <button id="mobile-more-btn" onclick="toggleMobileMoreSheet()" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-[8.5px] font-black uppercase transition-all cursor-pointer">
+            <button id="mobile-more-btn" data-mobile-tab="more" onclick="toggleMobileMoreSheet()" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-1 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-[8.5px] font-black uppercase transition-all cursor-pointer">
                 <i data-lucide="more-horizontal" class="w-5 h-5 transition-transform duration-200"></i>
                 <span id="mobile-more-btn-label">More</span>
             </button>
@@ -8323,7 +8334,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
         </div>
     </div>
 
-    <script src="app-main.js?v=EXDEL15-20261219"></script>
+    <script src="app-main.js?v=PINVERIFY-20261220"></script>
     
     <script>
 
@@ -9064,8 +9075,8 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
       '.appt-btn{transition:all .12s}.appt-btn:hover{filter:brightness(1.06)}',
       '.appt-sheet input:focus,#appt-active-search:focus{border-color:#037fc0!important;box-shadow:0 0 0 3px rgba(37,99,235,.16)}',
       '#mobile-bottom-nav .mobile-nav-btn[title="Appointments"]:hover{color:#037fc0!important}',
-      '#mobile-bottom-nav .mobile-nav-btn[title="Appointments"].mobile-nav-active{color:#037fc0!important}',
-      '#mobile-bottom-nav .mobile-nav-btn[title="Appointments"].mobile-nav-active svg{color:#037fc0!important}',
+      '#mobile-bottom-nav .mobile-nav-btn[title="Appointments"].mobile-nav-active{color:#02034e!important}',
+      '#mobile-bottom-nav .mobile-nav-btn[title="Appointments"].mobile-nav-active svg{color:#02034e!important}',
       
       '.appt-block.cancelled{opacity:.45;text-decoration:line-through}',
       '#appt-root .appt-grid,#appt-root .a2-tl-card,#appt-root .appt-dayhead,#appt-root .appt-cell,.appt-block,.a2-tl-row{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
@@ -9090,7 +9101,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
       '.appt-new-chip{display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #fde68a;border-radius:999px;padding:1px 7px;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;vertical-align:1px}',
       '.appt-block.appt-highlight{outline:3px solid #037fc0;outline-offset:1px;box-shadow:0 0 0 5px rgba(37,99,235,.25)}',
       '.appt-cell.appt-highlight{background:#cdeaf7!important}',
-      '.nav-final-pill.active[data-nav-tab="appointments"]{color:#037fc0!important}',
+      '.nav-final-pill.active[data-nav-tab="appointments"]{color:#02034e!important}',
       '.appt-btn{padding:9px 14px;border-radius:12px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;border:none}',
       '.appt-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
       '.appt-actions .appt-act{display:flex;align-items:center;justify-content:center;min-height:40px;padding:9px 8px;border:none;border-radius:12px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;font-family:inherit;text-align:center;line-height:1.2;transition:filter .12s,transform .12s}',
@@ -10902,7 +10913,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
     <div id="dash-period-body"></div>
   </div>
 </div>
-<script id="dashboard-only-script" src="dashboard.js?v=EXDEL15-20261219"></script>
+<script id="dashboard-only-script" src="dashboard.js?v=GRAPH-20261220"></script>
 
 <script id="nav-final-script" src="nav-final.js?v=UIFIX15-20261215"></script>
 
@@ -11346,7 +11357,7 @@ button.bg-indigo-500,button.bg-indigo-600,button.bg-indigo-700,button.bg-blue-50
   background:var(--prism-blue-d)!important;filter:none!important}button[class*="hover:bg-indigo-"]:hover,button[class*="hover:bg-blue-"]:hover,button[class*="hover:bg-emerald-"]:hover,button[class*="hover:bg-teal-"]:hover,button[class*="hover:bg-violet-"]:hover,button[class*="hover:bg-purple-"]:hover{
   background:var(--prism-blue-d)!important}.text-indigo-500,.text-indigo-600,.text-indigo-700{color:var(--prism-blue)!important}.focus\:border-indigo-500:focus,.focus\:border-blue-500:focus{border-color:var(--prism-blue)!important}input:focus,select:focus,textarea:focus{border-color:var(--prism-blue)!important;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
 #tab-overview .dash-stat{border-radius:20px!important;color:var(--prism-ink)!important;min-height:196px;padding:20px 22px 22px!important}#tab-overview .dash-stat::before,#tab-overview .dash-stat::after{display:none!important}#tab-overview .dash-stat.teal{background:#d8edb8!important}#tab-overview .dash-stat.blue{background:#b7e3d8!important}#tab-overview .dash-stat.green{background:#c3d9f6!important}#tab-overview .dash-stat.red{background:#f8caca!important}#tab-overview .dash-stat.red .dash-stat-value{color:#b91c1c!important}#tab-overview .dash-stat.red .dash-stat-ico{color:#b91c1c!important}#tab-overview .dash-stat.red .dash-stat-mini i.dark{background:#b91c1c}#tab-overview .dash-stat-ico{width:44px;height:44px;border-radius:50%!important;background:rgba(255,255,255,.75)!important;color:var(--prism-ink)!important}#tab-overview .dash-stat-dots{width:40px;height:40px;flex:none;border-radius:50%;border:1.5px solid rgba(255,255,255,.85);
-  display:flex;align-items:center;justify-content:center;font-weight:800;letter-spacing:2px;font-size:13px;color:var(--prism-ink)}#tab-overview .dash-delta{background:rgba(255,255,255,.65)!important;color:var(--prism-ink)!important;margin-left:auto}#tab-overview .dash-stat-label{color:var(--prism-ink)!important;text-transform:none!important;letter-spacing:0!important;font-size:16.5px!important;font-weight:550!important;margin-top:24px!important;opacity:1!important}#tab-overview .dash-stat-value{color:var(--prism-ink)!important;font-size:31px!important;font-weight:750!important;margin-top:26px!important}#tab-overview .dash-stat-sub{color:var(--prism-ink)!important;max-width:62%}#tab-overview .dash-stat-sub *{color:var(--prism-ink)!important}#tab-overview .dash-stat-mini{position:absolute;right:20px;bottom:20px;display:flex;align-items:flex-end;gap:5px;height:64px;pointer-events:none}#tab-overview .dash-stat-mini i{display:block;width:9px;border-radius:5px;background:rgba(255,255,255,.82)}#tab-overview .dash-stat-mini i.dark{background:var(--prism-ink)}#tab-overview .dash-splitbar{background:rgba(255,255,255,.55)!important;max-width:62%}#tab-overview .dash-splitbar i{background:var(--prism-blue)!important}#tab-overview .dash-splitbar i:last-child{background:#f08a24!important}#tab-overview .dash-card{background:#f7faf8!important;border:1px solid #e2eae6!important;border-radius:24px!important}#tab-overview .dash-head-ico.teal{background:#d9ecf7!important;color:var(--prism-blue)!important}#tab-overview .dash-head-ico.purple{background:#c3d9f6!important;color:var(--prism-blue-d)!important}#tab-overview .dash-seg{background:#eef3f0!important;border:1px solid #e0e8e3}#tab-overview .dash-seg button.active{background:#0b3d3a!important;color:#fff!important;box-shadow:none!important}#tab-overview .dash-today-count{background:var(--prism-blue)!important}#tab-overview .dash-viewall{background:#d9ecf7!important;color:var(--prism-blue-d)!important}#tab-overview .dash-viewall:hover{background:#c3d9f6!important}#tab-overview .dash-coll.today{background:#d8edb8!important;color:var(--prism-ink)!important}#tab-overview .dash-coll.month{background:#c3d9f6!important;color:var(--prism-ink)!important}#tab-overview .dash-coll.year{background:#f6c9c9!important;color:var(--prism-ink)!important}#tab-overview .dash-today-names li{border-color:#e2eae6!important;border-radius:16px!important}#tab-overview .dash-bar:focus path{stroke:var(--prism-blue)!important}.dash-period-actual{background:var(--prism-blue)!important}.dash-period-branch.poc{background:#e3f0f7!important;border-color:#bcdcf0!important;color:#02567f!important}.dash-period-branch.phc{background:#fdf0e0!important;border-color:#f6d3ab!important;color:#8a4d08!important}.tim-branch-seg.poc{background:var(--prism-blue)!important}.tim-branch-seg.phc{background:#f08a24!important}.tim-branch-dot.poc{background:var(--prism-blue)!important}.tim-branch-dot.phc{background:#f08a24!important}.tim-branch-amt.poc{color:var(--prism-blue)!important}.tim-branch-amt.phc{color:#d96f0d!important}
+  display:flex;align-items:center;justify-content:center;font-weight:800;letter-spacing:2px;font-size:13px;color:var(--prism-ink)}#tab-overview .dash-delta{background:rgba(255,255,255,.65)!important;color:var(--prism-ink)!important;margin-left:auto}#tab-overview .dash-stat-label{color:var(--prism-ink)!important;text-transform:none!important;letter-spacing:0!important;font-size:16.5px!important;font-weight:550!important;margin-top:24px!important;opacity:1!important}#tab-overview .dash-stat-value{color:var(--prism-ink)!important;font-size:31px!important;font-weight:750!important;margin-top:26px!important}#tab-overview .dash-stat-sub{color:var(--prism-ink)!important;max-width:62%}#tab-overview .dash-stat-sub *{color:var(--prism-ink)!important}#tab-overview .dash-stat-mini{position:absolute;right:20px;bottom:20px;display:flex;align-items:flex-end;gap:5px;height:64px;pointer-events:none}#tab-overview .dash-stat-mini i{display:block;width:9px;border-radius:5px;background:rgba(255,255,255,.82)}#tab-overview .dash-stat-mini i.dark{background:var(--prism-ink)}#tab-overview .dash-splitbar{background:rgba(255,255,255,.55)!important;max-width:62%}#tab-overview .dash-splitbar i{background:repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 4px,transparent 4px 16px),#0284c7!important}#tab-overview .dash-splitbar i:last-child{background:repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 4px,transparent 4px 16px),#f97316!important}#tab-overview .dash-card{background:#f7faf8!important;border:1px solid #e2eae6!important;border-radius:24px!important}#tab-overview .dash-head-ico.teal{background:#d9ecf7!important;color:var(--prism-blue)!important}#tab-overview .dash-head-ico.purple{background:#c3d9f6!important;color:var(--prism-blue-d)!important}#tab-overview .dash-seg{background:#eef3f0!important;border:1px solid #e0e8e3}#tab-overview .dash-seg button.active{background:#0b3d3a!important;color:#fff!important;box-shadow:none!important}#tab-overview .dash-today-count{background:var(--prism-blue)!important}#tab-overview .dash-viewall{background:#d9ecf7!important;color:var(--prism-blue-d)!important}#tab-overview .dash-viewall:hover{background:#c3d9f6!important}#tab-overview .dash-coll.today{background:#d8edb8!important;color:var(--prism-ink)!important}#tab-overview .dash-coll.month{background:#c3d9f6!important;color:var(--prism-ink)!important}#tab-overview .dash-coll.year{background:#f6c9c9!important;color:var(--prism-ink)!important}#tab-overview .dash-today-names li{border-color:#e2eae6!important;border-radius:16px!important}#tab-overview .dash-bar:focus path{stroke:var(--prism-blue)!important}.dash-period-actual{background:var(--prism-blue)!important}.dash-period-branch.poc{background:#e3f0f7!important;border-color:#bcdcf0!important;color:#02567f!important}.dash-period-branch.phc{background:#fdf0e0!important;border-color:#f6d3ab!important;color:#8a4d08!important}.tim-branch-seg.poc{background:var(--prism-blue)!important}.tim-branch-seg.phc{background:#f08a24!important}.tim-branch-dot.poc{background:var(--prism-blue)!important}.tim-branch-dot.phc{background:#f08a24!important}.tim-branch-amt.poc{color:var(--prism-blue)!important}.tim-branch-amt.phc{color:#d96f0d!important}
 #tab-appointments .appt-chip.on{background:var(--prism-blue)!important;border-color:var(--prism-blue)!important;color:#fff!important}#tab-appointments .a2-stat{border-radius:20px!important;border:0!important;color:var(--prism-ink)!important}#tab-appointments .a2-stats>.a2-stat:nth-child(1){background:#d8edb8!important}#tab-appointments .a2-stats>.a2-stat:nth-child(2){background:#b7e3d8!important}#tab-appointments .a2-stats>.a2-stat:nth-child(3){background:#f6c9c9!important}#tab-appointments .a2-stats>.a2-stat:nth-child(4){background:#c3d9f6!important}#tab-appointments .a2-stats>.a2-stat:nth-child(5){background:#fde8c8!important}#tab-appointments .a2-stat-icon{background:rgba(255,255,255,.75)!important;color:var(--prism-ink)!important;border-radius:50%!important}#tab-appointments button[class*="from-indigo-"],#tab-appointments .appt-btn{background:var(--prism-blue)!important;color:#fff!important}#tab-appointments .a2-datebtn.on,#tab-appointments .a2-datebtn.active{background:var(--prism-blue)!important;color:#fff!important}#tab-appointments .glass-card{background:#f7faf8!important}#tab-appointments .a2-book{background:var(--prism-blue)!important;color:#fff!important}#tab-appointments .a2-remind button{background:#25D366!important;color:#fff!important}
 @media (max-width:768px){#tab-overview .dash-stat{min-height:168px}#tab-overview .dash-stat-value{font-size:25px!important}#tab-overview .dash-stat-sub{max-width:58%}}
 #tab-overview .dash-greet{margin-bottom:14px!important;gap:12px}#tab-overview #overview-greeting-text{font-size:24px!important}#tab-overview .dash-greet-sub{font-size:13px;margin-top:3px!important}#tab-overview .dash-quick{gap:8px}#tab-overview .dash-btn{min-height:38px;padding:0 16px;border-radius:14px;font-size:13.5px}#tab-overview .dash-stats{gap:14px;margin-bottom:14px}#tab-overview .dash-stat{min-height:148px;padding:16px 18px!important;border-radius:18px!important}#tab-overview .dash-stat-ico{width:36px;height:36px}#tab-overview .dash-stat-ico svg{width:18px;height:18px}#tab-overview .dash-stat-dots{width:32px;height:32px;font-size:11px}#tab-overview .dash-delta{font-size:11px;padding:3px 8px}#tab-overview .dash-stat-label{font-size:14px!important;margin-top:12px!important}#tab-overview .dash-stat-value{font-size:26px!important;margin-top:8px!important}#tab-overview .dash-stat-sub{font-size:12px;padding-top:6px}#tab-overview .dash-stat-sub *{font-size:12px!important}#tab-overview .dash-stat-mini{right:16px;bottom:14px;height:42px;gap:4px}#tab-overview .dash-stat-mini i{width:7px}
@@ -12303,6 +12314,194 @@ var ov=document.getElementById('cs-welcome-screensaver');
 if(ov&&window.MutationObserver){new MutationObserver(guard).observe(ov,{attributes:true,attributeFilter:['data-mode','class','style']});}
 }
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',init);}else{init();}
+})();
+</script>
+<style id="prism-mobile-nav-fix-style">
+@media(max-width:1023px){
+#mobile-more-sheet .more-sheet-item{color:#000!important}
+#mobile-more-sheet .more-sheet-item>div:nth-child(2)>div:first-child,#mobile-more-sheet .more-sheet-item>div:nth-child(2)>span:first-child{color:#000!important;-webkit-text-fill-color:#000!important}
+#mobile-more-sheet .more-sheet-item>div:nth-child(2)>div:nth-child(2),#mobile-more-sheet .more-sheet-item>div:nth-child(2)>span:nth-child(2){color:#475569!important;-webkit-text-fill-color:#475569!important}
+#mobile-bottom-nav .mobile-nav-btn{color:#94a3b8!important;background:transparent!important}
+#mobile-bottom-nav .mobile-nav-btn svg,#mobile-bottom-nav .mobile-nav-btn i,#mobile-bottom-nav .mobile-nav-btn span{color:#94a3b8!important}
+body #mobile-bottom-nav .mobile-nav-btn.mobile-nav-active,body #mobile-bottom-nav .mobile-nav-btn[title="Appointments"].mobile-nav-active{color:#02034e!important;background:#eef2ff!important}
+body #mobile-bottom-nav .mobile-nav-btn.mobile-nav-active svg,body #mobile-bottom-nav .mobile-nav-btn.mobile-nav-active i,body #mobile-bottom-nav .mobile-nav-btn.mobile-nav-active span,body #mobile-bottom-nav .mobile-nav-btn[title="Appointments"].mobile-nav-active svg{color:#02034e!important}
+}
+</style>
+<script id="prism-mobile-nav-fix-script">
+(function(){
+var direct={overview:1,enroll:1,'log-session':1,appointments:1};
+var moreNames={patients:'Patients',billing:'Billing','visit-registry':'Registry',exercises:'Exercises',inquiry:'Inquiries',audit:'Audit',finance:'Finance',reconcile:'Reconcile'};
+function currentTab(){var secs=document.querySelectorAll('section[id^="tab-"]');for(var i=0;i<secs.length;i++){if(!secs[i].classList.contains('section-hidden'))return secs[i].id.replace(/^tab-/,'');}return 'overview';}
+function sync(tab){
+tab=tab||currentTab();
+var sheet=document.getElementById('mobile-more-sheet');
+var sheetOpen=sheet&&!sheet.classList.contains('hidden')&&getComputedStyle(sheet).display!=='none';
+var want=sheetOpen?'more':(direct[tab]?tab:'more');
+var bs=document.querySelectorAll('#mobile-bottom-nav .mobile-nav-btn[data-mobile-tab]');
+bs.forEach(function(b){var on=b.getAttribute('data-mobile-tab')===want;b.classList.toggle('mobile-nav-active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+var label=document.getElementById('mobile-more-btn-label');
+if(label)label.textContent=want==='more'?(moreNames[tab]||'More'):'More';
+}
+function wrap(){
+if(typeof window.switchTab!=='function'||window.switchTab.__prismNavFix)return;
+var orig=window.switchTab;
+var wrapped=function(id,btn){var r=orig.apply(this,arguments);sync();setTimeout(sync,60);setTimeout(sync,300);return r;};
+wrapped.__prismNavFix=true;window.switchTab=wrapped;
+}
+document.addEventListener('click',function(e){
+var nav=e.target.closest?e.target.closest('#mobile-bottom-nav .mobile-nav-btn[data-mobile-tab]'):null;
+if(nav){var t=nav.getAttribute('data-mobile-tab');if(t==='more'){setTimeout(function(){var sheet=document.getElementById('mobile-more-sheet');if(sheet&&!sheet.classList.contains('hidden'))sync('more');else sync();},80);}else{[0,80,300].forEach(function(ms){setTimeout(function(){sync(t);},ms);});}return;}
+var item=e.target.closest?e.target.closest('#mobile-more-sheet .more-sheet-item'):null;
+if(item){setTimeout(sync,80);setTimeout(sync,300);}
+},true);
+function init(){
+wrap();sync();
+var secs=document.querySelectorAll('section[id^="tab-"]');
+if(window.MutationObserver){var mo=new MutationObserver(function(){sync();});secs.forEach(function(sec){mo.observe(sec,{attributes:true,attributeFilter:['class']});});var sheet=document.getElementById('mobile-more-sheet');if(sheet)mo.observe(sheet,{attributes:true,attributeFilter:['class','style']});}
+setInterval(function(){wrap();sync();},700);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+window.__prismSyncMobileNav=sync;
+})();
+</script>
+
+<style id="prism-mobdash-style">
+#prism-mob-split,#prism-mob-alert,#prism-mob-actions,#prism-mob-active-row{display:none}
+@media(max-width:768px){
+body #tab-overview.section-hidden{display:none!important}
+body #tab-overview:not(.section-hidden){display:flex!important;flex-direction:column!important;gap:14px!important;background:linear-gradient(160deg,#fdf2f8 0%,#eff6ff 52%,#ecfdf5 100%)!important;border-radius:24px!important;padding:18px 14px 22px!important}
+body #tab-overview .dash-greet,body #tab-overview #overview-greeting-card{order:1;display:block!important;position:relative!important;text-align:left!important;background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(255,255,255,.55))!important;box-shadow:0 10px 26px rgba(2,3,78,.09)!important;border:1px solid rgba(255,255,255,.75)!important;border-radius:20px!important;padding:16px 18px 15px 22px!important;margin:0!important;overflow:hidden!important}
+body #tab-overview .dash-greet::before,body #tab-overview #overview-greeting-card::before{content:''!important;position:absolute!important;left:0!important;top:0!important;bottom:0!important;width:5px!important;background:linear-gradient(180deg,#ea580c,#f59e0b 55%,#02034e)!important;border-radius:20px 0 0 20px!important}
+body #tab-overview .dash-greet>div,body #tab-overview #overview-greeting-card>div{display:block!important;text-align:left!important}
+body #tab-overview .dash-greet-icon,body #tab-overview #overview-greeting-icon,body #tab-overview #overview-greeting-card>div:first-child,body #tab-overview #overview-user-badge,body #tab-overview .dash-greet-session{display:none!important}
+body #tab-overview #overview-greeting-text{font-size:23px!important;line-height:1.22!important;font-weight:800!important;letter-spacing:-.025em!important;width:100%!important;color:#02034e!important;text-align:left!important;margin:0!important}
+body #tab-overview .dash-greet-sub{font-size:13px!important;font-weight:600!important;color:#475569!important;text-align:left!important;margin-top:5px!important;letter-spacing:.01em!important}
+body #tab-overview .dash-stats{order:2;display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important;margin:0!important}
+body #tab-overview .dash-stat{border-radius:20px!important;padding:16px 14px!important;min-height:0!important;box-shadow:0 8px 22px rgba(2,3,78,.08)!important}
+body #tab-overview .dash-stat-ico{width:40px!important;height:40px!important;background:#fff!important;color:#02034e!important;box-shadow:0 4px 10px rgba(2,3,78,.10)!important}
+body #tab-overview .dash-stat-ico svg{stroke:#02034e!important;color:#02034e!important}
+body #tab-overview .dash-delta,body #tab-overview .dash-stat-dots,body #tab-overview .dash-stat-mini{display:none!important}
+body #tab-overview .dash-stat-label{font-size:11px!important;font-weight:700!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:#334155!important;margin-top:10px!important}
+body #tab-overview .dash-stat-value{font-size:24px!important;font-weight:800!important;color:#02034e!important;margin-top:3px!important;white-space:normal!important;word-break:break-word}
+body #tab-overview .dash-stat.red .dash-stat-value{color:#991b1b!important}
+body #tab-overview .dash-stat-sub{font-size:11.5px!important;color:#334155!important;max-width:none!important;padding-top:3px!important;line-height:1.4!important}
+body #tab-overview .dash-stat-sub *{font-size:11.5px!important;color:#334155!important}
+body #tab-overview .prism-mob-hide{display:block!important;visibility:visible!important;height:auto!important}
+body #tab-overview .dash-splitbar{display:flex!important;visibility:visible!important;height:10px!important;min-height:10px!important;border-radius:99px!important;overflow:hidden!important;background:#f1f5f9!important;margin-top:8px!important;max-width:none!important}
+body #tab-overview .dash-splitbar i{background:repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 4px,transparent 4px 16px),#0284c7!important}
+body #tab-overview .dash-splitbar i:last-child{background:repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 4px,transparent 4px 16px),#f97316!important}
+body #tab-overview .dash-grid{order:3;display:flex!important;flex-direction:column!important;gap:14px!important;margin:0!important}
+body #tab-overview #dash-chart-card{display:flex!important;flex-direction:column!important;background:#fff!important;border-radius:20px!important;padding:6px 0 14px!important;box-shadow:0 8px 22px rgba(2,3,78,.08)!important;border:0!important}
+body #tab-overview .dash-chart-wrap{display:block!important;visibility:visible!important;height:auto!important;min-height:0!important;padding:4px 8px 0!important}
+body #tab-overview .dash-chart-wrap svg{display:block!important;visibility:visible!important;height:auto!important;width:100%!important}
+body #tab-overview .dash-card-head{padding:12px 14px 2px!important}
+body #tab-overview .dash-card-head h2{font-size:14px!important;color:#02034e!important}
+body #tab-overview .dash-hint{font-size:11.5px!important;color:#475569!important}
+body #tab-overview .dash-legend{display:flex!important;padding:8px 14px 0!important;font-size:11.5px!important;color:#000!important;gap:16px!important}
+body #tab-overview .dash-seg button{min-height:32px!important;padding:0 12px!important;font-size:12px!important}
+body #tab-overview .dash-seg button.active{background:#02034e!important;color:#fff!important}
+body #tab-overview .dash-coll-strip{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;padding:10px 14px 2px!important}
+body #tab-overview .dash-coll{border-radius:14px!important;padding:10px!important}
+body #tab-overview .dash-coll-value{font-size:15px!important;color:#02034e!important}
+#prism-mob-split{display:block!important;padding:10px 14px 0}
+body #tab-overview #prism-mob-split .prism-mob-split-line{display:grid!important;grid-template-columns:1fr auto!important;width:100%!important;font-size:13px;font-weight:700;color:#000}
+#prism-mob-phc{margin-left:auto!important;text-align:right!important}
+#prism-mob-split .prism-mob-split-bar{display:flex;height:10px;border-radius:99px;overflow:hidden;margin-top:7px;background:#f1f5f9}
+#prism-mob-split .prism-mob-split-bar i{display:block;height:100%}
+#prism-mob-split .prism-mob-split-bar i:first-child{background:repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 4px,transparent 4px 16px),#0284c7}
+#prism-mob-split .prism-mob-split-bar i:last-child{background:repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 4px,transparent 4px 16px),#f97316}
+#prism-mob-alert{display:block!important;background:#fff7ed;border:1px solid #fed7aa;border-radius:16px;padding:13px 14px;font-size:13px;color:#000}
+#prism-mob-alert b{color:#9a3412}
+#prism-mob-alert span{display:block;color:#475569;font-size:12px;margin-top:2px}
+#prism-mob-actions{display:grid!important;grid-template-columns:1fr 1fr 1fr;gap:10px}
+body #tab-overview #prism-mob-actions .dash-btn,body #tab-overview #prism-mob-actions #dash-book-appt-btn{display:flex!important;align-items:center!important;justify-content:center!important;background:#02034e!important;background-image:none!important;color:#fff!important;border:0!important;border-radius:16px!important;padding:14px 4px!important;margin:0!important;font-size:12.5px!important;font-weight:700!important;min-height:52px!important;white-space:normal!important;text-align:center!important;box-shadow:0 8px 18px rgba(2,3,78,.22)!important}
+body #tab-overview #prism-mob-actions .dash-btn svg{display:none!important}
+body #tab-overview #prism-mob-actions .dash-btn span{color:#fff!important}
+body #tab-overview #dash-today-card{display:flex!important;background:#fff!important;border-radius:20px!important;box-shadow:0 8px 22px rgba(2,3,78,.08)!important;border:0!important;max-height:none!important;height:auto!important;padding-bottom:12px!important}
+body #tab-overview .dash-today-count{background:#02034e!important;color:#fff!important}
+body #tab-overview .dash-today-names{overflow:visible!important;padding:10px 14px!important;gap:10px!important}
+body #tab-overview .dash-today-names li{border:0!important;border-bottom:1px solid #f1f5f9!important;border-radius:0!important;box-shadow:none!important;padding:10px 2px!important;color:#000!important}
+body #tab-overview .dash-viewall{background:#eef2ff!important;color:#02034e!important;margin:6px 14px 0!important;border-radius:12px!important}
+#prism-mob-active-row{order:4;display:flex!important;gap:12px}
+#prism-mob-active-row .prism-mob-active-card{flex:1;background:#fff;border-radius:20px;padding:16px 14px;box-shadow:0 8px 22px rgba(2,3,78,.08)}
+#prism-mob-active-row .prism-mob-active-label{font-size:11px;font-weight:700;letter-spacing:.06em;color:#334155;text-transform:uppercase}
+#prism-mob-active-row .prism-mob-active-num{font-size:24px;font-weight:800;color:#02034e;margin-top:3px}
+#prism-mob-active-row .prism-mob-active-sub{font-size:11.5px;color:#334155;margin-top:3px}
+body #tab-overview #role-dashboard-panel{order:5;margin:0!important}
+}
+</style>
+
+<script id="prism-mobdash-script">
+(function(){
+var built=false,moved=false,ph={};
+function $(id){return document.getElementById(id);}
+function txt(id){var e=$(id);return e?(e.textContent||"").trim():"";}
+function num(v){return Number(String(v==null?"":v).replace(/[^0-9.\-]/g,""))||0;}
+function build(){
+var grid=$("dash-grid"),chart=$("dash-chart-card"),today=$("dash-today-card"),overview=$("tab-overview");
+if(built||!grid||!chart||!today||!overview)return false;
+built=true;
+var split=document.createElement("div");split.id="prism-mob-split";
+split.innerHTML='<div class="prism-mob-split-line"><span id="prism-mob-poc">POC \u20B90</span><span id="prism-mob-phc">PHC \u20B90</span></div><div class="prism-mob-split-bar"><i style="width:50%"></i><i style="width:50%"></i></div>';
+var wrap=chart.querySelector(".dash-chart-wrap");
+if(wrap&&wrap.nextSibling)chart.insertBefore(split,wrap.nextSibling);else chart.appendChild(split);
+var alertBox=document.createElement("div");alertBox.id="prism-mob-alert";
+alertBox.innerHTML='<b id="prism-mob-alert-main">No pending dues</b><span id="prism-mob-alert-sub"></span>';
+grid.insertBefore(alertBox,today);
+var actions=document.createElement("div");actions.id="prism-mob-actions";
+grid.insertBefore(actions,today);
+var row=document.createElement("div");row.id="prism-mob-active-row";
+row.innerHTML='<div class="prism-mob-active-card"><div class="prism-mob-active-label">Active Cases</div><div class="prism-mob-active-num" id="prism-mob-active-num">0</div><div class="prism-mob-active-sub">Under treatment</div></div><div class="prism-mob-active-card"><div class="prism-mob-active-label">Re-assessment Due</div><div class="prism-mob-active-num" id="prism-mob-reassess-num">0</div><div class="prism-mob-active-sub">This week</div></div>';
+if(grid.nextSibling)overview.insertBefore(row,grid.nextSibling);else overview.appendChild(row);
+layout();sync();
+return true;
+}
+function placeholder(btn,key){
+if(ph[key])return;
+var s=document.createElement("span");s.className="prism-mob-ph";s.style.display="none";
+btn.parentNode.insertBefore(s,btn);ph[key]=s;
+}
+function layout(){
+var actions=$("prism-mob-actions");if(!actions)return;
+var ids=["dash-new-patient-btn","dash-log-session-btn","dash-book-appt-btn"];
+if(window.innerWidth<=768){
+ids.forEach(function(id){var b=$(id);if(b&&b.parentNode!==actions){placeholder(b,id);actions.appendChild(b);}});
+moved=true;
+}else if(window.innerWidth>768&&moved){
+ids.forEach(function(id){var b=$(id),s=ph[id];if(b&&s&&s.parentNode)s.parentNode.insertBefore(b,s.nextSibling);});
+moved=false;
+}
+}
+function reassessCount(){
+try{
+var api=window.PrismAppointments,lookup=window.patientLookup||{};
+if(!api||typeof api.reassessmentDue!=="function")return null;
+var seen={},patients=[];
+Object.keys(lookup).forEach(function(k){var p=lookup[k];if(!p)return;var key=String(p.id||p.name||k).toUpperCase();if(seen[key])return;seen[key]=1;patients.push(p);});
+var d=new Date(),today=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+return api.reassessmentDue(patients,window.progressNotes||{},today).length;
+}catch(e){return null;}
+}
+function sync(){
+if(!built)return;
+layout();
+var poc=txt("stat-poc-revenue"),phc=txt("stat-phc-revenue");
+if($("prism-mob-poc"))$("prism-mob-poc").textContent="POC "+(poc||"\u20B90");
+if($("prism-mob-phc"))$("prism-mob-phc").textContent="PHC "+(phc||"\u20B90");
+var bars=document.querySelectorAll("#prism-mob-split .prism-mob-split-bar i");
+if(bars.length===2){var a=num(poc),b=num(phc),t=a+b;bars[0].style.width=(t?a/t*100:50)+"%";bars[1].style.width=(t?b/t*100:50)+"%";}
+var due=txt("dash-sub-dues"),count=txt("dash-delta-dues");
+if($("prism-mob-alert-main"))$("prism-mob-alert-main").textContent=due||"No pending dues";
+if($("prism-mob-alert-sub"))$("prism-mob-alert-sub").textContent=count?(count+" to follow up today"):"";
+if($("prism-mob-active-num"))$("prism-mob-active-num").textContent=txt("stat-active-count")||"0";
+var rc=reassessCount();
+if(rc!==null&&$("prism-mob-reassess-num"))$("prism-mob-reassess-num").textContent=rc;
+}
+var tries=0;
+var iv=setInterval(function(){tries++;if(build()||tries>60)clearInterval(iv);},300);
+setInterval(sync,2000);
+window.addEventListener("resize",layout);
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);else build();
 })();
 </script>
 </body>

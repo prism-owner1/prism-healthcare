@@ -1,4 +1,4 @@
-/* Extracted from Prism-ClinioSphere-EMR-WhatsApp-Final.html (UIFIX5-20261214). Load order/position unchanged. */
+ 
 (function(){
   "use strict";
   var ICONS = {
@@ -171,7 +171,7 @@
         fmtShort(Math.round(max*g/4))));
     }
     var defs = el("defs",{});
-    [["dash-stripe-poc","#037fc0","#2b97cf"],["dash-stripe-phc","#f08a24","#f6a24d"]].forEach(function(p){
+    [["dash-stripe-poc","#0284c7","rgba(255,255,255,.28)"],["dash-stripe-phc","#f97316","rgba(255,255,255,.28)"]].forEach(function(p){
       var pat = el("pattern",{id:p[0],width:11,height:11,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"});
       pat.appendChild(el("rect",{x:0,y:0,width:11,height:11,fill:p[1]}));
       pat.appendChild(el("rect",{x:0,y:0,width:2.2,height:11,fill:p[2]}));
@@ -211,12 +211,12 @@
         gEl.appendChild(el("path",{d:"M"+x+" "+(base-hPoc)+" V"+(topY+r)+" Q"+x+" "+topY+" "+(x+r)+" "+topY+
           " H"+(x+barW-r)+" Q"+(x+barW)+" "+topY+" "+(x+barW)+" "+(topY+r)+" V"+(base-hPoc)+" Z",fill:"url(#dash-stripe-phc)"}));
       if (totals[i] > 0){
-        gEl.appendChild(el("circle",{cx:cx,cy:topY,r:8,fill:hPhc>0?"#f08a24":"#037fc0",stroke:"#fff","stroke-width":3.5}));
+        gEl.appendChild(el("circle",{cx:cx,cy:topY,r:8,fill:hPhc>0?"#f97316":"#0284c7",stroke:"#fff","stroke-width":3.5}));
         if (i === maxIdx){
           var tw = 118, tx = Math.max(padL, Math.min(cx-tw/2, W-padR-tw)), ty = Math.max(2, topY-58);
-          gEl.appendChild(el("path",{d:"M"+(cx-7)+" "+(ty+44)+" L"+cx+" "+(ty+54)+" L"+(cx+7)+" "+(ty+44)+" Z",fill:"#0b3d3a"}));
-          gEl.appendChild(el("rect",{x:tx,y:ty,width:tw,height:46,rx:13,fill:"#0b3d3a"}));
-          gEl.appendChild(el("text",{x:tx+tw/2,y:ty+18,"text-anchor":"middle","font-size":11,"font-weight":600,fill:"#bfe3dd"},b.label));
+          gEl.appendChild(el("path",{d:"M"+(cx-7)+" "+(ty+44)+" L"+cx+" "+(ty+54)+" L"+(cx+7)+" "+(ty+44)+" Z",fill:"#063f3a"}));
+          gEl.appendChild(el("rect",{x:tx,y:ty,width:tw,height:46,rx:13,fill:"#063f3a"}));
+          gEl.appendChild(el("text",{x:tx+tw/2,y:ty+18,"text-anchor":"middle","font-size":11,"font-weight":600,fill:"#ffffff"},b.label));
           gEl.appendChild(el("text",{x:tx+tw/2,y:ty+38,"text-anchor":"middle","font-size":16,"font-weight":800,fill:"#fff"},fmtShort(totals[i])));
         } else {
           gEl.appendChild(el("text",{x:cx,y:topY-16,"text-anchor":"middle","font-size":12.5,"font-weight":800,fill:"#16233a"},fmtShort(totals[i])));
@@ -245,9 +245,9 @@
     a = num(r && r[15]); if (a > 0) return a;
     a = num(r && r[16]); return a > 0 ? a : 0;
   }
-  /* Due / wallet top-up / package payments are excluded from Actual
-     Payment (session-fee basis), so they are shown separately and
-     Total Received = Actual Payment + Total Other Payments. */
+   
+
+
   function otherPaymentsFor(bucket){
     var due = 0, wallet = 0, pkg = 0;
     rows().forEach(function(r){
@@ -280,8 +280,8 @@
         var yt = fin.year(bucket.key) || {};
         commissionPaid = num(yt.commissionPaid);
         expenditure = num(yt.expenditure);
-        /* Sum Finance monthly commission so year uses the same eligibility
-           rule as the Finance month screen. */
+         
+
         if (typeof fin.month === "function") {
           for (var mm = 1; mm <= 12; mm++) {
             var mk = bucket.key + "-" + String(mm).padStart(2, "0");
@@ -306,7 +306,7 @@
           if (isCommission) commissionPaid += amount;
         });
       }
-    } catch(e) { /* show zeroes below, never invented numbers */ }
+    } catch(e) {   }
     var otherExpenses = expenditure - commissionPaid;
     var other = otherPaymentsFor(bucket);
     return {
@@ -328,7 +328,7 @@
     return '<div class="dash-period-row ' + (cls || "") + '"><span>' + esc(label) +
       '</span><b>' + esc(inr(value)) + '</b></div>';
   }
-  /* Expenditure rows: simple negative format, e.g. Commission Paid \u2212\u20B9200. */
+   
   function periodRowNeg(label, value, cls){
     var v = num(value);
     var txt = v >= 0 ? "\u2212" + inr(v) : "+" + inr(-v);
@@ -341,9 +341,9 @@
     $("dash-period-title").textContent = bucket.title || bucket.label;
     $("dash-period-subtitle").textContent =
       "Actual payment, branch income, other payments, commission and net saving";
-    /* Zero rows are never shown. Other Payments section and Total
-       Received appear only when other payments exist. Expenditure is
-       a simple negative list, no separate commission/expense section. */
+     
+
+
     var branches = "";
     if (d.poc > 0)
       branches += '<div class="dash-period-branch poc"><small>POC Branch</small><b>' +
@@ -514,7 +514,7 @@
       if ($("dash-coll-year-sub"))
         $("dash-coll-year-sub").textContent = ($("stat-total") ? $("stat-total").textContent : "0") +
           " sessions · POC " + inr(pocYear);
-      /* Dues card may be role-hidden; keep the grid filled, no empty column. */
+       
       var stats = $("dash-stats");
       if (stats){
         var visibleCards = $$(":scope > .dash-stat", stats).filter(function(c){
@@ -527,10 +527,10 @@
       }
       drawChart(false);
       fitTodayCard();
-    } catch(e) { /* dashboard sync must never break the app */ }
+    } catch(e) {   }
   }
 
-  /* ---- Today patient payment-details popup ---- */
+   
   function esc(v){
     return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
       return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
@@ -625,8 +625,8 @@
         ? ((typeof p.usedSessions === "number" ? p.usedSessions + " sessions" : "—") +
            (typeof p.usedValue === "number" ? " · " + money(p.usedValue) : ""))
         : "—";
-      // UIFIX7: hide empty cards — wallet/due/expired only when they have
-      // a value, so the grid reflows with no blank boxes.
+       
+       
       var dueAmt = Number(p.outstandingDue) || 0;
       var paymentHtml = hideFin
         ? '<div class="today-patient-item"><small>Payment details</small><b>Admin access only</b></div>'
@@ -672,7 +672,7 @@
   window.openTodayPatientPopup = openTodayPatient;
   window.closeTodayPatientPopup = closeTodayPatient;
 
-  /* ---- Dashboard card popups: dues + active patients ---- */
+   
   function uniquePatients(){
     var lookup = window.patientLookup || {}, seen = {}, out = [];
     Object.keys(lookup).forEach(function(key){
@@ -709,11 +709,11 @@
   }
 
 
-  /* ---- Branch income line inside Total Income breakdown popup ---- */
+   
   function timBranchMonthly(branch){
-    /* Aggregation mirrors openTotalIncomeModal exactly, so the branch line
-       amounts equal the breakdown table POC/PHC column sums and the
-       month-wise rows sum to the branch total. */
+     
+
+
     var monthly = {}, total = 0, sessions = 0;
     rows().forEach(function(r){
       if (!r) return;
@@ -790,7 +790,7 @@
             '<td class="p-4 text-right ' + amtCls + '">' + esc(inr(data.total)) + '</td></tr>'
         : '<tr><td colspan="3" class="p-10 text-center text-slate-600 italic">No revenue recorded for this branch yet.</td></tr>';
     }
-    /* Back button: returns to the breakdown popup underneath. */
+     
     var backBtn = $("bd-back-btn");
     if (!backBtn && title && title.parentElement) {
       backBtn = document.createElement("button");
@@ -834,7 +834,7 @@
       openTimBranch(el.getAttribute("data-tim-branch"));
     }
   });
-  /* Refresh branch line every time the breakdown popup opens. */
+   
   if (typeof window.openTotalIncomeModal === "function" && !window._timBranchWrapped) {
     window._timBranchWrapped = true;
     var _origOpenTotalIncomeModal = window.openTotalIncomeModal;
@@ -1004,7 +1004,7 @@
     if (!overview || overview.classList.contains("dash-only-done")) return;
     overview.classList.add("dash-only-done");
 
-    /* Greeting + quick actions (existing greeting text node preserved) */
+     
     var greet = $("overview-greeting-card");
     if (greet){
       greet.classList.add("dash-greet");
@@ -1034,7 +1034,7 @@
       }
     }
 
-    /* Stat cards: existing live value nodes moved into screenshot cards */
+     
     var stats = document.createElement("div");
     stats.className = "dash-stats"; stats.id = "dash-stats";
     stats.setAttribute("aria-label","Key numbers");
@@ -1077,7 +1077,7 @@
       });
     }
     if (duesCard){
-      /* Dues card opens the dues popup (existing dues widget inside). */
+       
       duesCard.removeAttribute("onclick");
       duesCard.classList.add("dash-clickable");
       duesCard.setAttribute("title","View patients with outstanding dues");
@@ -1088,7 +1088,7 @@
       if (card) stats.appendChild(card);
     });
 
-    /* Collection chart + Today's Patients */
+     
     var grid = document.createElement("div");
     grid.className = "dash-grid"; grid.id = "dash-grid";
     stats.after(grid);
@@ -1103,8 +1103,8 @@
       '<button type="button" class="active" data-dash-period="week">Week</button>' +
       '<button type="button" data-dash-period="month">Month</button>' +
       '<button type="button" data-dash-period="year">Year</button></div></div>' +
-      '<div class="dash-legend"><span><i class="dash-dot" style="background:#037fc0"></i>POC collection</span>' +
-      '<span><i class="dash-dot" style="background:#f08a24"></i>PHC collection</span>' +
+      '<div class="dash-legend"><span><i class="dash-dot" style="background:#0284c7"></i>POC collection</span>' +
+      '<span><i class="dash-dot" style="background:#f97316"></i>PHC collection</span>' +
       '<span style="margin-left:auto" id="dash-chart-total">Total ₹0</span></div>' +
       '<div class="dash-chart-wrap"><svg id="dash-collection-chart" viewBox="0 0 720 300" role="img" ' +
       'aria-label="Bar chart of POC and PHC collection"></svg></div>' +
@@ -1162,7 +1162,7 @@
       if (!input.value) input.value = selectedPatientsDate();
       try {
         if (typeof input.showPicker === "function") { input.showPicker(); return; }
-      } catch(e) { /* fall through to focus/click */ }
+      } catch(e) {   }
       input.focus();
       input.click();
     }
@@ -1170,8 +1170,8 @@
     $("dash-today-hint").addEventListener("click", openDashDatePicker);
     $("dash-today-dateinput").addEventListener("change", function(){
       var v = this.value, today = todayYMD();
-      /* Future dates are blocked by max; clamp here too so a typed or
-         scripted future value can never select a future day. */
+       
+
       selectedDashDate = (v && v < today) ? v : "";
       todaySignature = "";
       renderTodayNames();
@@ -1192,8 +1192,8 @@
       }
     });
 
-    /* Role panel (therapist/front-desk) stays available below the demo grid;
-       every other legacy dashboard block is hidden, IDs preserved. */
+     
+
     var rolePanel = $("role-dashboard-panel");
     if (rolePanel) grid.after(rolePanel);
     var legacy = document.createElement("div");
@@ -1205,8 +1205,8 @@
       legacy.appendChild(el);
     });
 
-    /* Navigation guard: dashboard blocks are divs, but clear any stray
-       section-hidden inside overview whenever it becomes visible again. */
+     
+
     function fixDashboard(){
       var ov = $("tab-overview");
       if (ov && !ov.classList.contains("section-hidden")){
