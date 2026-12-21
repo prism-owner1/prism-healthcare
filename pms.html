@@ -3751,7 +3751,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                     <div id="live-date-text" class="text-[9px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mb-0.5"></div>
                     
                     <div id="live-time-text" class="text-base font-black text-slate-900 dark:text-slate-100 tracking-wider"></div>
-                    <div id="pms-version-marker" class="text-[8px] font-black uppercase tracking-widest text-slate-400 mt-1">v20Dec-APPTCOL</div>
+                    <div id="pms-version-marker" class="text-[8px] font-black uppercase tracking-widest text-slate-400 mt-1">v21Dec-COLOUR2</div>
                 </div>
                 
                 <div class="sidebar-bottom-collapsed hidden flex-col items-center justify-center p-2.5 bg-gradient-to-br from-indigo-50/60 to-emerald-50/30 dark:from-slate-900 dark:to-indigo-950/30 rounded-2xl border border-indigo-100/70 dark:border-slate-800 shadow-sm cursor-pointer" onclick="toggleSidebarCollapse()" title="Clinical Cloud Active (Click to expand)">
@@ -12504,5 +12504,59 @@ window.addEventListener("resize",layout);
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);else build();
 })();
 </script>
+<style id="prism-colourful-more-style">
+@media(max-width:1023px){
+body #app-root #mobile-more-sheet .more-sheet-item{border-width:1px!important;border-style:solid!important}
+body #app-root #mobile-more-sheet .more-sheet-item>div:first-child{color:#fff!important}
+body #app-root #mobile-more-sheet .more-sheet-item>div:nth-child(2)>div:first-child{color:#0f172a!important;-webkit-text-fill-color:#0f172a!important}
+body #app-root #mobile-more-sheet>div:nth-child(3)>.more-sheet-item:nth-child(1){background:linear-gradient(135deg,#f0fdfa,#ecfeff)!important;border-color:#5eead4!important;box-shadow:0 4px 12px rgba(20,184,166,.18)!important}
+body #app-root #mobile-more-sheet>div:nth-child(3)>.more-sheet-item:nth-child(1)>div:first-child{background:linear-gradient(135deg,#14b8a6,#22d3ee)!important;box-shadow:0 4px 10px rgba(20,184,166,.18)!important}
+body #app-root #mobile-more-sheet>div:nth-child(3)>.more-sheet-item:nth-child(1)>div:nth-child(2)>div:nth-child(2){color:#0d9488!important;-webkit-text-fill-color:#0d9488!important}
+body #app-root #mobile-more-sheet>div:nth-child(3)>.more-sheet-item:nth-child(1)>svg{color:#0d9488!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'appointments'"]{background:linear-gradient(135deg,#eff6ff,#eef2ff)!important;border-color:#93c5fd!important;box-shadow:0 4px 12px rgba(59,130,246,.18)!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'appointments'"]>div:first-child{background:linear-gradient(135deg,#3b82f6,#818cf8)!important;box-shadow:0 4px 10px rgba(59,130,246,.18)!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'appointments'"]>div:nth-child(2)>div:nth-child(2){color:#2563eb!important;-webkit-text-fill-color:#2563eb!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'appointments'"]>svg{color:#2563eb!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'visit-registry'"]{background:linear-gradient(135deg,#f0f9ff,#e0f2fe)!important;border-color:#7dd3fc!important;box-shadow:0 4px 12px rgba(14,165,233,.18)!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'visit-registry'"]>div:first-child{background:linear-gradient(135deg,#0ea5e9,#38bdf8)!important;box-shadow:0 4px 10px rgba(14,165,233,.18)!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'visit-registry'"]>div:nth-child(2)>div:nth-child(2){color:#0284c7!important;-webkit-text-fill-color:#0284c7!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'visit-registry'"]>svg{color:#0284c7!important}
+body #app-root #mobile-more-sheet #more-sheet-billing{background:linear-gradient(135deg,#fffbeb,#fef3c7)!important;border-color:#fcd34d!important;box-shadow:0 4px 12px rgba(245,158,11,.20)!important}
+body #app-root #mobile-more-sheet #more-sheet-billing>div:first-child{background:linear-gradient(135deg,#d97706,#fcd34d)!important;box-shadow:0 4px 10px rgba(245,158,11,.20)!important}
+body #app-root #mobile-more-sheet #more-sheet-billing>div:nth-child(2)>div:nth-child(2){color:#d97706!important;-webkit-text-fill-color:#d97706!important}
+body #app-root #mobile-more-sheet #more-sheet-billing>svg{color:#d97706!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'patients'"]{background:linear-gradient(135deg,#fff1f2,#ffe4e6)!important;border-color:#fda4af!important;box-shadow:0 4px 12px rgba(244,63,94,.18)!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'patients'"]>div:first-child{background:linear-gradient(135deg,#f43f5e,#fb7185)!important;box-shadow:0 4px 10px rgba(244,63,94,.18)!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'patients'"]>div:nth-child(2)>div:nth-child(2){color:#e11d48!important;-webkit-text-fill-color:#e11d48!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'patients'"]>svg{color:#e11d48!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'exercises'"]{background:linear-gradient(135deg,#fff7ed,#ffedd5)!important;border-color:#fdba74!important;box-shadow:0 4px 12px rgba(249,115,22,.20)!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'exercises'"]>div:first-child{background:linear-gradient(135deg,#f97316,#fb923c)!important;box-shadow:0 4px 10px rgba(249,115,22,.20)!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'exercises'"]>div:nth-child(2)>div:nth-child(2){color:#ea580c!important;-webkit-text-fill-color:#ea580c!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'exercises'"]>svg{color:#ea580c!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'inquiry'"]{background:linear-gradient(135deg,#f5f3ff,#ede9fe)!important;border-color:#c4b5fd!important;box-shadow:0 4px 12px rgba(139,92,246,.18)!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'inquiry'"]>div:first-child{background:linear-gradient(135deg,#8b5cf6,#a78bfa)!important;box-shadow:0 4px 10px rgba(139,92,246,.18)!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'inquiry'"]>div:nth-child(2)>div:nth-child(2){color:#7c3aed!important;-webkit-text-fill-color:#7c3aed!important}
+body #app-root #mobile-more-sheet .more-sheet-item[onclick*="'inquiry'"]>svg{color:#7c3aed!important}
+body #app-root #mobile-more-sheet #more-sheet-audit{background:linear-gradient(135deg,#fdf4ff,#fae8ff)!important;border-color:#f0abfc!important;box-shadow:0 4px 12px rgba(217,70,239,.16)!important}
+body #app-root #mobile-more-sheet #more-sheet-audit>div:first-child{background:linear-gradient(135deg,#d946ef,#e879f9)!important;box-shadow:0 4px 10px rgba(217,70,239,.16)!important}
+body #app-root #mobile-more-sheet #more-sheet-audit>div:nth-child(2)>div:nth-child(2){color:#c026d3!important;-webkit-text-fill-color:#c026d3!important}
+body #app-root #mobile-more-sheet #more-sheet-audit>svg{color:#c026d3!important}
+body #app-root #mobile-more-sheet #more-sheet-finance{background:linear-gradient(135deg,#f0fdf4,#dcfce7)!important;border-color:#86efac!important;box-shadow:0 4px 12px rgba(34,197,94,.18)!important}
+body #app-root #mobile-more-sheet #more-sheet-finance>div:first-child{background:linear-gradient(135deg,#15803d,#86efac)!important;box-shadow:0 4px 10px rgba(34,197,94,.18)!important}
+body #app-root #mobile-more-sheet #more-sheet-finance>div:nth-child(2)>div:nth-child(2){color:#16a34a!important;-webkit-text-fill-color:#16a34a!important}
+body #app-root #mobile-more-sheet #more-sheet-finance>svg{color:#16a34a!important}
+body #app-root #mobile-more-sheet #more-sheet-users{background:linear-gradient(135deg,#eef2ff,#fdf2f8)!important;border-color:#a5b4fc!important;box-shadow:0 4px 12px rgba(99,102,241,.18)!important}
+body #app-root #mobile-more-sheet #more-sheet-users>div:first-child{background:linear-gradient(135deg,#6366f1,#f472b6)!important;box-shadow:0 4px 10px rgba(99,102,241,.18)!important}
+body #app-root #mobile-more-sheet #more-sheet-users>div:nth-child(2)>div:nth-child(2){color:#4f46e5!important;-webkit-text-fill-color:#4f46e5!important}
+body #app-root #mobile-more-sheet #more-sheet-users>svg{color:#4f46e5!important}
+body #app-root #mobile-more-sheet #more-sheet-admin-hub{background:linear-gradient(120deg,#312e81,#4f46e5 55%,#9333ea)!important;border-color:#6366f1!important;box-shadow:0 8px 18px rgba(79,70,229,.30)!important}
+body #app-root #mobile-more-sheet #more-sheet-admin-hub>div:first-child{background:rgba(255,255,255,.22)!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)!important}
+body #app-root #mobile-more-sheet #more-sheet-admin-hub>div:nth-child(2)>div:first-child{color:#fff!important;-webkit-text-fill-color:#fff!important}
+body #app-root #mobile-more-sheet #more-sheet-admin-hub>div:nth-child(2)>div:nth-child(2){color:#c7d2fe!important;-webkit-text-fill-color:#c7d2fe!important}
+body #app-root #mobile-more-sheet #more-sheet-admin-hub>svg{color:#fff!important}
+body.dark-mode #app-root #mobile-more-sheet .more-sheet-item>div:nth-child(2)>div:first-child{color:#0f172a!important;-webkit-text-fill-color:#0f172a!important}
+body.dark-mode #app-root #mobile-more-sheet #more-sheet-admin-hub>div:nth-child(2)>div:first-child{color:#fff!important;-webkit-text-fill-color:#fff!important}
+}
+</style>
 </body>
 </html>
