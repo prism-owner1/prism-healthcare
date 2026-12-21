@@ -19950,7 +19950,7 @@ window.renderExLibraryGrid = function() {
                 <!-- Footer Actions -->
                 <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                     ${ex.video ? `
-                        <button type="button" data-video="${escapeExHtml(ex.video)}" onclick="toggleExInlineVideo(this)" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-[10px] font-black uppercase flex items-center gap-1 transition-all" title="Watch video in this card">
+                        <button type="button" data-video="${escapeExHtml(ex.video)}" onclick="toggleExInlineVideo(this)" class="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-[10px] font-black uppercase flex items-center gap-1 shadow-md shadow-rose-500/30 transition-all" title="Watch video in this card">
                             <i data-lucide="play" class="w-3 h-3"></i> Watch Video
                         </button>
                     ` : `<span class="text-[9px] font-bold text-slate-300">Standard HEP</span>`}
