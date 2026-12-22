@@ -10599,9 +10599,13 @@ function openMidPackage() {
                         const suf = (txt) => txt ? `<span class="text-[8px] font-medium opacity-75"> · ${txt}</span>` : '';
                         
                         if (isWalletMode(origMode)) {
-                            const via = origMode.toLowerCase() === 'package' ? 'Package' : origMode.toLowerCase() === 'advance' ? 'Advance' : 'Wallet';
-                            return `<div class="text-[9px] font-semibold text-indigo-600 dark:text-indigo-400 mt-1">Paid ${recv(fee)} via ${via}</div>`;
-                        }
+    const via = origMode.toLowerCase() === 'package' ? 'Package' : origMode.toLowerCase() === 'advance' ? 'Advance' : 'Wallet';
+    const duePart = Math.min(fee, Math.max(0, actualDue || (item.idx === sessionLogs[0].idx ? toNum(p.outstandingDue || 0) : 0)));
+    if (duePart > 0) {
+        return `<div class="text-[9px] font-semibold text-amber-600 dark:text-amber-400 mt-1">Paid ${recv(fee - duePart)} via ${via} · Due ${recv(duePart)}</div>`;
+    }
+    return `<div class="text-[9px] font-semibold text-indigo-600 dark:text-indigo-400 mt-1">Paid ${recv(fee)} via ${via}</div>`;
+}
                         
                         const overpay = Math.max(0, received - fee);
                         if (overpay > 0) {
