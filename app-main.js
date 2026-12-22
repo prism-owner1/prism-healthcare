@@ -8097,18 +8097,6 @@ renderTables();
                 return;
             }
         }
-        const wallet = p.walletBalance || 0;
-        const remSess = remSessions;
-        if (wallet <= 0 && remSess <= 0) {
-            showToast(`No package or advance balance left for ${stripSalutation(selectedPatientName)}. Please use Cash/UPI or top up.`, 'warning');
-            resetSubmitBtn();
-            return;
-        }
-        if (wallet > 0 && wallet < totalNeeded && remSess < selectedDates.length) {
-            showToast(`Wallet ₹${getFetchedWallet(p).toLocaleString()} insufficient for ${selectedDates.length} session(s) at ₹${feePerSession} each (₹${totalNeeded.toLocaleString()} needed).`, 'warning');
-            resetSubmitBtn();
-            return;
-        }
     }
 
     let splitCash = 0, splitUpi = 0;
