@@ -8573,9 +8573,29 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
           doctor:String(r[16]||'').trim() || p.doctor || '',
           type:'Session', status:'Arrived', notes:'Session Logged',
           _walkin:true, _sessionLogged:true, _status:'Arrived', _patient:p, _logRow:r, _logTimestamp:r[0]
-        });
-      });
-    });
+});
+});
+var ed = ymd(p.enrollDate);
+if (ed && dateSet[ed]) {
+var ekey = normId(p.id)+'|'+ed;
+var eph = normPhone(p.phone);
+if (!seen[ekey] && !bookedKey['id:'+normId(p.id)+'|'+ed] && !(eph && bookedKey['ph:'+eph+'|'+ed])) {
+seen[ekey]=1;
+var et = p.enrollTime ? new Date(p.enrollTime) : null;
+var etl = (et && !isNaN(et) && ymd(et)===ed) ? String(et.getHours()).padStart(2,'0')+':'+String(et.getMinutes()).padStart(2,'0') : '';
+var ehour = etl ? Math.min(22, Math.max(7, +etl.slice(0,2))) : 9;
+out.push({
+  id:'walkin-'+ekey, date:ed,
+  time:String(ehour).padStart(2,'0')+':'+(etl?etl.slice(3,5):'00'),
+  _timeLabel: etl ? fmtTime(etl) : '—',
+  patientId:p.id||'', patientName:p.name||'', phone:eph,
+  doctor:p.doctor || '',
+  type:'Enrollment', status:'Arrived', notes:'Enrolled (Walk-in)',
+  _walkin:true, _enrolled:true, _status:'Arrived', _patient:p
+});
+}
+}
+});
     return out.sort(function(a,b){ return (a.date+a.time).localeCompare(b.date+b.time); });
   }
   function activeCasesList(patients, appointments, todayStr){
