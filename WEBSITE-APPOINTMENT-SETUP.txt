@@ -1,0 +1,89 @@
+WEBSITE APPOINTMENT SETUP
+=========================
+
+1. Sheet ki copy bana lo.
+2. backend.gs Apps Script me paste karke naya version deploy karo.
+   Deploy access website booking ke liye public hona chahiye, warna website se booking nahi hogi.
+3. PMS wali jagah pms.html, app-main.js aur insights.js upload karo.
+4. Ctrl+Shift+R karke dobara login karo. Sidebar me marker v23Dec-FINAL18 confirm karo.
+5. Website par sirf appointment.html replace karna hai. Isi file me tumhara purana form/design hai, booking isi form se hogi.
+   website-appointment.js alag se lagane ki zaroorat nahi hai, wo sirf backup/alternate hai.
+
+KAAM KAISE KAREGA
+-----------------
+- Naya patient bina Patient ID/PIN ke website form se appointment book kar sakta hai.
+- Form me naam, mobile, doctor, date, asal available time slot, type, condition/problem, address aur payment TXN aayega. Patient ko POC/PHC nahi dikhega.
+- Doctor list Users sheet ke active physio se aayegi. Slot bhara ho ya purani date ho to website par saaf error dikhega.
+- Booking par sirf Booking ID milegi. Booking se enrolled patient ya Patient ID nahi banega.
+- Payment TXN khali chhoda to bhi booking Pending payment ke saath save hogi. QR/UPI aur WhatsApp confirmation pehle jaisa chalega.
+- PMS Appointments me Website badge dikhega. Phone enrolled nahi hai to New Patient badge bhi dikhega.
+- Appointment khol kar Enroll Patient dabane se naam, mobile, problem, branch aur doctor enrollment form me bhar jayega.
+- Patient ID enrollment save hone ke baad hi allot hoga, aur appointment usi Patient ID se link ho jayegi.
+- Agar mobile pehle se enrolled hai to booking usi patient se link hogi, New Patient badge nahi aayega.
+- Website appointment.html par upcoming appointment nahi dikhega. Wahan sirf Patient Login ka link hai.
+
+DHYAAN
+------
+- Ek mobile number se ek din me zyada se zyada 3 website booking hogi.
+- Ek time slot me zyada se zyada 3 patient, PMS wala hi rule hai.
+- Live test baki hai. Pehle naye number se test booking karo, PMS me Website + New Patient badge dekho, phir Enroll karke Patient ID link check karo.
+
+INQUIRY SYNC
+Website booking par patient ka data PMS Inquiries me bhi jayega.
+Status flow: Appointment Booked -> Appointment Confirmed -> Enrolled / Converted.
+Cancel par Appointment Cancelled aur follow-up date lagegi. No-show par No Show status hoga.
+Enroll hone par wahi inquiry record Patient ID ke saath update hoga, duplicate inquiry nahi banegi.
+
+SLOT MANAGEMENT:
+- Patient ko website par sirf khali available slot dikhega. Full/closed slot nahi dikhega.
+- Patient ko POC/PHC nahi dikhega. Branch clinic ke andar PMS me hi rahegi.
+- Admin PMS sidebar / mobile More me Slot Management khole.
+- Date chun kar slot OPEN/CLOSED kare, capacity badle, doctor aur internal branch choose kare, Save Slot Settings dabaye.
+- Save as Weekday Pattern se har hafte usi din wahi slot chalega.
+- Block Full Day / Holiday se us din website booking band hogi.
+- Koi setting nahi hai to subah 9 se raat 8 tak har 30 minute slot capacity 3 ke saath khula rahega.
+
+
+PATIENT LOGIN (FINAL18)
+- Upcoming Appointments sirf Patient_Login.html me hai, website appointment.html par nahi.
+- Patient_Login.html website par appointment.html ke saath wali jagah upload karo.
+- Ye tumhari purani Patient_Login.html hi hai, design/login/exercise/bill/passbook waise ka waisa hai. Sirf Appointments tab joda hai.
+- Patient pehle jaise naam/mobile + Patient ID se login karega. Appointments tab me uski upcoming appointment apne aap aayegi, Booking ID dobara daalna nahi padega.
+- Agar sheet me alag patient PIN set hai to Appointments tab PIN maang sakta hai, wahi PIN daalna hai.
+- Har appointment par date, time, doctor aur status dikhega.
+- Patient Request Reschedule ya Request Cancellation bhej sakta hai. Request appointment note me PMS me dikhegi, clinic confirm karke change karega.
+- Patient ko POC/PHC nahi dikhega.
+- Deploy order: sheet copy, backend.gs naya version, PMS par pms.html/app-main.js/insights.js, website par appointment.html replace aur Patient_Login.html replace, Ctrl+Shift+R, PMS marker v23Dec-FINAL18 confirm karo.
+
+
+INSIGHTS KAISE USE KAREIN (FINAL18)
+- PMS login karo. Computer par left sidebar me Insights dabao, mobile par More me Insights dabao.
+- Upar summary padho: kul patient, naye patient, POC/PHC, collection, due.
+- Neeche card dekho: doctor-wise, top diagnosis, Cash/UPI collection, top due patient, package khatm hone wale, busy din/time, mahine ka graph.
+- 15 din se nahi aaye patient list se call/WhatsApp follow-up karo.
+- Sawaal box me English me likho: PHC patients, highest due, collection this month, knee patients. Jawab wahi milega.
+- Print ya Download Summary se report nikaal sakte ho.
+
+SLOT MANAGEMENT KAISE KAREIN (FINAL18)
+- PMS sidebar me Slot Management dabao, mobile par More me Slot Management dabao.
+- Date chuno. Jo time patient ko dikhana hai use OPEN rakho, jo nahi dikhana use CLOSED karo.
+- Har slot ki capacity, doctor aur internal branch POC/PHC choose karo. Patient ko POC/PHC nahi dikhega.
+- Save Slot Settings dabao. Website par sirf khali OPEN slot dikhega, full/closed slot nahi dikhega.
+- Har hafte same setting chahiye to Save as Weekday Pattern dabao. Chhutti ho to Block Full Day / Holiday dabao.
+- Setting nahi ki to subah 9 se raat 8 tak har 30 minute slot capacity 3 khula rahega.
+
+MOBILE NOTIFICATION BAR (FINAL18)
+- PMS par notifications.js aur sw.js bhi pms.html ke saath wali jagah upload karo.
+- Website par appointment.html aur Patient_Login.html ke saath notifications.js aur sw.js bhi upload karo.
+- Staff mobile: PMS kholo, upar settings/gear menu me Enable Notifications dabao, browser me Allow dabao.
+- Android Chrome me PMS ko Add to Home Screen karke kholna sabse achha hai. PMS khula/background me ho to nayi website booking par notification bar me notification aayega, click karne par Appointments Website Pending khulega.
+- PMS band ho to har phone par pakka push nahi aayega, kyunki Apps Script akela web push nahi bhej sakta. Uske liye alag push server/VAPID setup lagega. Abhi reliable tareeka: PMS khula rakho + WhatsApp confirmation.
+- iPhone par Safari me website ko Add to Home Screen karo, phir home screen wale icon se khol kar Enable Notifications dabao. Bina home screen ke iPhone notification nahi dega.
+- Patient booking ke baad confirmation screen aur Booking ID milega. Patient ne Enable booking notifications dabaya aur Allow kiya to usi phone par Appointment booked notification aayega.
+- Clinic PMS me Confirm Appointment dabayega to staff ko Send WhatsApp confirmation ka option aayega. Patient Patient_Login kholega to confirmed appointment par notification bhi dikhega, agar usne notification Allow kiya hai.
+- Push subscription record Push_Subscriptions sheet me save hoga jab browser subscription dega. Ye future push server ke liye hai, abhi Apps Script se seedha push mat samjho.
+
+DEPLOY FINAL18
+- Sheet copy, backend.gs naya version deploy, PMS par pms.html/app-main.js/insights.js/notifications.js/sw.js upload.
+- Website par appointment.html/Patient_Login.html/notifications.js/sw.js upload.
+- Ctrl+Shift+R, dobara login, marker v23Dec-FINAL18 confirm karo, Enable Notifications dabao, test website booking karke notification check karo.

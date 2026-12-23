@@ -3487,7 +3487,10 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
   }
   window.openWhatsApp = function(phone, text){
     phone = String(phone || '').replace(/\D/g, '');
-    if (phone.length === 10) phone = '91' + phone;
+    if (phone.length === 12 && phone.indexOf('91') === 0) phone = phone.slice(2);
+    if (phone.length === 11 && phone.charAt(0) === '0') phone = phone.slice(1);
+    if (!/^[6-9]\d{9}$/.test(phone)) return null;
+    phone = '91' + phone;
     var web = 'https://wa.me/' + phone + (text ? '?text=' + encodeURIComponent(text) : '');
     var app = 'whatsapp://send?phone=' + phone + (text ? '&text=' + encodeURIComponent(text) : '');
     var done = false;
@@ -3694,6 +3697,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
             </div>
             <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-5">Set a 4-digit mPIN for <span id="mpin-setup-username" class="text-indigo-600 dark:text-indigo-400"></span> to sign in faster next time on this device.</p>
             <div class="space-y-3">
+                <input type="password" id="mpin-setup-old-value" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="Current mPIN (only to change your own)" class="w-full p-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl font-black text-center tracking-[0.5em] text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 text-lg">
                 <input type="password" id="mpin-setup-value" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="Enter new mPIN" class="w-full p-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl font-black text-center tracking-[0.5em] text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 text-lg">
                 <input type="password" id="mpin-setup-confirm" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="Confirm mPIN" class="w-full p-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl font-black text-center tracking-[0.5em] text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 text-lg">
                 <div id="mpin-setup-error" class="text-rose-500 text-[11px] font-bold text-center min-h-[14px]"></div>
@@ -3738,6 +3742,8 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                 <button onclick="switchTab('inquiry', this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all" title="Inquiries"><i data-lucide="clipboard-list" class="w-5 h-5 flex-shrink-0"></i> <span class="nav-label whitespace-nowrap">Inquiries</span></button>
                 <button id="nav-btn-audit" onclick="switchTab('audit', this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all" title="Audit Trail"><i data-lucide="shield-check" class="w-5 h-5 flex-shrink-0"></i> <span class="nav-label whitespace-nowrap">Audit Trail</span></button>
                 <button id="nav-btn-finance" onclick="switchTab('finance', this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all" title="Finance"><i data-lucide="wallet" class="w-5 h-5 flex-shrink-0"></i> <span class="nav-label whitespace-nowrap">Finance</span></button>
+                <button id="nav-btn-slot-control" onclick="openSlotControl()" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all" title="Slot Management"><i data-lucide="calendar-clock" class="w-5 h-5 flex-shrink-0"></i> <span class="nav-label whitespace-nowrap">Slot Management</span></button>
+                <button id="nav-btn-insights" onclick="openInsights()" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all" title="Insights"><i data-lucide="bar-chart-3" class="w-5 h-5 flex-shrink-0"></i> <span class="nav-label whitespace-nowrap">Insights</span></button>
                 <button id="nav-btn-users" onclick="openUserManagementModal()" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl font-bold text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all" title="User Management"><i data-lucide="user-cog" class="w-5 h-5 flex-shrink-0"></i> <span class="nav-label whitespace-nowrap">User Management</span></button>
             </nav>
             <div id="sidebar-clock-wrap" class="pt-4 mt-4 border-t border-slate-100/80 dark:border-slate-800/80">
@@ -3751,7 +3757,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                     <div id="live-date-text" class="text-[9px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mb-0.5"></div>
                     
                     <div id="live-time-text" class="text-base font-black text-slate-900 dark:text-slate-100 tracking-wider"></div>
-                    <div id="pms-version-marker" class="text-[8px] font-black uppercase tracking-widest text-slate-400 mt-1">v21Dec-COLOUR2</div>
+                    <div id="pms-version-marker" class="text-[8px] font-black uppercase tracking-widest text-slate-400 mt-1">v23Dec-FINAL22</div>
                 </div>
                 
                 <div class="sidebar-bottom-collapsed hidden flex-col items-center justify-center p-2.5 bg-gradient-to-br from-indigo-50/60 to-emerald-50/30 dark:from-slate-900 dark:to-indigo-950/30 rounded-2xl border border-indigo-100/70 dark:border-slate-800 shadow-sm cursor-pointer" onclick="toggleSidebarCollapse()" title="Clinical Cloud Active (Click to expand)">
@@ -3862,7 +3868,17 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                             </button>
 
                             
-                            <button onclick="toggleMobileSettingsMenu(); loadAdminData(true);" class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-[0.98] transition-all cursor-pointer">
+                            <button id="enable-notifications-btn" onclick="toggleMobileSettingsMenu(); enablePrismNotifications();" class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-[0.98] transition-all cursor-pointer">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center flex-shrink-0">
+                                        <i data-lucide="bell" class="w-4 h-4"></i>
+                                    </div>
+                                    <span>Enable Notifications</span>
+                                </div>
+                                <span id="enable-notifications-state" class="text-[9px] px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950 text-sky-600 dark:text-sky-400 font-black uppercase">Off</span>
+                            </button>
+
+                                                        <button onclick="toggleMobileSettingsMenu(); loadAdminData(true);" class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-[0.98] transition-all cursor-pointer">
                                 <div class="flex items-center gap-2.5">
                                     <div class="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center flex-shrink-0">
                                         <i data-lucide="refresh-cw" class="w-4 h-4"></i>
@@ -4393,6 +4409,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                                     <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 block mb-1">Patient Full Name</label>
                                     <div class="flex items-center bg-slate-50 dark:bg-slate-900/90 rounded-2xl border border-slate-200 dark:border-slate-800 focus-within:border-indigo-500 focus-within:bg-white dark:focus-within:bg-slate-900 transition-all overflow-hidden shadow-xs">
                                         <select id="en-salutation" onchange="if(this.value==='Mr.'||this.value==='Mast.'){const g=document.getElementById('en-gender');if(g)g.value='Male';}else if(this.value==='Mrs.'||this.value==='Ms.'||this.value==='Miss'){const g=document.getElementById('en-gender');if(g)g.value='Female';}" class="p-3.5 pr-2 bg-transparent font-black text-indigo-600 dark:text-indigo-400 outline-none text-xs border-r border-slate-200 dark:border-slate-800 cursor-pointer">
+                                            <option value="">Title</option>
                                             <option value="Mr.">Mr.</option>
                                             <option value="Mrs.">Mrs.</option>
                                             <option value="Ms.">Ms.</option>
@@ -4409,11 +4426,12 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                                 <div class="grid grid-cols-2 gap-3 sm:gap-4">
                                     <div>
                                         <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 block mb-1">Age</label>
-                                        <input type="number" id="en-age" oninput="const s=document.getElementById('en-salutation');const g=document.getElementById('en-gender')?.value;const a=Number(this.value);if(a&&s){if(g==='Female'&&s.value==='Mrs.'&&a<18){s.value='Miss';}else if(g==='Female'&&s.value==='Miss'&&a>=18){s.value='Mrs.';}else if(g==='Male'&&s.value==='Mr.'&&a<12){s.value='Mast.';}else if(g==='Male'&&s.value==='Mast.'&&a>=12){s.value='Mr.';}}" placeholder="e.g. 35" class="w-full p-3.5 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-sm focus:border-indigo-500 transition-all">
+                                        <input type="number" id="en-age" min="0" max="120" oninput="const s=document.getElementById('en-salutation');const g=document.getElementById('en-gender')?.value;const a=Number(this.value);if(a&&s){if(g==='Female'&&s.value==='Mrs.'&&a<18){s.value='Miss';}else if(g==='Female'&&s.value==='Miss'&&a>=18){s.value='Mrs.';}else if(g==='Male'&&s.value==='Mr.'&&a<12){s.value='Mast.';}else if(g==='Male'&&s.value==='Mast.'&&a>=12){s.value='Mr.';}}" placeholder="e.g. 35" class="w-full p-3.5 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-sm focus:border-indigo-500 transition-all">
                                     </div>
                                     <div>
                                         <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 block mb-1">Gender</label>
                                         <select id="en-gender" onchange="const s=document.getElementById('en-salutation');const a=Number(document.getElementById('en-age')?.value);if(s){if(this.value==='Female'&&(s.value==='Mr.'||s.value==='Mast.')){s.value=(a&&a<18)?'Miss':'Mrs.';}else if(this.value==='Male'&&(s.value==='Mrs.'||s.value==='Ms.'||s.value==='Miss')){s.value=(a&&a<12)?'Mast.':'Mr.';}}" class="w-full p-3.5 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-sm focus:border-indigo-500 cursor-pointer transition-all">
+                                            <option value="">Select Gender</option>
                                             <option>Male</option>
                                             <option>Female</option>
                                         </select>
@@ -5251,8 +5269,9 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                                         <i data-lucide="user-check" class="w-7 h-7"></i>
                                     </div>
                                     <div>
-                                        <p class="text-slate-400 dark:text-slate-500 text-[10px] font-black uppercase tracking-widest mb-1">Total Daily Visits</p>
+                                        <p class="text-slate-400 dark:text-slate-500 text-[10px] font-black uppercase tracking-widest mb-1">Total Daily Visits (Sessions)</p>
                                         <h3 id="reg-total-visits" class="text-3xl font-black text-indigo-600 dark:text-indigo-400 leading-none">0</h3>
+                                        <p id="reg-total-patients" class="text-[10px] font-black text-slate-500 dark:text-slate-400 mt-1">0 Patients (distinct)</p>
                                     </div>
                                 </div>
                                 <div class="text-right shrink-0 border-l border-slate-100 dark:border-slate-800 pl-4">
@@ -5606,7 +5625,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                         
                         <div class="flex flex-col sm:flex-row gap-3 items-stretch">
                             <div class="relative flex-1">
-                                <input type="text" id="ex-lib-search-input" oninput="onExLibSearch(this.value)" placeholder="Search 833 exercises: ghutna, kamar, gardan, kandha, baccha, pregnancy, computer..." class="w-full pl-11 pr-10 py-3 bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-xs md:text-sm text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 shadow-xs transition-all placeholder:text-slate-400">
+                                <input type="text" id="ex-lib-search-input" oninput="onExLibSearch(this.value)" placeholder="Search exercises by name, body part or condition..." class="w-full pl-11 pr-10 py-3 bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-xs md:text-sm text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 shadow-xs transition-all placeholder:text-slate-400">
                                 <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none"></i>
                                 <button id="ex-lib-clear-search" onclick="clearExLibSearch()" class="hidden absolute right-3 top-2.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1.5 rounded-lg cursor-pointer transition-colors">
                                     <i data-lucide="x" class="w-4 h-4"></i>
@@ -5820,6 +5839,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                                     <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 block mb-1.5">Patient Full Name</label>
                                     <div class="flex items-center bg-slate-50 dark:bg-slate-900/90 rounded-2xl border border-slate-200 dark:border-slate-800 focus-within:border-indigo-500 focus-within:bg-white dark:focus-within:bg-slate-900 transition-all overflow-hidden shadow-sm">
                                         <select id="iq-salutation" onchange="if(this.value==='Mr.'||this.value==='Mast.'){const g=document.getElementById('iq-gender');if(g)g.value='Male';}else if(this.value==='Mrs.'||this.value==='Ms.'||this.value==='Miss'){const g=document.getElementById('iq-gender');if(g)g.value='Female';}" class="p-3.5 pr-2 bg-transparent font-black text-indigo-600 dark:text-indigo-400 outline-none text-xs border-r border-slate-200 dark:border-slate-800 cursor-pointer">
+                                            <option value="">Title</option>
                                             <option value="Mr.">Mr.</option>
                                             <option value="Mrs.">Mrs.</option>
                                             <option value="Ms.">Ms.</option>
@@ -5836,11 +5856,12 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                                 <div class="grid grid-cols-2 gap-4">
                                     <div>
                                         <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 block mb-1.5">Age</label>
-                                        <input type="number" id="iq-age" oninput="const s=document.getElementById('iq-salutation');const g=document.getElementById('iq-gender')?.value;const a=Number(this.value);if(a&&s){if(g==='Female'&&s.value==='Mrs.'&&a<18){s.value='Miss';}else if(g==='Female'&&s.value==='Miss'&&a>=18){s.value='Mrs.';}else if(g==='Male'&&s.value==='Mr.'&&a<12){s.value='Mast.';}else if(g==='Male'&&s.value==='Mast.'&&a>=12){s.value='Mr.';}}" placeholder="e.g. 35" class="w-full p-3.5 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-sm focus:border-indigo-500 transition-all shadow-sm">
+                                        <input type="number" id="iq-age" min="0" max="120" oninput="const s=document.getElementById('iq-salutation');const g=document.getElementById('iq-gender')?.value;const a=Number(this.value);if(a&&s){if(g==='Female'&&s.value==='Mrs.'&&a<18){s.value='Miss';}else if(g==='Female'&&s.value==='Miss'&&a>=18){s.value='Mrs.';}else if(g==='Male'&&s.value==='Mr.'&&a<12){s.value='Mast.';}else if(g==='Male'&&s.value==='Mast.'&&a>=12){s.value='Mr.';}}" placeholder="e.g. 35" class="w-full p-3.5 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-sm focus:border-indigo-500 transition-all shadow-sm">
                                     </div>
                                     <div>
                                         <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 block mb-1.5">Gender</label>
                                         <select id="iq-gender" onchange="const s=document.getElementById('iq-salutation');const a=Number(document.getElementById('iq-age')?.value);if(s){if(this.value==='Female'&&(s.value==='Mr.'||s.value==='Mast.')){s.value=(a&&a<18)?'Miss':'Mrs.';}else if(this.value==='Male'&&(s.value==='Mrs.'||s.value==='Ms.'||s.value==='Miss')){s.value=(a&&a<12)?'Mast.':'Mr.';}}" class="w-full p-3.5 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-sm focus:border-indigo-500 cursor-pointer transition-all shadow-sm">
+                                            <option value="">Select Gender</option>
                                             <option value="Male">Male</option>
                                             <option value="Female">Female</option>
                                             <option value="Other">Other</option>
@@ -5882,6 +5903,11 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                                     <textarea id="iq-note" placeholder="Enter patient complaints, doctor referral, or follow-up notes..." rows="2" class="w-full p-3.5 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-sm focus:border-indigo-500 resize-none transition-all shadow-sm"></textarea>
                                 </div>
 
+                                <div>
+                                    <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 block mb-1.5">Follow-up Date</label>
+                                    <input type="date" id="iq-followup-date" class="w-full p-3.5 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-sm focus:border-indigo-500 transition-all shadow-sm">
+                                </div>
+
                                 
                                 <div class="pt-1.5">
                                     <button id="iq-save-btn" onclick="saveInquiryToCloud()" class="w-full bg-gradient-to-r from-indigo-600 via-indigo-700 to-indigo-800 hover:from-indigo-700 hover:to-indigo-900 text-white font-black py-4 px-6 rounded-2xl shadow-xl shadow-indigo-600/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 tracking-wider text-xs uppercase cursor-pointer">
@@ -5907,10 +5933,12 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                                 <div class="flex bg-slate-200/80 dark:bg-slate-950 p-1 rounded-xl gap-1 text-[9px] font-black uppercase border border-slate-200 dark:border-slate-800 shrink-0">
                                     <button id="iq-filter-pending" onclick="setIqFilter('pending')" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-sm transition-all cursor-pointer">Pending</button>
                                     <button id="iq-filter-confirmed" onclick="setIqFilter('confirmed')" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer">Confirmed</button>
+                                    <button id="iq-filter-website" onclick="setIqFilter('website')" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer">Website</button>
                                     <button id="iq-filter-all" onclick="setIqFilter('all')" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer">All</button>
                                 </div>
                             </div>
                         </div>
+                        <div id="iq-today-followups" class="hidden px-6 py-3 bg-indigo-50 dark:bg-indigo-950/40 border-b border-indigo-100 dark:border-indigo-900 text-xs font-bold text-indigo-700 dark:text-indigo-300"></div>
                         <div class="overflow-x-auto table-scroll">
                             <table class="w-full text-left text-sm">
                                 <thead class="bg-slate-50 dark:bg-slate-800/80 text-[10px] uppercase font-black text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-slate-800">
@@ -6118,9 +6146,9 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                 <div id="fin-summary-cards" class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                     <div class="glass-card p-4 sm:p-5 rounded-2xl shadow-xs border border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 relative overflow-hidden">
                         <div class="h-1 w-full absolute top-0 left-0 bg-gradient-to-r from-indigo-500 to-indigo-400"></div>
-                        <p class="text-[9px] font-black uppercase text-slate-400 dark:text-slate-500 tracking-wider">Total Collection</p>
+                        <p class="text-[9px] font-black uppercase text-slate-400 dark:text-slate-500 tracking-wider">Cash Collection (Money Received)</p>
                         <p id="fin-total-collection" class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">₹0</p>
-                        <p class="text-[9px] font-bold text-slate-400 mt-0.5">Session fees this month</p>
+                        <p id="fin-total-billed" class="text-[9px] font-bold text-slate-400 mt-0.5">Billed (session fees): ₹0</p>
                     </div>
                     <div class="glass-card p-4 sm:p-5 rounded-2xl shadow-xs border border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 relative overflow-hidden">
                         <div class="h-1 w-full absolute top-0 left-0 bg-gradient-to-r from-rose-500 to-rose-400"></div>
@@ -6132,7 +6160,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                         <div class="h-1 w-full absolute top-0 left-0 bg-gradient-to-r from-emerald-500 to-emerald-400"></div>
                         <p class="text-[9px] font-black uppercase text-slate-400 dark:text-slate-500 tracking-wider">Net Saving</p>
                         <p id="fin-net-saving" class="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">₹0</p>
-                        <p class="text-[9px] font-bold text-slate-400 mt-0.5">Collection − Expenditure (incl. commission paid)</p>
+                        <p class="text-[9px] font-bold text-slate-400 mt-0.5">Billed − Expenditure (incl. commission paid)</p>
                     </div>
                 </div>
 
@@ -6163,7 +6191,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                         </select>
                         <input type="number" id="fin-exp-amount" min="0" placeholder="Amount ₹" onkeydown="if(event.key==='Enter'){event.preventDefault();addFinanceExpense();}" class="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-slate-800 dark:text-slate-100">
                         <input type="text" id="fin-exp-note" placeholder="Note (optional)" class="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold text-slate-800 dark:text-slate-100">
-                        <button onclick="addFinanceExpense()" class="col-span-2 md:col-span-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black uppercase shadow-sm cursor-pointer min-h-[44px]">Add Expense</button>
+                        <button id="fin-exp-save-btn" onclick="addFinanceExpense()" class="col-span-2 md:col-span-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black uppercase shadow-sm cursor-pointer min-h-[44px]">Add Expense</button>
                     </div>
                     <div id="fin-exp-doctor-row" class="hidden mt-2.5 flex flex-wrap items-center gap-2">
                         <span class="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500">Doctor</span>
@@ -6199,7 +6227,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                     </div>
                     <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
                         <span class="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500">Add doctor</span>
-                        <input id="fin-add-doc-name" type="text" placeholder="Doctor name" class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100">
+                        <select id="fin-add-doc-name" class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100"><option value="">Select physio</option></select>
                         <select id="fin-add-doc-branch" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer">
                             <option value="POC">POC (Orthocare)</option>
                             <option value="PHC">PHC (Homecare)</option>
@@ -6282,7 +6310,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                             <thead>
                                 <tr class="text-[9px] font-black uppercase text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-800">
                                     <th class="py-2 pr-2">Month</th>
-                                    <th class="py-2 pr-2">Collection</th>
+                                    <th class="py-2 pr-2">Billed</th>
                                     <th class="py-2 pr-2">Expenditure</th>
                                     <th class="py-2 pr-2">Commission</th>
                                     <th class="py-2 pr-2">Comm. Payable</th>
@@ -6308,7 +6336,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                             <thead>
                                 <tr class="text-[9px] font-black uppercase text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-800">
                                     <th class="py-2 pr-2">Month</th>
-                                    <th class="py-2 pr-2">Collection</th>
+                                    <th class="py-2 pr-2">Billed</th>
                                     <th class="py-2 pr-2">Expenditure</th>
                                     <th class="py-2 pr-2">Commission</th>
                                     <th class="py-2 pr-2">Comm. Payable</th>
@@ -6753,6 +6781,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                     </div>
 
                     
+                    <div id="pd-upcoming-appointments"></div>
                     <div id="pd-redflag-banner" class="hidden p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-bold"></div>
                     <div id="pd-emr-extras-bar" class="hidden flex flex-wrap gap-2"></div>
                     <div id="pd-clinical-profile" class="hidden"></div>
@@ -6875,11 +6904,12 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase ml-1 block mb-1">Age</label>
-                                <input type="number" id="ep-age" class="w-full p-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 text-sm">
+                                <input type="number" id="ep-age" min="0" max="120" class="w-full p-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 text-sm">
                             </div>
                             <div>
                                 <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase ml-1 block mb-1">Gender</label>
                                 <select id="ep-gender" class="w-full p-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 text-sm cursor-pointer">
+                                    <option value="">Select Gender</option>
                                     <option>Male</option>
                                     <option>Female</option>
                                 </select>
@@ -7308,7 +7338,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                                 </div>
                                 <div>
                                     <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase ml-1 block mb-1">Display Name / Full Name *</label>
-                                    <input type="text" id="um-fullname" required placeholder="e.g. Dr. Rajesh Sharma" class="w-full p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 text-xs">
+                                    <input type="text" id="um-fullname" required placeholder="Full name" class="w-full p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-indigo-500 text-xs">
                                 </div>
                                 <div>
                                     <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase ml-1 block mb-1">Role *</label>
@@ -7408,7 +7438,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                 <div class="flex flex-wrap items-center justify-center gap-2.5 p-2 bg-slate-900/90 dark:bg-slate-900/95 border border-slate-700/60 rounded-3xl shadow-2xl backdrop-blur-xl">
                     <button id="edit-bill-btn" onclick="toggleBillEditMode()" class="bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white px-5 py-2.5 rounded-2xl font-black uppercase text-xs shadow-lg shadow-indigo-600/30 flex items-center gap-2 active:scale-95 transition-all cursor-pointer"><i data-lucide="pencil" class="w-4 h-4"></i> Edit Bill</button>
                     <button id="save-drive-btn" onclick="saveBillToDriveOnly()" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-5 py-2.5 rounded-2xl font-black uppercase text-xs shadow-lg shadow-blue-600/30 flex items-center gap-2 active:scale-95 transition-all cursor-pointer"><i data-lucide="cloud-upload" class="w-4 h-4"></i> Save to Drive</button>
-                    <button onclick="window.print()" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 px-5 py-2.5 rounded-2xl font-black uppercase text-xs shadow-lg flex items-center gap-2 active:scale-95 transition-all cursor-pointer"><i data-lucide="printer" class="w-4 h-4"></i> Print Bill</button>
+                    <button onclick="printBill()" class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 px-5 py-2.5 rounded-2xl font-black uppercase text-xs shadow-lg flex items-center gap-2 active:scale-95 transition-all cursor-pointer"><i data-lucide="printer" class="w-4 h-4"></i> Print Bill</button>
                     <button onclick="downloadBillPDF()" class="bg-slate-800 hover:bg-slate-700 text-white border border-slate-700/80 px-5 py-2.5 rounded-2xl font-black uppercase text-xs shadow-lg flex items-center gap-2 active:scale-95 transition-all cursor-pointer"><i data-lucide="download" class="w-4 h-4"></i> Download PDF</button>
                     <button onclick="sendBillToPatient()" class="bg-gradient-to-r from-[#25D366] to-emerald-600 hover:from-emerald-500 hover:to-emerald-600 text-white px-5 py-2.5 rounded-2xl font-black uppercase text-xs shadow-lg shadow-emerald-600/30 flex items-center gap-2 active:scale-95 transition-all cursor-pointer"><i data-lucide="send" class="w-4 h-4"></i> Send Bill to Patient</button>
                     <button onclick="closeBillModal()" class="bg-white/10 hover:bg-white/20 text-white border border-white/10 px-5 py-2.5 rounded-2xl font-black uppercase text-xs backdrop-blur-sm active:scale-95 transition-all cursor-pointer">Close Preview</button>
@@ -7463,7 +7493,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                     </div>
                     <div class="flex gap-3 pt-2">
                         <button onclick="closeProgressNotesModal()" class="flex-1 py-4 font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">Close</button>
-                        <button onclick="saveProgressNote()" class="flex-[2] py-4 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-2xl font-black uppercase text-xs tracking-wider shadow-lg shadow-indigo-600/30 active:scale-95 transition-all cursor-pointer">Save SOAP Entry</button>
+                        <button id="pn-save-btn" onclick="saveProgressNote()" class="flex-[2] py-4 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-2xl font-black uppercase text-xs tracking-wider shadow-lg shadow-indigo-600/30 active:scale-95 transition-all cursor-pointer">Save SOAP Entry</button>
                     </div>
                 </div>
             </div>
@@ -7570,7 +7600,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
 
                         <div class="flex gap-3 pt-2">
                             <button onclick="closeExercisePlanModal()" class="flex-1 py-4 font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">Close</button>
-                            <button onclick="saveExercise()" class="flex-[2] py-4 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-2xl font-black uppercase text-xs tracking-wider shadow-lg shadow-emerald-600/30 active:scale-95 transition-all cursor-pointer">Add Exercise</button>
+                            <button id="ex-save-btn" onclick="saveExercise()" class="flex-[2] py-4 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-2xl font-black uppercase text-xs tracking-wider shadow-lg shadow-emerald-600/30 active:scale-95 transition-all cursor-pointer">Add Exercise</button>
                         </div>
                     </div>
                 </div>
@@ -7625,7 +7655,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                 
                 <div class="py-4 space-y-3 flex-shrink-0">
                     <div class="relative">
-                        <input type="text" id="enroll-modal-search" oninput="renderEnrollHepModalCards()" placeholder="Search: ghutna, kamar dard, baccha, pregnancy, cricket, desk..." class="w-full p-3 pl-10 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-xs focus:border-amber-500 transition-all placeholder:text-slate-400">
+                        <input type="text" id="enroll-modal-search" oninput="renderEnrollHepModalCards()" placeholder="Search exercises by name, body part or condition..." class="w-full p-3 pl-10 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 outline-none text-xs focus:border-amber-500 transition-all placeholder:text-slate-400">
                         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                     </div>
                     
@@ -7710,7 +7740,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                             <i data-lucide="file-check" class="w-5 h-5"></i>
                         </div>
                         <div>
-                            <h3 class="text-xl font-black tracking-tight text-slate-900 dark:text-white">Generate Bill</h3>
+                            <h3 class="text-xl font-black tracking-tight text-slate-900 dark:text-white">View Bill</h3>
                             <p id="bsm-patient-name" class="text-xs font-bold text-indigo-500 uppercase tracking-wider mt-0.5"></p>
                         </div>
                     </div>
@@ -7767,7 +7797,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                 <div class="flex gap-3">
                     <button onclick="closeBillSelectionModal()" class="flex-1 py-4 font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer">Cancel</button>
                     <button onclick="confirmBillGeneration()" class="flex-[2] py-4 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-2xl font-black uppercase text-xs tracking-wider shadow-lg shadow-indigo-600/30 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
-                        <i data-lucide="file-text" class="w-4 h-4"></i> Generate Document
+                        <i data-lucide="file-text" class="w-4 h-4"></i> Preview Bill
                     </button>
                 </div>
             </div>
@@ -7836,14 +7866,23 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                     </div>
                     <div>
                         <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 block mb-1.5">Payment Mode</label>
-                        <select id="mp-mode" class="w-full p-3.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer">
+                        <select id="mp-mode" onchange="document.getElementById('mp-split-row').classList.toggle('hidden', this.value!=='Split')" class="w-full p-3.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer">
                             <option value="" disabled selected>Select Mode</option>
                             <option value="Cash">Cash</option>
                             <option value="UPI">UPI / Online</option>
                             <option value="Card">Card / POS</option>
                             <option value="Split">Split (Cash + UPI)</option>
-                            <option value="Wallet">Wallet (Pre-paid)</option>
                         </select>
+                    </div>
+                    <div id="mp-split-row" class="hidden grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[8px] font-black text-slate-500 uppercase ml-1">Cash (₹)</label>
+                            <input type="number" id="mp-split-cash" value="0" oninput="document.getElementById('mp-amount').value=(parseAmountInput(this.value)||0)+(parseAmountInput(document.getElementById('mp-split-upi').value)||0)" class="w-full mt-0.5 p-2 bg-slate-50 dark:bg-slate-800 rounded-xl font-bold outline-none text-xs border border-slate-200 dark:border-slate-700">
+                        </div>
+                        <div>
+                            <label class="text-[8px] font-black text-slate-500 uppercase ml-1">UPI (₹)</label>
+                            <input type="number" id="mp-split-upi" value="0" oninput="document.getElementById('mp-amount').value=(parseAmountInput(document.getElementById('mp-split-cash').value)||0)+(parseAmountInput(this.value)||0)" class="w-full mt-0.5 p-2 bg-slate-50 dark:bg-slate-800 rounded-xl font-bold outline-none text-xs border border-slate-200 dark:border-slate-700">
+                        </div>
                     </div>
                     <div class="flex gap-3 pt-3">
                         <button onclick="closeMarkPaidModal()" class="flex-1 py-4 font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer">Cancel</button>
@@ -7904,12 +7943,22 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
                     </div>
                     <div>
                         <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 block mb-1.5">Payment Mode</label>
-                        <select id="wtu-mode" class="w-full p-3.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all cursor-pointer">
+                        <select id="wtu-mode" onchange="document.getElementById('wtu-split-row').classList.toggle('hidden', this.value!=='Split')" class="w-full p-3.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-100 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all cursor-pointer">
                             <option value="Cash" selected>Cash</option>
                             <option value="UPI">UPI / Online</option>
                             <option value="Card">Card / POS</option>
                             <option value="Split">Split (Cash + UPI)</option>
                         </select>
+                    </div>
+                    <div id="wtu-split-row" class="hidden grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[8px] font-black text-slate-500 uppercase ml-1">Cash (₹)</label>
+                            <input type="number" id="wtu-split-cash" value="0" oninput="document.getElementById('wtu-amount').value=(parseAmountInput(this.value)||0)+(parseAmountInput(document.getElementById('wtu-split-upi').value)||0)" class="w-full mt-0.5 p-2 bg-slate-50 dark:bg-slate-800 rounded-xl font-bold outline-none text-xs border border-slate-200 dark:border-slate-700">
+                        </div>
+                        <div>
+                            <label class="text-[8px] font-black text-slate-500 uppercase ml-1">UPI (₹)</label>
+                            <input type="number" id="wtu-split-upi" value="0" oninput="document.getElementById('wtu-amount').value=(parseAmountInput(document.getElementById('wtu-split-cash').value)||0)+(parseAmountInput(this.value)||0)" class="w-full mt-0.5 p-2 bg-slate-50 dark:bg-slate-800 rounded-xl font-bold outline-none text-xs border border-slate-200 dark:border-slate-700">
+                        </div>
                     </div>
                     <div>
                         <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 block mb-1.5">Notes / Reference (Optional)</label>
@@ -8334,7 +8383,18 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
         </div>
     </div>
 
-    <script src="app-main.js?v=WATCHBTN-20261221"></script>
+    <script>
+    window.openInsights = function () {
+      if (window.PrismInsights && window.PrismInsights.open) { window.PrismInsights.open(); return; }
+      var sc = document.createElement('script');
+      sc.src = 'insights.js?v=FINAL22-20261223';
+      sc.onload = function () { if (window.PrismInsights) window.PrismInsights.open(); };
+      sc.onerror = function () { alert('Insights file is missing. Please upload insights.js with pms.html.'); };
+      document.body.appendChild(sc);
+    };
+    </script>
+    <script src="app-main.js?v=FINAL22-20261223"></script>
+    <script src="notifications.js?v=FINAL22-20261223"></script>
     
     <script>
 
@@ -8369,12 +8429,13 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
   }
   var GRACE_MIN = 60;
   var SLOT_CAPACITY = 3; 
+  var SLOT_DURATION_MIN = 45;
   var state = {
     list: [], loaded: false, loading: false,
     weekStart: mondayOf(new Date()),
     qb: null, detailId: null, highlightDate: null, highlightId: null, seriesChecked: false,
     loadError: '', activeFilter: 'all', activeSearch: '',
-    doctorFilter: '', search: '', statPanel: '', missedTab: 'missed', selectedDate: ''
+    doctorFilter: '', sourceFilter: '', search: '', statPanel: '', missedTab: 'missed', selectedDate: ''
   };
 
    
@@ -8413,6 +8474,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
     var fee = parseFloat(String(r[9]||'').replace(/[^0-9.\-]/g,'')) || 0;
     var mode = String(r[13]||'').trim().toLowerCase();
     if (!type) return false;
+    if (mode === 'refund') return false;
     if (type.indexOf('enrollment') > -1 || type.indexOf('package added') > -1 ||
         type.indexOf('due payment') > -1 || type.indexOf('wallet topup') > -1 ||
         type === 'topup' || type.indexOf('bill issued') > -1 ||
@@ -8443,6 +8505,7 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
     if (/missed/i.test(st)) return 'Missed';
     var when = new Date(appt.date + 'T' + (appt.time || '09:00') + ':00');
     if (!isNaN(when) && (now || new Date()).getTime() > when.getTime() + GRACE_MIN*60000) return 'Missed';
+    if (/pending/i.test(st)) return 'Pending';
     return /confirm/i.test(st) ? 'Confirmed' : 'Booked';
   }
   function buildRepeatDates(dateStr, count, gapDays){
@@ -8480,11 +8543,28 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
     var m = String(t||'').match(/(\d{1,2}):(\d{2})/);
     return m ? String(+m[1]).padStart(2,'0') + ':' + m[2] : String(t||'');
   }
-  function slotCount(list, date, time, ignoreId){
-    var nt = normTime(time);
+  function apptMins(t){
+    var m = String(t||'').match(/(\d{1,2}):(\d{2})/);
+    return m ? (+m[1])*60 + (+m[2]) : null;
+  }
+  function apptBranchOf(patientId){
+    var id = String(patientId||'').trim().toUpperCase();
+    return id.indexOf('POC') === 0 ? 'POC' : id.indexOf('PHC') === 0 ? 'PHC' : '';
+  }
+  function slotCount(list, date, time, ignoreId, doctor, patientId){
+    var mins = apptMins(time);
+    if (mins === null) return 0;
+    var doc = String(doctor||'').trim().toLowerCase();
+    var branch = apptBranchOf(patientId);
     return (list||[]).filter(function(a){
-      return a && String(a.id) !== String(ignoreId) && !/cancel/i.test(a.status||'') &&
-        a.date === date && normTime(a.time) === nt;
+      if (!a || String(a.id) === String(ignoreId) || /cancel/i.test(a.status||'') || a.date !== date) return false;
+      var am = apptMins(a.time);
+      if (am === null || Math.abs(am - mins) >= SLOT_DURATION_MIN) return false;
+      var adoc = String(a.doctor||'').trim().toLowerCase();
+      if (doc && adoc && adoc !== doc) return false;
+      var abranch = apptBranchOf(a.patientId);
+      if (branch && abranch && abranch !== branch) return false;
+      return true;
     }).length;
   }
   function slotConflicts(list, cand, ignoreId){
@@ -8548,8 +8628,8 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
     });
     var out = [], seen = {};
     (patients||[]).forEach(function(p){
-      if (!p || !Array.isArray(p.logs)) return;
-      p.logs.forEach(function(r){
+      if (!p) return;
+      (Array.isArray(p.logs) ? p.logs : []).forEach(function(r){
         if (!isSessionRow(r)) return;
         
 
@@ -8576,25 +8656,25 @@ input.pl-8.pl-8,select.pl-8.pl-8,textarea.pl-8.pl-8{padding-left:36px!important}
 });
 });
 var ed = ymd(p.enrollDate);
-if (ed && dateSet[ed]) {
+      if (!ed || !dateSet[ed]) return;
 var ekey = normId(p.id)+'|'+ed;
+      if (seen[ekey]) return;
+      if (bookedKey['id:'+normId(p.id)+'|'+ed]) return;
 var eph = normPhone(p.phone);
-if (!seen[ekey] && !bookedKey['id:'+normId(p.id)+'|'+ed] && !(eph && bookedKey['ph:'+eph+'|'+ed])) {
+      if (eph && bookedKey['ph:'+eph+'|'+ed]) return;
 seen[ekey]=1;
-var et = p.enrollTime ? new Date(p.enrollTime) : null;
-var etl = (et && !isNaN(et) && ymd(et)===ed) ? String(et.getHours()).padStart(2,'0')+':'+String(et.getMinutes()).padStart(2,'0') : '';
+      var et = (p.enrollTime && ymd(new Date(p.enrollTime)) === ed) ? new Date(p.enrollTime) : null;
+      var etl = et ? String(et.getHours()).padStart(2,'0')+':'+String(et.getMinutes()).padStart(2,'0') : '';
 var ehour = etl ? Math.min(22, Math.max(7, +etl.slice(0,2))) : 9;
 out.push({
   id:'walkin-'+ekey, date:ed,
   time:String(ehour).padStart(2,'0')+':'+(etl?etl.slice(3,5):'00'),
-  _timeLabel: etl ? fmtTime(etl) : '—',
+        _timeLabel: etl ? fmtTime(etl) : '\u2014',
   patientId:p.id||'', patientName:p.name||'', phone:eph,
   doctor:p.doctor || '',
   type:'Enrollment', status:'Arrived', notes:'Enrolled (Walk-in)',
   _walkin:true, _enrolled:true, _status:'Arrived', _patient:p
 });
-}
-}
 });
     return out.sort(function(a,b){ return (a.date+a.time).localeCompare(b.date+b.time); });
   }
@@ -8628,7 +8708,7 @@ out.push({
     inactiveList:inactiveList, isSessionRow:isSessionRow, ymd:ymd, addDays:addDays,
     packageInfo:packageInfo, repeatPlan:repeatPlan,
     derivedWalkins:derivedWalkins, activeCasesList:activeCasesList, visibleCalendarHours:visibleCalendarHours,
-    slotCount:slotCount, validApptTime:validApptTime, SLOT_CAPACITY:SLOT_CAPACITY };
+    slotCount:slotCount, validApptTime:validApptTime, SLOT_CAPACITY:SLOT_CAPACITY, SLOT_DURATION_MIN:SLOT_DURATION_MIN };
   if (typeof window !== 'undefined') window.PrismAppointments = api;
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (typeof document === 'undefined') return;
@@ -8667,6 +8747,52 @@ out.push({
     var pid = String(a.patientId || '').trim().toUpperCase();
     return !pid || pid === 'NEW' || /^new patient/i.test(String(a.notes || ''));
   }
+  function isUnenrolledAppt(a){
+    if (!isNewAppt(a)) return false;
+    if (a && a._patient && a._patient.id) return false;
+    return !patientByPhone(a && a.phone);
+  }
+  function enrollFromAppt(id){
+    var a = enriched().filter(function(x){ return String(x.id) === String(id); })[0]
+      || (state.list || []).filter(function(x){ return String(x.id) === String(id); })[0];
+    if (!a) { toast('Appointment not found. Please refresh.', 'error'); return; }
+    var existing = patientByPhone(a.phone);
+    if (existing) { toast('This patient is already enrolled as ' + (existing.id || existing.name) + '.', 'info'); return; }
+    window._pendingWebsiteAppointmentId = a.id;
+    closeModal('appt-detail-modal');
+    if (typeof switchTab === 'function') {
+      var navBtn = document.querySelector('button[onclick*="enroll"]');
+      switchTab('enroll', navBtn || undefined);
+    }
+    setTimeout(function(){
+      function setVal(elId, value){
+        var el = document.getElementById(elId);
+        if (!el || value === undefined || value === null || value === '') return null;
+        el.value = value;
+        el.dispatchEvent(new Event('input', {bubbles:true}));
+        el.dispatchEvent(new Event('change', {bubbles:true}));
+        return el;
+      }
+      setVal('en-name', a.patientName || '');
+      setVal('en-phone', phone10(a.phone));
+      setVal('en-condition', newProblem(a));
+      if (a.branch) setVal('en-branch', String(a.branch).toUpperCase());
+      var docEl = document.getElementById('en-doctor');
+      if (docEl && a.doctor) {
+        var wanted = docKey(a.doctor);
+        for (var i = 0; i < docEl.options.length; i++) {
+          var opt = docEl.options[i];
+          if (docKey(opt.value) === wanted || docKey(opt.textContent) === wanted) {
+            docEl.value = opt.value;
+            docEl.dispatchEvent(new Event('change', {bubbles:true}));
+            break;
+          }
+        }
+      }
+      if (typeof generateClinicalID === 'function') generateClinicalID();
+      toast('New patient details loaded. Patient ID will be allotted after enrollment.', 'success');
+    }, 350);
+  }
   function patientByPhone(phone){
     var d = phone10(phone); if (d.length !== 10) return null;
     return patientsIndex().byPhone[d] || null;
@@ -8677,9 +8803,21 @@ out.push({
   function canonicalDoctor(v){
     var s = String(v || '').trim(); if (!s) return '';
     var k = docKey(s);
-    if (k === 'ravi') return 'Dr. Ravi Kumar, PT';
-    if (k === 'supriya') return 'Dr. Supriya, PT';
-    if (k === 'puja') return 'Dr. Puja, PT';
+    var lists = [(window.doctorsList || []), (window.rawUsers || [])];
+    for (var li = 0; li < lists.length; li++) {
+      for (var i = 0; i < lists[li].length; i++) {
+        var u = lists[li][i];
+        var uname = Array.isArray(u) ? String(u[0] || '') : String((u && u.username) || '');
+        var dname = Array.isArray(u) ? String(u[3] || '') : String((u && (u.displayName || u.name)) || '');
+        if (dname && (docKey(dname) === k || docKey(uname) === k || uname.toLowerCase() === s.toLowerCase())) return dname.trim();
+      }
+    }
+    if (typeof window.cleanDoctorName === 'function') {
+      var cleaned = window.cleanDoctorName(s);
+      if (cleaned) s = cleaned;
+    }
+    if (/^(admin|administrator|reception|receptionist)$/i.test(s)) return '';
+    if (!/^(dr\.?|doctor|pt\.?)\s+/i.test(s) && /^[A-Za-z][A-Za-z .'-]*$/.test(s)) return 'Dr. ' + s;
     return s;
   }
   function newProblem(a){
@@ -8697,12 +8835,26 @@ out.push({
       var n = canonicalDoctor(raw); if (!n) return;
       var k = docKey(n); if (seen[k]) return; seen[k] = 1; names.push(n);
     }
+    function isPhysio(u){
+      var role = String(Array.isArray(u) ? (u[2] || '') : ((u && u.role) || '')).toLowerCase();
+      var name = String(Array.isArray(u) ? (u[3] || u[0] || '') : ((u && (u.displayName || u.name || u.username)) || ''));
+      var uname = String(Array.isArray(u) ? (u[0] || '') : ((u && u.username) || '')).toLowerCase();
+      var status = String(Array.isArray(u) ? (u[7] || '') : ((u && u.status) || '')).toLowerCase();
+      if (status && status !== 'active') return false;
+      if (['admin','administrator','reception','receptionist','front desk','frontdesk','billing','accounts'].indexOf(uname) !== -1) return false;
+      if (/reception|front desk|billing|accountant/.test(role)) return false;
+      if (/doctor|physio|clinician|therapist/.test(role)) return true;
+      return /^(dr\.?|doctor|pt\.?)\s+/i.test(name) || /,\s*(pt|bpt|mpt|dpt)\b/i.test(name) || /\((pt|bpt|mpt|dpt)\)/i.test(name);
+    }
     (window.doctorsList || []).forEach(function(u){
-      add(u && (u.displayName || u.name || u.username));
+      if (isPhysio(u)) add(u && (u.displayName || u.name || u.username));
     });
-    patients().forEach(function(p){ add(p && p.doctor); });
-    if (!names.length) names = ['Dr. Ravi Kumar, PT','Dr. Supriya, PT','Dr. Puja, PT'];
-    return names.slice(0, 8);
+    (window.rawUsers || []).forEach(function(u){
+      if (!isPhysio(u)) return;
+      if (Array.isArray(u)) add(u[3] || u[0]);
+      else add(u && (u.displayName || u.name || u.username));
+    });
+    return names;
   }
   function hideFin(){
     try { return typeof window.shouldHideFinancialsForCurrentUser === 'function' && window.shouldHideFinancialsForCurrentUser(); }
@@ -8716,7 +8868,7 @@ out.push({
   function autoWaOn(){ return false; }  
   function waUrl(phone, text){
     var d = phone10(phone);
-    return d.length === 10 ? 'https://wa.me/91' + d + '?text=' + encodeURIComponent(text) : '';
+    return /^[6-9]\d{9}$/.test(d) ? 'https://wa.me/91' + d + '?text=' + encodeURIComponent(text) : '';
   }
   function apptPhone(a){
     if (!a) return '';
@@ -9037,7 +9189,7 @@ out.push({
           return !/cancel/i.test(a.status||'') && a.date===d &&
             normId(a.patientId) === normId(first.patientId);
         });
-        if (!patientBusy && slotCount(state.list, cand.date, cand.time, null) < SLOT_CAPACITY) {
+        if (!patientBusy && slotCount(state.list, cand.date, cand.time, null, cand.doctor, first.patientId) < SLOT_CAPACITY) {
           items.push({patientId:first.patientId, patientName:first.patientName, phone:first.phone,
             doctor:first.doctor, type:first.type, time:first.time, status:'Booked',
             notes:first.notes||'', seriesId:sid, repeatKind:'until-close', date:d});
@@ -9222,16 +9374,30 @@ out.push({
   }
    
   function docKey(v){
-    var s = String(v||'').toLowerCase();
-    if (s.indexOf('ravi') > -1) return 'ravi';
-    if (s.indexOf('supriya') > -1) return 'supriya';
-    if (s.indexOf('puja') > -1) return 'puja';
-    return s.replace(/[^a-z]/g,'');
+    var s = String(v||'').trim().toLowerCase();
+    s = s.replace(/\((poc|phc|pt|bpt|mpt|dpt)\)\s*$/i,'').trim();
+    s = s.replace(/\s*[-|]\s*(poc|phc)\s*$/i,'').trim();
+    s = s.replace(/,\s*(pt|bpt|mpt|dpt|poc|phc)\s*$/i,'').trim();
+    s = s.replace(/^(dr|doctor|pt)\.?\s+/i,'');
+    s = s.replace(/\b(pt|bpt|mpt|dpt|poc|phc)\b\s*$/i,'').trim();
+    return s.replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
   }
   function docMatch(a){
     if (!a) return false;
     if (!state.doctorFilter) return true;
     return docKey(a && a.doctor) === state.doctorFilter;
+  }
+  function isWebsiteAppt(a){
+    return /website/i.test(String((a && (a.source || a.createdBy)) || ''));
+  }
+  function sourceMatch(a){
+    if (!state.sourceFilter) return true;
+    if (state.sourceFilter === 'website') return isWebsiteAppt(a);
+    if (state.sourceFilter === 'pending') return isWebsiteAppt(a) && a._status === 'Pending';
+    return true;
+  }
+  function websiteBadge(a){
+    return isWebsiteAppt(a) ? ' <span class="appt-new-chip">Website</span>' : '';
   }
   function searchMatch(a){
     if (!a) return false;
@@ -9250,8 +9416,8 @@ out.push({
     return out + '</span>';
   }
   function subInfo(a){
-    if (a._walkin) return 'Walk-in \u00b7 Session Logged';
-    if (isNewAppt(a)) return 'Assessment \u00b7 New Patient' + (a.doctor ? ' \u00b7 ' + a.doctor : '');
+    if (a._walkin) return a._enrolled ? 'Walk-in \u00b7 Enrolled' : 'Walk-in \u00b7 Session Logged';
+    if (isUnenrolledAppt(a)) return 'Assessment \u00b7 New Patient' + (a.doctor ? ' \u00b7 ' + a.doctor : '');
     var info = packageInfo(a._patient);
     var base = info.isPackage
       ? 'Package' + (info.remaining!==null ? ' \u00b7 ' + info.remaining + ' sessions left' : '')
@@ -9267,7 +9433,7 @@ out.push({
     else if (a._status === 'Arrived') { bg = '#059669'; mark = '\u2713'; label = 'Arrived'; }
     else if (a._status === 'Missed') { bg = '#e11d48'; mark = '\u2715'; label = 'Missed'; }
     else if (a._status === 'Cancelled') { bg = '#64748b'; mark = '\u2715'; label = 'Cancelled'; }
-    else if (isNewAppt(a)) { bg = '#9333ea'; mark = ''; label = 'New Patient'; }
+    else if (isUnenrolledAppt(a)) { bg = '#9333ea'; mark = ''; label = 'New Patient'; }
     else { bg = '#037fc0'; mark = ''; label = 'Booked'; }
     return '<span class="a2-sdot" style="background:' + bg + '" title="' + label
       + '" aria-label="' + label + '">' + mark + '</span>';
@@ -9284,7 +9450,7 @@ out.push({
     {bg:'#e3f2f7', border:'#3790a8'}, {bg:'#f6e8f0', border:'#b05c8a'}
   ];
   function patientColour(a){
-    if (isNewAppt(a)) return {bg:'#f1e8fb', border:'#7e4bb5'};
+    if (isUnenrolledAppt(a)) return {bg:'#f1e8fb', border:'#7e4bb5'};
     var key = normId(a && a.patientId);
     if (!key || key === 'NEW') key = String((a && a.patientName) || '').trim().toLowerCase();
     var h = 0;
@@ -9322,8 +9488,8 @@ out.push({
       + '<div style="flex:1;min-width:190px"><div class="a2-row-time" style="color:' + barColor(a) + '">'
       + esc(fmtDate(a.date)) + ' \u00b7 ' + esc(a._walkin ? (a._timeLabel||'\u2014') : fmtTime(a.time)) + '</div>'
       + '<div class="a2-row-name">' + esc(a.patientName)
-      + (a._walkin ? ' <span class="appt-walkin-chip">Walk-in</span>' : isNewAppt(a) ? ' <span class="appt-new-chip">New Patient</span>' : '')
-      + ' <span style="color:#94a3b8;font-size:11px">' + esc(a._walkin||isNewAppt(a)?'':(a.patientId||'')) + '</span></div>'
+      + (a._walkin ? ' <span class="appt-walkin-chip">Walk-in</span>' : isUnenrolledAppt(a) ? ' <span class="appt-new-chip">New Patient</span>' : '') + websiteBadge(a)
+      + ' <span style="color:#94a3b8;font-size:11px">' + esc(a._walkin||isUnenrolledAppt(a)?'':((a._patient && a._patient.id) || a.patientId || '')) + '</span></div>'
       + '<div class="a2-row-sub">' + esc(subInfo(a)) + (a.phone ? ' \u00b7 ' + esc(a.phone) : '') + '</div></div>'
       + statusPill2(a)
       + '<div class="a2-row-btns">' + rowActions(a, kind) + '</div></div>';
@@ -9338,7 +9504,7 @@ out.push({
     if (!kind) return '';
     var titles = {today:'Today Booked', arrived:'Arrived Today', remaining:'Remaining Today',
       missed:'Missed', tomorrow:'Tomorrow \u2014 Reminders'};
-    var list = all.filter(function(a){ return docMatch(a) && searchMatch(a) && a._status!=='Cancelled'; });
+    var list = all.filter(function(a){ return docMatch(a) && sourceMatch(a) && searchMatch(a) && a._status!=='Cancelled'; });
     var body = '';
     if (kind === 'missed') {
       var tab = state.missedTab || 'missed';
@@ -9395,9 +9561,9 @@ out.push({
       if (kind === 'today') rows = list.filter(function(a){ return a.date===today; });
       else if (kind === 'arrived') rows = list.filter(function(a){ return a.date===today && a._status==='Arrived'; });
       else if (kind === 'remaining') rows = list.filter(function(a){
-        return a.date===today && (a._status==='Booked'||a._status==='Confirmed'); });
+        return a.date===today && (a._status==='Booked'||a._status==='Confirmed'||a._status==='Pending'); });
       else rows = list.filter(function(a){
-        return a.date===addDays(today,1) && !a._walkin && (a._status==='Booked'||a._status==='Confirmed'); });
+        return a.date===addDays(today,1) && !a._walkin && (a._status==='Booked'||a._status==='Confirmed'||a._status==='Pending'); });
       var empty = {today:['No appointments booked today','Tap + Book Appointment to book the first patient.'],
         arrived:['No arrivals yet','Patients will appear here when their session is logged.'],
         remaining:['No remaining appointments today','All appointments for today are completed.'],
@@ -9420,11 +9586,11 @@ out.push({
     var today = ymd(new Date());
     if (!state.selectedDate) state.selectedDate = today;
     var all = enriched();
-    var docAll = all.filter(docMatch);
+    var docAll = all.filter(function(a){ return docMatch(a) && sourceMatch(a); });
     var todays = docAll.filter(function(a){ return a.date === today && a._status !== 'Cancelled'; });
     var arrivedList = todays.filter(function(a){ return a._status === 'Arrived'; });
     var missedList = todays.filter(function(a){ return a._status === 'Missed'; });
-    var remainingList = todays.filter(function(a){ return a._status === 'Booked' || a._status === 'Confirmed'; });
+    var remainingList = todays.filter(function(a){ return a._status === 'Booked' || a._status === 'Confirmed' || a._status === 'Pending'; });
     var tomorrowList = docAll.filter(function(a){
       return a.date === addDays(today,1) && !a._walkin && a._status !== 'Cancelled'; });
     var remSent = tomorrowList.filter(function(a){ return a.reminderSent; }).length;
@@ -9432,7 +9598,7 @@ out.push({
     var nextRem = remainingList[0];
     var weekDays = [];
     for (var i=0;i<7;i++) weekDays.push(addDays(ymd(state.weekStart), i));
-    var shown = all.filter(function(a){ return docMatch(a) && searchMatch(a); });
+    var shown = all.filter(function(a){ return docMatch(a) && sourceMatch(a) && searchMatch(a); });
     
 
     var calHours = visibleCalendarHours(docAll, weekDays);
@@ -9545,11 +9711,15 @@ out.push({
       + '<input id="appt-search" class="a2-search" value="' + esc(state.search||'') + '" placeholder="Search patient, mobile or ID\u2026" oninput="PrismAppt.apptSearch(this.value)">'
       + '<button class="a2-book" onclick="PrismAppt.openQuickBook()">+ Book Appointment</button></div>';
 
-    var docChips = [['','All Doctors'],['ravi','Dr. Ravi'],['supriya','Dr. Supriya'],['puja','Dr. Puja']]
+    var docChips = [['','All Doctors']].concat(doctors().map(function(d){ return [docKey(d), d]; }))
       .map(function(x){
-        return '<button class="appt-chip ' + ((state.doctorFilter||'')===x[0]?'on':'') + '" onclick="PrismAppt.setDoctorFilter(\'' + x[0] + '\')">' + x[1] + '</button>';
+        return '<button class="appt-chip ' + ((state.doctorFilter||'')===x[0]?'on':'') + '" onclick="PrismAppt.setDoctorFilter(\'' + x[0] + '\')">' + esc(x[1]) + '</button>';
       }).join('');
-    html += '<div class="a2-filters">' + docChips
+    var sourceChips = [['','All Sources'],['website','Website'],['pending','Website Pending']]
+      .map(function(x){
+        return '<button class="appt-chip ' + ((state.sourceFilter||'')===x[0]?'on':'') + '" onclick="PrismAppt.setSourceFilter(\'' + x[0] + '\')">' + x[1] + '</button>';
+      }).join('');
+    html += '<div class="a2-filters">' + docChips + sourceChips
       + '<span class="a2-legend">Each patient has a fixed colour</span>'
       + '<span class="a2-legend"><i style="background:#059669"></i>Arrived \u2713</span>'
       + '<span class="a2-legend"><i style="background:#e11d48"></i>Missed \u2715</span>'
@@ -9627,7 +9797,7 @@ out.push({
           html += '<div title="' + esc(a.patientName) + ' \u2014 drag to move or copy" data-appt-id="' + esc(a.id) + '" class="appt-block ' + typeClass(a.type) + ' ' + a._status.toLowerCase() + (state.highlightId===a.id?' appt-highlight':'') + '" '
             + 'style="border-left-color:' + barColor(a) + ';background:' + patientColour(a).bg + (a._status==='Missed'?';opacity:.8':'') + '" '
             + 'onclick="event.stopPropagation();PrismAppt.openDetail(\'' + esc(a.id) + '\')">'
-            + '<div class="font-black text-slate-800" style="white-space:normal;word-break:break-word">' + statusDot(a) + esc(dispName) + '</div>'
+            + '<div class="font-black text-slate-800" style="white-space:normal;word-break:break-word">' + statusDot(a) + esc(dispName) + (isUnenrolledAppt(a) ? ' <span class="appt-new-chip">New Patient</span>' : '') + websiteBadge(a) + (a._status==='Pending' ? ' <span class="appt-new-chip">Pending</span>' : '') + '</div>'
             + (cell.length > 2 ? '' : '<div class="appt-block-mid text-slate-500 font-bold">' + esc(a._walkin ? (a._timeLabel || '\u2014') : fmtTime(a.time)) + ' \u00b7 ' + esc(a._walkin ? 'Walk-in' : (a.type||'Session')) + '</div>')
             + '</div>';
         });
@@ -9656,8 +9826,8 @@ out.push({
           return '<div class="a2-up-row" onclick="PrismAppt.openDetail(\'' + esc(a.id) + '\')">'
             + '<div class="a2-up-when"><div class="a2-up-date">' + esc(a.date===today ? 'Today' : fmtDate(a.date)) + '</div>'
             + '<div class="a2-up-time">' + esc(a._walkin ? (a._timeLabel||'\u2014') : fmtTime(a.time)) + '</div></div>'
-            + '<div style="flex:1;min-width:0"><div class="a2-up-name">' + esc(a.patientName) + '</div>'
-            + '<div class="a2-up-doc">' + esc(a.doctor||'') + (a.type ? ' \u00b7 ' + esc(a.type) : '') + '</div></div>'
+            + '<div style="flex:1;min-width:0"><div class="a2-up-name">' + esc(a.patientName) + (isUnenrolledAppt(a) ? ' <span class="appt-new-chip">New Patient</span>' : '') + websiteBadge(a) + '</div>'
+            + '<div class="a2-up-doc">' + esc(a.doctor||'') + (a.type ? ' \u00b7 ' + esc(a.type) : '') + (a.branch ? ' \u00b7 ' + esc(a.branch) : '') + '</div></div>'
             + '<span class="a2-up-chip">' + esc(a._status||'Booked') + '</span></div>';
         }).join('')
         : '<div class="a2-empty">No upcoming appointments.</div>')
@@ -9725,7 +9895,7 @@ out.push({
       newProblem: (newPrefill && newPrefill.problem) || (ex && isNew ? newProblem(ex) : '') || '',
       date: date || (ex && ex.date) || ymd(new Date()),
       time: time || (ex && ex.time) || '10:00',
-      doctor: canonicalDoctor((ex && ex.doctor) || (p && p.doctor)) || doctors()[0],
+      doctor: canonicalDoctor((ex && ex.doctor) || (p && p.doctor)) || '',
       type: type || (ex && ex.type) || (isNew ? 'Assessment' : 'Session'),
       repeat: false, repeatCount: '', seriesReschedule: false, existingId: existingId || null, query: p ? p.name : '',
       multi: false, multiDates: [date || (ex && ex.date) || ymd(new Date())], multiMonth: (date || (ex && ex.date) || ymd(new Date())).slice(0,7)
@@ -9748,8 +9918,8 @@ out.push({
   function qbSlotCount(time){
     var q = state.qb;
     if (q.multi && q.multiDates && q.multiDates.length)
-      return Math.max.apply(null, q.multiDates.map(function(d){ return slotCount(state.list, d, time, q.existingId); }));
-    return slotCount(state.list, q.date, time, q.existingId);
+      return Math.max.apply(null, q.multiDates.map(function(d){ return slotCount(state.list, d, time, q.existingId, q.doctor, q.patient ? q.patient.id : ''); }));
+    return slotCount(state.list, q.date, time, q.existingId, q.doctor, q.patient ? q.patient.id : '');
   }
   
 
@@ -9935,7 +10105,23 @@ out.push({
       patName = q.patient.name; patId = q.patient.id || ''; patPhone = phone10(q.patient.phone);
     }
     if (!validApptTime(q.time)) { toast('Time must be between 7:00 AM and 10:00 PM.', 'warning'); return; }
-    if (!q.multi && slotCount(state.list, q.date, q.time, q.existingId) >= SLOT_CAPACITY) {
+    var todayYmd = ymd(new Date());
+    var bookDates = q.multi ? (q.multiDates || []) : [q.date];
+    if (bookDates.some(function(d){ return !d || d < todayYmd; })) {
+      toast('Appointment cannot be booked for a past date. Please choose today or a future date.', 'warning'); return;
+    }
+    if (!isNew && q.patient && (q.patient.closed || /closed/i.test(String(q.patient.caseStatus||'')))) {
+      if (!window.confirm('This case is closed. Book an appointment for a closed case?')) return;
+      q._allowClosed = true;
+    }
+    if (!q.existingId && !q.multi && !q.repeat) {
+      var sameDayOther = state.list.some(function(a){
+        if (a.id === q.existingId || /cancel/i.test(a.status||'') || a.date !== q.date || normTime(a.time) === normTime(q.time)) return false;
+        return isNew ? phone10(a.phone) === patPhone : normId(a.patientId) === normId(patId);
+      });
+      if (sameDayOther && !window.confirm('This patient already has another appointment on this date. Book a second appointment on the same day?')) return;
+    }
+    if (!q.multi && slotCount(state.list, q.date, q.time, q.existingId, q.doctor, patId) >= SLOT_CAPACITY) {
       toast('Slot full (3/3) at ' + fmtTime(q.time) + '. Choose another time.', 'warning'); return;
     }
     var dup = state.list.some(function(a){
@@ -9970,7 +10156,7 @@ out.push({
       } else if (q.existingId) {
         var row = state.list.filter(function(a){ return a.id === q.existingId; })[0];
         if (row) { row.date = q.date; row.time = q.time; row.doctor = q.doctor;
-          row.type = q.type; row.status = 'Booked'; row.patientName = patName; row.phone = patPhone; }
+          row.type = q.type; row.status = 'Booked'; row.patientName = patName; row.phone = patPhone; row.reminderSent = false; }
       }
       bumpListVersion();
       try { render(); } catch(e){}
@@ -10056,7 +10242,7 @@ out.push({
         return !/cancel/i.test(a.status||'') && a.date===d &&
           (isNew ? phone10(a.phone) === patPhone : normId(a.patientId) === normId(patId));
       });
-      if ((plan || q.multi) && (patientBusy || slotCount(state.list, cand.date, cand.time, null) >= SLOT_CAPACITY)) {
+      if ((plan || q.multi) && (patientBusy || slotCount(state.list, cand.date, cand.time, null, cand.doctor, patId) >= SLOT_CAPACITY)) {
         skipped.push(d); return;
       }
       items.push(Object.assign({}, base, {date:d, seriesId:seriesId,
@@ -10068,7 +10254,7 @@ out.push({
       if (btn) btn.disabled = false; renderQuickBook(); return;
     }
     q._skipped = skipped;
-    var createPayload = {action:'createAppointment', appointments:items, requestId:newRequestId('APPT')};
+    var createPayload = {action:'createAppointment', appointments:items, allowClosedCase:!!q._allowClosed, requestId:newRequestId('APPT')};
     backendRetry(createPayload)
       .then(function(res){
         var data = (res && res.data) ? res.data : res;
@@ -10098,7 +10284,7 @@ out.push({
       wel.innerHTML = '<div class="appt-sheet appt-detail-sheet">'
         + '<div class="appt-detail-head"><div>'
         + '<h3 class="appt-detail-name">' + esc(a.patientName) + ' <span class="appt-walkin-chip">Walk-in</span></h3>'
-        + '<div class="appt-detail-chips"><span class="appt-pill" style="background:#ecfdf5;color:#047857">Session Logged</span>' + statusChip('Arrived') + '</div></div>'
+        + '<div class="appt-detail-chips"><span class="appt-pill" style="background:#ecfdf5;color:#047857">' + (a._enrolled ? 'Enrolled' : 'Session Logged') + '</span>' + statusChip('Arrived') + '</div></div>'
         + '<button class="appt-detail-close" onclick="PrismAppt.closeDetail()" aria-label="Close">\u2715</button></div>'
         + '<div class="appt-detail-card">'
         + '<div class="appt-detail-row"><span class="appt-detail-label">Patient ID</span><span class="appt-detail-value">' + esc(a.patientId||'\u2014') + '</span></div>'
@@ -10106,7 +10292,7 @@ out.push({
         + '<div class="appt-detail-row"><span class="appt-detail-label">Doctor</span><span class="appt-detail-value">' + esc(a.doctor||'\u2014') + '</span></div>'
         + '<div class="appt-detail-row"><span class="appt-detail-label">Session</span><span class="appt-detail-value">' + esc(fmtDate(a.date)) + (a._timeLabel && a._timeLabel!=='\u2014' ? ', ' + esc(a._timeLabel) : '') + '</span></div>'
         + '</div>'
-        + '<p class="appt-detail-note">No appointment was booked \u2014 this entry appears automatically from the session log.</p>'
+        + '<p class="appt-detail-note">No appointment was booked \u2014 this entry appears automatically from the ' + (a._enrolled ? 'enrollment' : 'session log') + '.</p>'
         + '<div class="appt-actions">'
         + '<button class="appt-act appt-act-primary" onclick="PrismAppt.logSession(\'' + esc(a.id) + '\')">Log Session</button>'
         + '<button class="appt-act appt-act-primary" onclick="PrismAppt.closeDetail();PrismAppt.bookNext(\'' + esc(a.id) + '\')">Book Next</button>'
@@ -10122,18 +10308,21 @@ out.push({
     el.onclick = function(e){ if (e.target === el) closeModal('appt-detail-modal'); };
     el.innerHTML = '<div class="appt-sheet appt-detail-sheet">'
       + '<div class="appt-detail-head"><div>'
-      + '<h3 class="appt-detail-name">' + esc(a.patientName) + (isNewAppt(a) ? ' <span class="appt-new-chip">New Patient</span>' : '') + '</h3>'
+      + '<h3 class="appt-detail-name">' + esc(a.patientName) + (isUnenrolledAppt(a) ? ' <span class="appt-new-chip">New Patient</span>' : '') + websiteBadge(a) + '</h3>'
       + '<div class="appt-detail-chips"><span class="appt-pill" style="background:#e6f4fb;color:#037fc0">' + esc(a.type||'Session') + '</span>' + statusChip(a._status) + '</div></div>'
       + '<button class="appt-detail-close" onclick="PrismAppt.closeDetail()" aria-label="Close">✕</button></div>'
       + '<div class="appt-detail-card">'
-      + '<div class="appt-detail-row"><span class="appt-detail-label">Patient ID</span><span class="appt-detail-value">' + esc(isNewAppt(a) ? 'New Patient (not enrolled yet)' : (a.patientId||'\u2014')) + '</span></div>'
+      + '<div class="appt-detail-row"><span class="appt-detail-label">Patient ID</span><span class="appt-detail-value">' + esc(isUnenrolledAppt(a) ? 'Not allotted yet (enroll to allot Patient ID)' : ((a._patient && a._patient.id) || a.patientId || '\u2014')) + '</span></div>'
       + '<div class="appt-detail-row"><span class="appt-detail-label">Phone</span><span class="appt-detail-value">' + esc(a.phone||'—') + '</span></div>'
-      + '<div class="appt-detail-row"><span class="appt-detail-label">' + (isNewAppt(a) ? 'Problem' : 'Diagnosis') + '</span><span class="appt-detail-value">' + esc((a._patient && a._patient.diag) || newProblem(a) || '\u2014') + '</span></div>'
+      + '<div class="appt-detail-row"><span class="appt-detail-label">' + (isUnenrolledAppt(a) ? 'Problem' : 'Diagnosis') + '</span><span class="appt-detail-value">' + esc((a._patient && a._patient.diag) || newProblem(a) || '\u2014') + '</span></div>'
       + '<div class="appt-detail-row"><span class="appt-detail-label">Doctor</span><span class="appt-detail-value">' + esc(a.doctor||'—') + '</span></div>'
+      + '<div class="appt-detail-row"><span class="appt-detail-label">Source</span><span class="appt-detail-value">' + esc(a.source||'PMS') + (a.branch ? ' · ' + esc(a.branch) : '') + ' · ' + esc(a.id||'') + '</span></div>'
       + '<div class="appt-detail-row"><span class="appt-detail-label">Time</span><span class="appt-detail-value">' + esc(fmtDate(a.date)) + ', ' + esc(fmtTime(a.time)) + ' (45 min)</span></div>'
       + '</div>'
       + '<p class="appt-detail-note">Arrived \u2713 auto when session is logged \u00b7 Missed \u2715 auto if no log after time</p>'
       + '<div class="appt-actions">'
+      + (a._status === 'Pending' ? '<button class="appt-act appt-act-primary appt-act-wide" onclick="PrismAppt.confirmAppt(\'' + esc(a.id) + '\')">Confirm Appointment</button>' : '')
+      + (isUnenrolledAppt(a) ? '<button class="appt-act appt-act-primary appt-act-wide" onclick="PrismAppt.enrollFromAppt(\'' + esc(a.id) + '\')">Enroll Patient</button>' : '')
       + '<button class="appt-act appt-act-primary" onclick="PrismAppt.logSession(\'' + esc(a.id) + '\')">Log Session</button>'
       + '<button class="appt-act appt-act-primary" onclick="PrismAppt.closeDetail();PrismAppt.bookNext(\'' + esc(a.id) + '\')">Book Next</button>'
       + '<button class="appt-act appt-act-wa" onclick="PrismAppt.sendReminder(\'' + esc(a.id) + '\')">WhatsApp Reminder</button>'
@@ -10149,7 +10338,7 @@ out.push({
     var a = enriched().filter(function(x){ return String(x.id) === String(id); })[0];
     if (!a) { toast('Appointment not found. Please refresh.', 'error'); return; }
     var p = a._patient || patientById(a.patientId);
-    if (!p && isNewAppt(a)) {
+    if (!p && isUnenrolledAppt(a)) {
       toast('This is a new patient. Please enroll the patient first, then log the session.', 'warning');
       return;
     }
@@ -10164,8 +10353,18 @@ out.push({
     }, 300);
   }
   function updateStatus(id, status){
+    var before = state.list.filter(function(x){ return String(x.id) === String(id); })[0];
     return backendRetry({action:'updateAppointment', id:id, status:status, requestId:newRequestId('APPT')})
-      .then(function(){ closeModal('appt-detail-modal'); return load(true); })
+      .then(function(){
+        closeModal('appt-detail-modal');
+        if (status === 'Confirmed' && before && /website/i.test(String(before.source || before.createdBy || ''))) {
+          apptConfirm('Appointment Confirmed', 'Send WhatsApp confirmation to ' + (before.patientName || 'patient') + '?', 'Send WhatsApp', '#22c55e', function(){
+            waOpen(apptPhone(before), waText('confirm', before));
+            backend({action:'updateAppointment', id:id, confirmSent:true, requestId:newRequestId('APPT')}).catch(function(){});
+          });
+        }
+        return load(true);
+      })
       .catch(function(err){ toast('Update failed: ' + (err.message||err), 'error'); });
   }
 
@@ -10198,8 +10397,8 @@ out.push({
     });
   }
   function dragTargetInfo(a, date, time){
-    var moveCount = slotCount(state.list, date, time, a.id);
-    var copyCount = slotCount(state.list, date, time, null);
+    var moveCount = slotCount(state.list, date, time, a.id, a.doctor, a.patientId);
+    var copyCount = slotCount(state.list, date, time, null, a.doctor, a.patientId);
     return {
       date: date, time: time,
       moveFull: moveCount >= SLOT_CAPACITY,
@@ -10639,6 +10838,7 @@ out.push({
     },
     markArrived: function(id){ updateStatus(id, 'Arrived'); },
     logSession: logSessionFromAppt,
+    enrollFromAppt: enrollFromAppt,
     cancelAppt: function(id){
       var a = state.list.filter(function(x){ return x.id === id; })[0];
       apptConfirm('Cancel this appointment?',
@@ -10704,6 +10904,8 @@ out.push({
       waOpen(p.phone, 'Hello ' + p.name + ', please book your next physiotherapy session at Prism Physiotherapy. Reply to confirm your time.\n\nWarm regards,\nTeam *Prism Physiotherapy*');
     },
     setDoctorFilter: function(f){ state.doctorFilter=f; render(); },
+    setSourceFilter: function(f){ state.sourceFilter=f; render(); },
+    confirmAppt: function(id){ updateStatus(id, 'Confirmed'); },
     apptSearch: function(v){
       
 
@@ -12578,5 +12780,91 @@ body.dark-mode #app-root #mobile-more-sheet .more-sheet-item>div:nth-child(2)>di
 body.dark-mode #app-root #mobile-more-sheet #more-sheet-admin-hub>div:nth-child(2)>div:first-child{color:#fff!important;-webkit-text-fill-color:#fff!important}
 }
 </style>
+
+<script id="prism-insights-slot-menu">
+(function(){
+function textOf(el){return (el&&el.textContent||"").replace(/\s+/g," ").trim();}
+function replaceLabel(el,oldLabel,newLabel,subtitle){
+  var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),node;
+  while(node=walker.nextNode()){
+    if(node.nodeValue.indexOf(oldLabel)>-1){node.nodeValue=node.nodeValue.replace(oldLabel,newLabel);break;}
+  }
+  var small=el.querySelector("small");
+  if(small)small.textContent=subtitle;
+  else{
+    var divs=el.querySelectorAll("div");
+    for(var i=0;i<divs.length;i++){
+      if(divs[i].children.length===0&&textOf(divs[i])&&textOf(divs[i])!==newLabel){divs[i].textContent=subtitle;break;}
+    }
+  }
+}
+function setIcon(el,icon){
+  var box=el.querySelector(".nav-final-menu-ico")||el.querySelector("div");
+  if(box)box.innerHTML='<i data-lucide="'+icon+'"></i>';
+}
+function closeMenus(){
+  document.querySelectorAll("#mobile-settings-menu,#nav-final2-settings-panel").forEach(function(m){m.classList.add("hidden");m.classList.remove("open");m.style.display="none";});
+  if(typeof closeMobileMoreSheet==="function")try{closeMobileMoreSheet();}catch(e){}
+}
+function makeItem(template,oldLabel,label,subtitle,icon,action){
+  var item=template.cloneNode(true);
+  item.removeAttribute("id");
+  item.classList.remove("active","sidebar-active");
+  item.setAttribute("data-prism-menu-item",label);
+  item.removeAttribute("onclick");
+  replaceLabel(item,oldLabel,label,subtitle);
+  setIcon(item,icon);
+  item.addEventListener("click",function(ev){ev.preventDefault();ev.stopPropagation();closeMenus();action();});
+  return item;
+}
+function addToAccountMenu(){
+  var items=Array.prototype.slice.call(document.querySelectorAll(".nav-final-menu-item"));
+  if(!items.length)return false;
+  var finance=items.filter(function(el){return textOf(el).indexOf("Finance")===0;})[0];
+  var settings=items.filter(function(el){return textOf(el).indexOf("Settings")===0;})[0];
+  if(!finance||!settings)return false;
+  var parent=settings.parentNode;
+  if(!parent.querySelector('[data-prism-menu-item="Insights"]')){
+    parent.insertBefore(makeItem(finance,"Finance","Insights","Patient, branch & money summary","bar-chart-3",function(){if(window.openInsights)window.openInsights();}),settings);
+  }
+  if(!parent.querySelector('[data-prism-menu-item="Slot Management"]')){
+    parent.insertBefore(makeItem(finance,"Finance","Slot Management","Open or close booking slots","calendar-clock",function(){if(window.openSlotControl)window.openSlotControl();}),settings);
+  }
+  return true;
+}
+function addToMoreSheet(){
+  var sheet=document.getElementById("mobile-more-sheet");
+  if(!sheet)return false;
+  var finance=sheet.querySelector("#more-sheet-finance");
+  if(!finance)return false;
+  if(!sheet.querySelector('[data-prism-menu-item="Insights"]')){
+    var a=makeItem(finance,"Finance","Insights","Patient, branch & money summary","bar-chart-3",function(){if(window.openInsights)window.openInsights();});
+    finance.parentNode.insertBefore(a,finance.nextSibling);
+  }
+  if(!sheet.querySelector('[data-prism-menu-item="Slot Management"]')){
+    var b=makeItem(finance,"Finance","Slot Management","Open or close booking slots","calendar-clock",function(){if(window.openSlotControl)window.openSlotControl();});
+    finance.parentNode.insertBefore(b,finance.nextSibling);
+  }
+  return true;
+}
+function run(){
+  var ok=false;
+  try{ok=addToAccountMenu()||ok;}catch(e){}
+  try{ok=addToMoreSheet()||ok;}catch(e){}
+  if(ok&&window.lucide)try{lucide.createIcons();}catch(e){}
+  return ok;
+}
+var tries=0;
+var iv=setInterval(function(){tries++;run();if(tries>80)clearInterval(iv);},500);
+if(window.MutationObserver){
+  var pending=false;
+  new MutationObserver(function(){
+    if(pending)return;pending=true;
+    setTimeout(function(){pending=false;run();},250);
+  }).observe(document.documentElement,{childList:true,subtree:true});
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run();
+})();
+</script>
 </body>
 </html>

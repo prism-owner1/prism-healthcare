@@ -8,7 +8,6 @@
     <!-- PWA & Mobile App Support -->
     <link rel="manifest" href="patient-manifest.json">
     <meta name="theme-color" content="#4f46e5">
-    <meta name="portal-version" content="PORTAL15-20261219">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -205,7 +204,7 @@
             width: 34px; height: 34px; border-radius: 10px; font-size: 16px; font-weight: 800; flex: none; }
         #portal-video-el { width: 100%; max-height: 72vh; display: block; background: #000; }
 
-        /* PORTAL15: plan inactive (15+ days after close / 15+ days inactive) - exercises page shows
+        /* UIFIX32: plan inactive (>15 days / closed) - exercises page shows
            only attend-session message; portal itself stays accessible */
         body.portal-plan-inactive #home-instructions-section,
         body.portal-plan-inactive #portal-precaution-fallback { display: none !important; }
@@ -431,6 +430,7 @@
             #portal-greeting-strip #p-greeting{font-size:19px !important}
         }
     </style>
+<style>#view-appointments,#view-appointments *{font-family:Arial,Helvetica,sans-serif}body[data-portal-page] #app-content main > #view-appointments.hidden{display:none !important}#tab-btn-appointments{padding:8px 5px;gap:4px;font-size:10.5px;min-width:0}</style>
 </head>
 <body class="antialiased selection:bg-indigo-500 selection:text-white" data-portal-page="profile">
 
@@ -473,7 +473,7 @@
                     <a href="about.html" class="hover:text-clinical-blue transition-all">About</a>
                     <a href="services.html" class="hover:text-clinical-blue transition-all">Services</a>
                     <a href="careers.html" class="hover:text-clinical-blue transition-all">Careers</a>
-                    <a href="Patient Login.html" class="text-clinical-blue hover:opacity-80 transition-all border-b-2 border-clinical-blue pb-1">Patient Login</a>
+                    <a href="Patient_Login.html" class="text-clinical-blue hover:opacity-80 transition-all border-b-2 border-clinical-blue pb-1">Patient Login</a>
                     <button type="button" onclick="promptPatientInstall()" class="inline-flex items-center gap-1.5 text-xs font-black text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3.5 py-2.5 rounded-full transition-all cursor-pointer shadow-xs active:scale-95">
                         <i data-lucide="download" class="w-3.5 h-3.5"></i>
                         <span>Install App / Shortcut</span>
@@ -501,7 +501,7 @@
                         <a href="about.html" class="p-2 rounded-xl hover:bg-slate-50">About</a>
                         <a href="services.html" class="p-2 rounded-xl hover:bg-slate-50">Services</a>
                         <a href="careers.html" class="p-2 rounded-xl hover:bg-slate-50">Careers</a>
-                        <a href="Patient Login.html" class="p-2 rounded-xl bg-indigo-50 text-indigo-600">Patient Login</a>
+                        <a href="Patient_Login.html" class="p-2 rounded-xl bg-indigo-50 text-indigo-600">Patient Login</a>
                         <button type="button" onclick="promptPatientInstall(); document.getElementById('mobile-menu').classList.add('hidden');" class="w-full text-left p-2.5 rounded-xl bg-indigo-100/70 hover:bg-indigo-100 text-indigo-800 font-black flex items-center justify-between transition-colors cursor-pointer">
                             <span class="flex items-center gap-2"><i data-lucide="smartphone" class="w-4 h-4 text-indigo-600"></i> Install App / Shortcut</span>
                             <i data-lucide="download" class="w-4 h-4 text-indigo-600"></i>
@@ -735,6 +735,11 @@
                     <i data-lucide="book-open" class="w-4 h-4 flex-shrink-0"></i>
                     <span><span class="hidden sm:inline">Clinical </span>Passbook</span>
                 </button>
+                <button id="tab-btn-appointments" onclick="switchDashboardTab('appointments')" class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 rounded-xl font-black text-[11px] sm:text-xs uppercase transition-all text-slate-500 hover:text-slate-900 whitespace-nowrap min-h-[42px]">
+                    <i data-lucide="calendar-clock" class="w-4 h-4 flex-shrink-0"></i>
+                    <span>Appointments</span>
+                    <span id="appt-badge-count" class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.5 rounded-full font-black">0</span>
+                </button>
                 <button id="tab-btn-bills" onclick="switchDashboardTab('bills')" class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 rounded-xl font-black text-[11px] sm:text-xs uppercase transition-all text-slate-500 hover:text-slate-900 whitespace-nowrap min-h-[42px]">
                     <i data-lucide="receipt" class="w-4 h-4 flex-shrink-0"></i>
                     <span>Billing<span class="hidden sm:inline"> Section</span></span>
@@ -761,6 +766,16 @@
                     </div>
                 </div>
                 <div id="passbook-list" class="space-y-3 max-h-[600px] overflow-y-auto pr-1"></div>
+            </div>
+
+            <div id="view-appointments" data-pages="passbook" class="hidden space-y-4 pt-2">
+                <div class="flex items-center justify-between mb-2 px-1 sm:px-2 flex-wrap gap-2">
+                    <h3 class="text-[10px] sm:text-[11px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5">
+                        <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-indigo-500"></i> Upcoming Appointments
+                    </h3>
+                    <button type="button" onclick="loadUpcomingAppointments(true)" class="inline-flex items-center gap-1.5 text-[9px] sm:text-[10px] font-black text-indigo-600 bg-indigo-50 border border-indigo-100 hover:bg-indigo-100 px-2.5 sm:px-3.5 py-1.5 rounded-xl transition-all shadow-xs cursor-pointer">Refresh</button>
+                </div>
+                <div id="upcoming-appointments-list" class="space-y-3"></div>
             </div>
 
             <!-- TAB 2: Dedicated Billing Section -->
@@ -943,8 +958,7 @@
         </div>
     </div>
 
-    <script src="exercises.js?v=EX833-20261219"></script>
-    <script src="exercise-search.js?v=EX833-20261219"></script>
+    <script src="exercises.js?v=UIFIX23-20261216"></script>
     <!-- DOCUMENT MODAL -->
     <div id="bill-modal" class="hidden fixed inset-0 bg-slate-900/95 z-[5000] overflow-y-auto flex flex-col items-center py-6 md:py-10 px-4">
         <div class="sticky top-0 z-[5001] flex gap-3 md:gap-4 mb-6">
@@ -983,6 +997,11 @@
         let patientLogs = [];
         let patientBalance = null;
         let currentTreatingDoctor = "Dr Ravi Kumar, PT";
+        let portalUpcomingToken = '';
+        let portalUpcomingCreds = null;
+        let portalUpcomingList = [];
+        let portalUpcomingLoadedFor = '';
+        let portalUpcomingLoading = false;
 
         // Normalizes names and IDs for resilient matching
         function normalizeStr(s) {
@@ -1202,8 +1221,11 @@
                         }));
                     } catch(e) { console.warn(e); }
 
-                    // Render UI immediately so login is instant!
+                    portalUpcomingCreds = { userInput: userInput, idLast4: idLast4 };
+                    portalUpcomingToken = '';
+                    portalUpcomingLoadedFor = '';
                     renderUI();
+                    loadUpcomingAppointments();
 
                     // Track patient login in security audit trail
                     recordAuditLog(
@@ -1715,9 +1737,9 @@
             setPortalLanguage(initial);
         })();
 
-        // EXERCISE EXPIRY (UIFIX25-20261216, PORTAL15-20261219): exercises
-        // expire only when the patient has continuously not attended a
-        // session for 15+ days (same boundary as PMS EXDEL15 deletion). Anchor = latest of (a) most recent attended session,
+        // EXERCISE EXPIRY (UIFIX25-20261216): exercises expire only when the
+        // patient has continuously not attended a session for more than
+        // 15 days. Anchor = latest of (a) most recent attended session,
         // (b) latest exercise prescription date (ex[7]) — a plan prescribed
         // today can never be expired today — and (c) earliest log/enrollment
         // date only when neither of the above exists. Missing/unparseable
@@ -1778,7 +1800,7 @@
                 const daysSince = Math.round((Date.UTC(+todayYMD.slice(0, 4), +todayYMD.slice(5, 7) - 1, +todayYMD.slice(8, 10)) - Date.UTC(+anchor.slice(0, 4), +anchor.slice(5, 7) - 1, +anchor.slice(8, 10))) / 86400000);
                 const exp = new Date(Date.UTC(+anchor.slice(0, 4), +anchor.slice(5, 7) - 1, +anchor.slice(8, 10)) + 15 * 86400000);
                 const expiredOn = exp.getUTCFullYear() + '-' + String(exp.getUTCMonth() + 1).padStart(2, '0') + '-' + String(exp.getUTCDate()).padStart(2, '0');
-                return { anchorDate: anchor, anchorKind: anchorKind, lastSessionDate: lastSession, lastPrescribedDate: lastPrescribed, daysSince: daysSince, daysLeft: 15 - daysSince, expired: daysSince >= 15, expiredOn: expiredOn };
+                return { anchorDate: anchor, anchorKind: anchorKind, lastSessionDate: lastSession, lastPrescribedDate: lastPrescribed, daysSince: daysSince, daysLeft: 15 - daysSince, expired: daysSince > 15, expiredOn: expiredOn };
             } catch (e) { return null; }
         }
 
@@ -1875,9 +1897,8 @@ Thank you!`;
         }
 
 
-        // PORTAL15: only message on Exercises page when plan inactive
-        // (15+ days after case close, or 15+ days without attending).
-        // No exercise list,
+        // UIFIX32: only message on Exercises page when plan inactive
+        // (closed case or >15 days without attending). No exercise list,
         // videos or instructions are rendered in this state.
         function inactiveExerciseHtml(isHi, info) {
             const lastTxt = (info && (info.lastSessionDate || info.anchorDate)) ? formatDate(info.lastSessionDate || info.anchorDate) : '';
@@ -1908,13 +1929,9 @@ Thank you!`;
             // EXERCISE EXPIRY (2026-11-14): no badge, and an expired routine is
             // never shown to the patient — only the booking prompt below.
             const expInfo = getPatientExerciseExpiry();
-            // PORTAL15 (2026-12-19): a closed/discharged case does NOT hide
-            // exercises immediately. They stay visible until 15+ days after
-            // the case-close date, or 15+ days inactive, whichever first
-            // (same rule as PMS EXDEL15 auto-delete). Active/recent = visible.
-            const planInactive = (typeof portalExercisePlanInactive === 'function')
-                ? portalExercisePlanInactive(expInfo)
-                : !!(expInfo && expInfo.expired);
+            // UIFIX32: closed case or >15 continuous days without attending:
+            // exercises are NOT shown at all, only attend-session message.
+            const planInactive = (typeof portalCaseIsClosed === 'function' && portalCaseIsClosed()) || !!(expInfo && expInfo.expired);
             document.body.classList.toggle('portal-plan-inactive', planInactive);
             if (planInactive) {
                 if (badgeCountEl) badgeCountEl.innerText = 0;
@@ -2188,46 +2205,190 @@ Thank you!`;
             } catch (e) {}
         }
 
+        function upcomingEsc(v) {
+            return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+        function upcomingClean(v) {
+            return String(v || '').replace(/\s*\(\s*(POC|PHC)\s*\)/gi, '').replace(/\b(POC|PHC)\b/gi, '').replace(/\s{2,}/g, ' ').trim();
+        }
+        function upcomingDateLabel(v) {
+            const raw = String(v || '').trim();
+            const d = new Date(raw + 'T00:00:00');
+            if (isNaN(d.getTime())) return raw;
+            return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+        }
+        function renderUpcomingAppointments(state, message) {
+            const listEl = document.getElementById('upcoming-appointments-list');
+            const badge = document.getElementById('appt-badge-count');
+            if (badge) badge.textContent = String((portalUpcomingList || []).length);
+            if (!listEl) return;
+            if (state === 'loading') {
+                listEl.innerHTML = '<div class="bg-white p-6 rounded-3xl border border-slate-100 text-center shadow-sm text-xs font-bold text-slate-500">Loading your upcoming appointments...</div>';
+                return;
+            }
+            if (state === 'pin') {
+                listEl.innerHTML = '<div class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-3">' +
+                    '<p class="text-xs font-bold text-slate-600">Enter your patient PIN to view upcoming appointments.</p>' +
+                    '<div class="flex flex-col sm:flex-row gap-2">' +
+                    '<input type="password" id="upcoming-pin-input" placeholder="Patient PIN" class="flex-1 p-3 bg-slate-50 rounded-xl border border-slate-200 outline-none font-bold text-slate-700 text-sm">' +
+                    '<button type="button" onclick="verifyUpcomingPin()" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase cursor-pointer">View Appointments</button></div>' +
+                    (message ? '<p class="text-xs font-bold text-rose-600">' + upcomingEsc(message) + '</p>' : '') + '</div>';
+                return;
+            }
+            if (state === 'error') {
+                listEl.innerHTML = '<div class="bg-white p-6 rounded-3xl border border-slate-100 text-center shadow-sm space-y-3">' +
+                    '<p class="text-xs font-bold text-slate-600">' + upcomingEsc(message || 'Appointments could not be loaded. Please try again.') + '</p>' +
+                    '<button type="button" onclick="loadUpcomingAppointments(true)" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase cursor-pointer">Try Again</button></div>';
+                return;
+            }
+            if (!portalUpcomingList.length) {
+                listEl.innerHTML = '<div class="bg-white p-8 rounded-3xl border border-slate-100 text-center shadow-sm">' +
+                    '<h4 class="font-black text-slate-800 text-base mb-1">No upcoming appointments</h4>' +
+                    '<p class="text-xs text-slate-500">Your next booked appointment will appear here.</p></div>';
+                return;
+            }
+            listEl.innerHTML = portalUpcomingList.map(function(a, idx) {
+                const bookingId = upcomingEsc(a.bookingId || a.id || '');
+                return '<div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-3">' +
+                    '<div class="flex items-start justify-between gap-3 flex-wrap">' +
+                    '<div><p class="font-black text-slate-800 text-sm">' + upcomingEsc(upcomingDateLabel(a.date)) + (a.time ? ' · ' + upcomingEsc(a.time) : '') + '</p>' +
+                    '<p class="text-xs font-bold text-slate-500 mt-1">' + upcomingEsc(upcomingClean(a.doctor) || 'Doctor to be confirmed') + (a.type ? ' · ' + upcomingEsc(upcomingClean(a.type)) : '') + '</p></div>' +
+                    '<span class="bg-indigo-50 text-indigo-700 border border-indigo-100 px-3 py-1.5 rounded-full text-[10px] font-black uppercase">' + upcomingEsc(upcomingClean(a.status) || 'Booked') + '</span></div>' +
+                    (bookingId ? '<p class="text-[11px] font-bold text-slate-400">Booking ID: ' + bookingId + '</p>' : '') +
+                    '<div class="flex flex-wrap gap-2">' +
+                    '<button type="button" onclick="toggleUpcomingRequest(' + idx + ',\'reschedule\')" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[11px] font-black uppercase cursor-pointer">Request Reschedule</button>' +
+                    '<button type="button" onclick="toggleUpcomingRequest(' + idx + ',\'cancel\')" class="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-[11px] font-black uppercase cursor-pointer">Request Cancellation</button></div>' +
+                    '<div id="upcoming-request-' + idx + '" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3"></div></div>';
+            }).join('');
+            if (window.lucide) lucide.createIcons();
+        }
+        async function loadUpcomingAppointments(force) {
+            if (!loggedInPatient || !loggedInPatient.id || portalUpcomingLoading) return;
+            if (!force && portalUpcomingLoadedFor === loggedInPatient.id && portalUpcomingToken) { renderUpcomingAppointments('done'); return; }
+            portalUpcomingLoading = true;
+            renderUpcomingAppointments('loading');
+            try {
+                let res = null;
+                if (portalUpcomingToken) {
+                    res = await syncToBackend({ action: 'getPatientUpcomingAppointments', patientToken: portalUpcomingToken });
+                    if (!res || res.success === false || res.error) { portalUpcomingToken = ''; res = null; }
+                }
+                if (!res) {
+                    const entered = portalUpcomingCreds ? String(portalUpcomingCreds.idLast4 || '').trim() : '';
+                    const digits = entered.replace(/\D/g, '');
+                    const pin = entered.includes('/') && digits.length >= 4 ? digits.slice(-4) : entered;
+                    if (!pin) { renderUpcomingAppointments('pin'); return; }
+                    res = await syncToBackend({ action: 'patientPortalLogin', patientId: loggedInPatient.id, pin: pin });
+                }
+                if (!res || res.success === false || res.error || !res.patientToken && !res.appointments) {
+                    renderUpcomingAppointments('pin', 'Please enter your patient PIN to view appointments.');
+                    return;
+                }
+                if (res.patientId && String(res.patientId).trim().toUpperCase() !== String(loggedInPatient.id).trim().toUpperCase()) {
+                    renderUpcomingAppointments('error', 'Appointments could not be verified for this account.');
+                    return;
+                }
+                if (res.patientToken) portalUpcomingToken = res.patientToken;
+                portalUpcomingList = Array.isArray(res.appointments) ? res.appointments : [];
+                portalUpcomingLoadedFor = loggedInPatient.id;
+                if (window.PrismNotify) {
+                    var confirmedKey = 'prism_confirmed_seen_' + loggedInPatient.id;
+                    var confirmedSeen = [];
+                    try { confirmedSeen = JSON.parse(localStorage.getItem(confirmedKey) || '[]'); } catch (e) {}
+                    var confirmed = portalUpcomingList.filter(function (a) { return /confirmed/i.test(String(a.status || '')); });
+                    PrismNotify.newItems(confirmed.map(function (a) { return Object.assign({}, a, { id: a.bookingId || a.id }); }), confirmedSeen).forEach(function (a) {
+                        PrismNotify.show('Appointment confirmed', (a.date || '') + ' at ' + (a.time || '') + (a.doctor ? ' · ' + a.doctor : ''), location.href, 'confirmed-' + (a.bookingId || a.id));
+                        if (typeof addNotification === 'function') addNotification('appointment', 'Appointment confirmed', (a.date || '') + ' at ' + (a.time || ''), 'calendar-check');
+                    });
+                    try { localStorage.setItem(confirmedKey, JSON.stringify(confirmed.map(function (a) { return String(a.bookingId || a.id); }))); } catch (e) {}
+                    PrismNotify.subscribe({ role: 'patient', patientId: loggedInPatient.id, phone: loggedInPatient.phone || '', api: syncToBackend });
+                }
+                renderUpcomingAppointments('done');
+            } catch (e) {
+                renderUpcomingAppointments('error');
+            } finally {
+                portalUpcomingLoading = false;
+            }
+        }
+        async function verifyUpcomingPin() {
+            const input = document.getElementById('upcoming-pin-input');
+            const pin = input ? input.value.trim() : '';
+            if (!pin || !loggedInPatient) return;
+            renderUpcomingAppointments('loading');
+            try {
+                const res = await syncToBackend({ action: 'patientPortalLogin', patientId: loggedInPatient.id, pin: pin });
+                if (!res || res.success === false || res.error || !res.patientToken) {
+                    renderUpcomingAppointments('pin', 'PIN did not match. Please check and try again.');
+                    return;
+                }
+                portalUpcomingToken = res.patientToken;
+                portalUpcomingList = Array.isArray(res.appointments) ? res.appointments : [];
+                portalUpcomingLoadedFor = loggedInPatient.id;
+                renderUpcomingAppointments('done');
+            } catch (e) {
+                renderUpcomingAppointments('pin', 'Connection failed. Please try again.');
+            }
+        }
+        function toggleUpcomingRequest(idx, type) {
+            const box = document.getElementById('upcoming-request-' + idx);
+            if (!box) return;
+            const today = new Date();
+            const min = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+            box.classList.remove('hidden');
+            box.innerHTML = (type === 'reschedule'
+                ? '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+                  '<input type="date" id="upcoming-req-date-' + idx + '" min="' + min + '" class="p-3 bg-white rounded-xl border border-slate-200 outline-none font-bold text-slate-700 text-sm">' +
+                  '<input type="time" id="upcoming-req-time-' + idx + '" class="p-3 bg-white rounded-xl border border-slate-200 outline-none font-bold text-slate-700 text-sm"></div>'
+                : '<p class="text-xs font-bold text-slate-600">Send a cancellation request to the clinic?</p>') +
+                '<input type="text" id="upcoming-req-note-' + idx + '" placeholder="Note (optional)" class="w-full p-3 bg-white rounded-xl border border-slate-200 outline-none font-bold text-slate-700 text-sm">' +
+                '<div class="flex flex-wrap gap-2">' +
+                '<button type="button" onclick="submitUpcomingRequest(' + idx + ',\'' + type + '\')" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[11px] font-black uppercase cursor-pointer">Send Request</button>' +
+                '<button type="button" onclick="document.getElementById(\'upcoming-request-' + idx + '\').classList.add(\'hidden\')" class="px-4 py-2.5 bg-white border border-slate-200 text-slate-600 rounded-xl text-[11px] font-black uppercase cursor-pointer">Close</button></div>' +
+                '<p id="upcoming-req-msg-' + idx + '" class="text-xs font-bold text-slate-500"></p>';
+        }
+        async function submitUpcomingRequest(idx, type) {
+            const a = portalUpcomingList[idx];
+            const msg = document.getElementById('upcoming-req-msg-' + idx);
+            if (!a || !portalUpcomingToken) { if (msg) msg.textContent = 'Please sign in again and retry.'; return; }
+            const dateEl = document.getElementById('upcoming-req-date-' + idx);
+            const timeEl = document.getElementById('upcoming-req-time-' + idx);
+            const noteEl = document.getElementById('upcoming-req-note-' + idx);
+            if (type === 'reschedule' && (!dateEl || !dateEl.value)) { if (msg) msg.textContent = 'Please choose a preferred date.'; return; }
+            if (msg) msg.textContent = 'Sending request...';
+            try {
+                const res = await syncToBackend({ action: 'patientPortalAppointmentRequest', patientToken: portalUpcomingToken,
+                    appointmentId: a.bookingId || a.id, requestType: type,
+                    preferredDate: dateEl ? dateEl.value : '', preferredTime: timeEl ? timeEl.value : '',
+                    note: noteEl ? noteEl.value.trim() : '' });
+                if (!res || res.success === false || res.error) {
+                    if (msg) msg.textContent = (res && res.message) || 'Request could not be sent. Please call the clinic.';
+                    return;
+                }
+                if (Array.isArray(res.appointments)) portalUpcomingList = res.appointments;
+                renderUpcomingAppointments('done');
+                alert(res.message || 'Your request has been sent to the clinic.');
+            } catch (e) {
+                if (msg) msg.textContent = 'Connection failed. Please try again.';
+            }
+        }
+
         function switchDashboardTab(tab) {
-            const recordsView = document.getElementById('view-records');
-            const billsView = document.getElementById('view-bills');
-            const exercisesView = document.getElementById('view-exercises');
-
-            const recordsBtn = document.getElementById('tab-btn-records');
-            const billsBtn = document.getElementById('tab-btn-bills');
-            const exercisesBtn = document.getElementById('tab-btn-exercises');
-
+            const views = { records: document.getElementById('view-records'), appointments: document.getElementById('view-appointments'), bills: document.getElementById('view-bills'), exercises: document.getElementById('view-exercises') };
+            const btns = { records: document.getElementById('tab-btn-records'), appointments: document.getElementById('tab-btn-appointments'), bills: document.getElementById('tab-btn-bills'), exercises: document.getElementById('tab-btn-exercises') };
             const billBadge = document.getElementById('bill-badge-count');
             const exBadge = document.getElementById('ex-badge-count');
-
+            const apptBadge = document.getElementById('appt-badge-count');
             const activeClass = "flex-1 sm:flex-none flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 rounded-xl font-black text-[11px] sm:text-xs uppercase transition-all bg-white text-indigo-600 shadow-sm whitespace-nowrap min-h-[42px]";
             const inactiveClass = "flex-1 sm:flex-none flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 rounded-xl font-black text-[11px] sm:text-xs uppercase transition-all text-slate-500 hover:text-slate-900 whitespace-nowrap min-h-[42px]";
-
-            // Hide all views first
-            if (recordsView) recordsView.classList.add('hidden');
-            if (billsView) billsView.classList.add('hidden');
-            if (exercisesView) exercisesView.classList.add('hidden');
-
-            // Reset all buttons and badges
-            if (recordsBtn) recordsBtn.className = inactiveClass;
-            if (billsBtn) billsBtn.className = inactiveClass;
-            if (exercisesBtn) exercisesBtn.className = inactiveClass;
-
-            if (billBadge) billBadge.className = "bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.5 rounded-full font-black";
-            if (exBadge) exBadge.className = "bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.5 rounded-full font-black";
-
-            if (tab === 'exercises') {
-                if (exercisesView) exercisesView.classList.remove('hidden');
-                if (exercisesBtn) exercisesBtn.className = activeClass;
-                if (exBadge) exBadge.className = "bg-indigo-100 text-indigo-700 text-[10px] px-1.5 py-0.5 rounded-full font-black";
-            } else if (tab === 'bills') {
-                if (billsView) billsView.classList.remove('hidden');
-                if (billsBtn) billsBtn.className = activeClass;
-                if (billBadge) billBadge.className = "bg-indigo-100 text-indigo-700 text-[10px] px-1.5 py-0.5 rounded-full font-black";
-            } else {
-                if (recordsView) recordsView.classList.remove('hidden');
-                if (recordsBtn) recordsBtn.className = activeClass;
-            }
+            if (!views[tab]) tab = 'records';
+            Object.keys(views).forEach(function(k) { if (views[k]) views[k].classList.toggle('hidden', k !== tab); });
+            Object.keys(btns).forEach(function(k) { if (btns[k]) btns[k].className = k === tab ? activeClass : inactiveClass; });
+            if (billBadge) billBadge.className = tab === 'bills' ? "bg-indigo-100 text-indigo-700 text-[10px] px-1.5 py-0.5 rounded-full font-black" : "bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.5 rounded-full font-black";
+            if (exBadge) exBadge.className = tab === 'exercises' ? "bg-indigo-100 text-indigo-700 text-[10px] px-1.5 py-0.5 rounded-full font-black" : "bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.5 rounded-full font-black";
+            if (apptBadge) apptBadge.className = tab === 'appointments' ? "bg-indigo-100 text-indigo-700 text-[10px] px-1.5 py-0.5 rounded-full font-black" : "bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.5 rounded-full font-black";
+            if (tab === 'appointments') loadUpcomingAppointments();
             if (window.lucide) lucide.createIcons();
         }
 
@@ -2884,80 +3045,6 @@ Thank you!`;
                 return seen ? closed : false;
             } catch (e) { return false; }
         }
-
-        /* PORTAL15 (2026-12-19): exercise visibility after case close.
-           Root cause of "case close ke 2 din baad exercise nahi dikh raha":
-           renderExerciseList treated portalCaseIsClosed() alone as inactive,
-           hiding exercises the moment a case closed, ignoring the date.
-           Fix: closed/discharged hides exercises only at 15+ days after the
-           close date, or 15+ days since last session/prescription anchor
-           (inactive), whichever comes first — matching PMS EXDEL15.
-           Close date sources, in order: balance.closedDate (and aliases)
-           from backend, else latest 'Case Closed' log row that is not
-           followed by a restart/session. No usable date = fail open
-           (visible), relying on the inactive-anchor rule to hide later. */
-        function portalParseDayMs(v) {
-            try {
-                if (!v) return NaN;
-                var str = String(v).trim();
-                var m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
-                if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
-                var d = new Date(str);
-                if (isNaN(d.getTime())) return NaN;
-                return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
-            } catch (e) { return NaN; }
-        }
-        function portalCaseClosedDateMs() {
-            try {
-                var bal = patientBalance || {};
-                var fields = [bal.closedDate, bal.closeDate, bal.dischargeDate, bal.dischargedDate, bal.caseClosedDate, bal.statusDate];
-                for (var i = 0; i < fields.length; i++) {
-                    var ms = portalParseDayMs(fields[i]);
-                    if (!isNaN(ms)) return ms;
-                }
-                var latestClose = NaN, latestReopen = NaN;
-                (patientLogs || []).forEach(function(r) {
-                    if (!r) return;
-                    var t = String(r[7] || '').trim().toLowerCase();
-                    var ms = portalParseDayMs(r[8]) ;
-                    if (isNaN(ms)) ms = portalParseDayMs(r[0]);
-                    if (isNaN(ms)) return;
-                    if (t === 'case closed' || t === 'discharged' || t === 'case discharged') {
-                        if (isNaN(latestClose) || ms > latestClose) latestClose = ms;
-                    } else if (t === 'case restarted' || t === 'case reopened' || t === 'enrollment' || t.indexOf('session') !== -1 || t.indexOf('rehab') !== -1) {
-                        if (isNaN(latestReopen) || ms > latestReopen) latestReopen = ms;
-                    }
-                });
-                // A session/restart after the close means the case came back
-                // to life; that old close date must not hide exercises.
-                if (!isNaN(latestClose) && !isNaN(latestReopen) && latestReopen > latestClose) return NaN;
-                return latestClose;
-            } catch (e) { return NaN; }
-        }
-        function portalExercisePlanInactive(expInfo) {
-            try {
-                var inactive15 = !!(expInfo && expInfo.expired);
-                if (!(typeof portalCaseIsClosed === 'function' && portalCaseIsClosed())) {
-                    return inactive15;
-                }
-                var closedMs = portalCaseClosedDateMs();
-                if (!isNaN(closedMs)) {
-                    var now = new Date();
-                    var todayMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-                    var closedAge = Math.round((todayMs - closedMs) / 86400000);
-                    var anchorMs = expInfo ? portalParseDayMs(expInfo.anchorDate) : NaN;
-                    var activityAfterClose = (!isNaN(anchorMs) && anchorMs > closedMs);
-                    if (!activityAfterClose && closedAge >= 15) return true;
-                    // Closed recently: still hide if already 15+ days inactive.
-                    return inactive15;
-                }
-                // Closed but no close date available: fall back to the
-                // 15-day inactive anchor only (fail open when no dates).
-                return inactive15;
-            } catch (e) { return !!(expInfo && expInfo.expired); }
-        }
-        window.__portalExercisePlanInactive = portalExercisePlanInactive;
-        window.__portalCaseClosedDateMs = portalCaseClosedDateMs;
 
 
         /* UIFIX43 FINAL: mobile-only v9 profile redesign. Rendered from the
@@ -4252,6 +4339,10 @@ Thank you!`;
                         "Success"
                     );
                 }
+                if (portalUpcomingToken) syncToBackend({ action: "patientPortalLogout", patientToken: portalUpcomingToken }).catch(() => null);
+                portalUpcomingToken = '';
+                portalUpcomingCreds = null;
+                portalUpcomingList = [];
                 localStorage.removeItem('prism_patient_cache');
                 sessionStorage.clear();
             } catch(e) {}
@@ -4282,7 +4373,9 @@ Thank you!`;
                     assessmentDataRows = session.assessmentDataRows || [];
                     clinicalExtrasData = session.clinicalExtrasData || null;
 
+                    portalUpcomingCreds = { userInput: session.userInput, idLast4: session.idLast4 };
                     renderUI();
+                    loadUpcomingAppointments();
 
                     // Silently sync fresh records from Google Sheets in the background
                     syncPatientData(session.userInput, session.idLast4);
@@ -4883,5 +4976,6 @@ Thank you!`;
     })();
     </script>
     <script src="ai-patient-assistant.js?v=UIFIX51-20261217"></script>
+<script src="notifications.js?v=FINAL18-20261223"></script>
 </body>
 </html>

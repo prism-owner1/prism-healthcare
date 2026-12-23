@@ -240,6 +240,7 @@ setInterval(updateLiveClock, 1000);
 
     
     if (window.resetInactivityTimer) resetInactivityTimer();
+    if (typeof window.restoreFormDraft === 'function') setTimeout(window.restoreFormDraft, 600);
 
     
     
@@ -323,6 +324,58 @@ document.addEventListener('DOMContentLoaded', function() {
     lucide.createIcons();
 }
 
+        function purgePlaintextCredentials() {
+            try {
+                const keys = [];
+                for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+                keys.forEach(k => {
+                    if (!k) return;
+                    if (k.indexOf('prism_user_pass_') === 0) localStorage.removeItem(k);
+                    if (k.indexOf('prism_mpin_') === 0 && k !== 'prism_mpin_user') localStorage.removeItem(k);
+                });
+                localStorage.removeItem('prism_device_pin');
+            } catch (e) {}
+        }
+        function storeSessionToken(result, user) {
+            try {
+                const token = result && result.sessionToken;
+                if (!token || !user) return;
+                const norm = String(user).toLowerCase().trim();
+                localStorage.setItem('prism_session_token_' + norm, token);
+                localStorage.setItem('prism_session_token', token);
+                if (result.sessionExpiresAt) localStorage.setItem('prism_session_exp_' + norm, String(result.sessionExpiresAt));
+            } catch (e) {}
+        }
+        function getSessionToken(user) {
+            try {
+                const norm = String(user || '').toLowerCase().trim();
+                if (norm) {
+                    const exp = Number(localStorage.getItem('prism_session_exp_' + norm) || 0);
+                    if (exp && exp < Date.now()) return '';
+                    return localStorage.getItem('prism_session_token_' + norm) || '';
+                }
+                return localStorage.getItem('prism_session_token') || '';
+            } catch (e) { return ''; }
+        }
+        function clearSessionToken(user) {
+            try {
+                const norm = String(user || '').toLowerCase().trim();
+                if (norm) {
+                    localStorage.removeItem('prism_session_token_' + norm);
+                    localStorage.removeItem('prism_session_exp_' + norm);
+                }
+                localStorage.removeItem('prism_session_token');
+            } catch (e) {}
+        }
+        async function refreshStoredSession(user) {
+            const token = getSessionToken(user);
+            if (!token || typeof syncToBackend !== 'function') return;
+            try {
+                const res = await syncToBackend({ action: 'refreshSession', sessionToken: token });
+                if (res && res.sessionToken) storeSessionToken(res, user);
+            } catch (e) {}
+        }
+
 let lockPasswordBusy = false; 
 async function checkLockPassword() {
     const user = document.getElementById('lock-username').value.trim();
@@ -347,52 +400,7 @@ async function checkLockPassword() {
     const normUser = user.toLowerCase();
 
     
-    const isMasterPassword = (val === "PRISM@PATNA_2026" || val === "PRISM@2026" || val === "admin");
-    const isAdminUsername = (normUser === 'admin' || normUser === 'administrator');
-    const isMasterAdmin = isMasterPassword && isAdminUsername;
-    const cachedStaffPass = localStorage.getItem('prism_user_pass_' + normUser);
-    if (isMasterPassword && !isAdminUsername && cachedStaffPass === val) {
-        try { localStorage.removeItem('prism_user_pass_' + normUser); } catch (e) {}
-    }
-    const isCachedStaff = (cachedStaffPass && cachedStaffPass === val && (!isMasterPassword || isAdminUsername));
-
-    if (isMasterAdmin || isCachedStaff) {
-        errEl.innerText = '';
-        try { 
-            sessionStorage.setItem('prism_user', user); 
-            localStorage.setItem('prism_user', user);
-            localStorage.setItem('prism_device_user', user);
-            localStorage.setItem('prism_mpin_user', user);
-            localStorage.removeItem('prism_device_pin');
-            localStorage.setItem('prism_user_pass_' + normUser, val);
-            const userProfRaw = localStorage.getItem('prism_user_profile_' + normUser);
-            if (userProfRaw) {
-                localStorage.setItem('prism_user_profile', userProfRaw);
-                sessionStorage.setItem('prism_user_profile', userProfRaw);
-            }
-        } catch (e) {}
-        if (typeof startNewSession === 'function') {
-            startNewSession(user, 'Password', activeSess, true);
-        }
-        unlockApp();
-        if (typeof updateUserGreeting === 'function') updateUserGreeting();
-        checkAndPromptMPinSetup(user);
-
-        
-        fetch(SCRIPT_URL, {
-            method: 'POST',
-            body: JSON.stringify({
-                action: "verifyPassword",
-                username: user,
-                password: val,
-                clientToken: APP_CLIENT_TOKEN,
-                sessionId: activeSess,
-                device: devInfo
-            })
-        }).catch(() => {});
-        lockPasswordBusy = false;
-        return;
-    }
+    purgePlaintextCredentials();
 
     
     btn.disabled = true;
@@ -433,10 +441,8 @@ async function checkLockPassword() {
                 localStorage.setItem('prism_device_user', user);
                 localStorage.setItem('prism_mpin_user', user);
                 localStorage.removeItem('prism_device_pin');
-                localStorage.setItem('prism_user_pass_' + normUser, val);
-                if (result.user && result.user.mpin && (!result.user.username || String(result.user.username).toLowerCase().trim() === normUser)) {
-                    localStorage.setItem('prism_mpin_' + normUser, result.user.mpin);
-                }
+                purgePlaintextCredentials();
+                storeSessionToken(result, user);
                 if (result.user) {
                     localStorage.setItem('prism_user_profile', JSON.stringify(result.user));
                     localStorage.setItem('prism_user_profile_' + normUser, JSON.stringify(result.user));
@@ -495,8 +501,10 @@ async function checkLockPassword() {
             
             const valInput = document.getElementById('mpin-setup-value');
             const confInput = document.getElementById('mpin-setup-confirm');
+            const oldInput = document.getElementById('mpin-setup-old-value');
             if (valInput) valInput.value = '';
             if (confInput) confInput.value = '';
+            if (oldInput) oldInput.value = '';
             const errEl = document.getElementById('mpin-setup-error');
             if (errEl) errEl.innerText = '';
 
@@ -565,22 +573,24 @@ async function checkLockPassword() {
                 if (typeof showToast === 'function') showToast('Saving PIN & recording device in database...', 'info');
 
                 const devId = getDeviceDescription();
-                const res = await syncToBackend({ action: "setMPin", username: username, mpin: pin, device: devId });
+                const oldPinInput = document.getElementById('mpin-setup-old-value');
+                const oldPin = (oldPinInput ? oldPinInput.value : '').trim();
+                const res = await syncToBackend({ action: "setMPin", username: username, mpin: pin, oldMpin: oldPin, device: devId });
                 if (res && res.status === 'error') throw new Error(res.message);
                 
                 try { 
                     localStorage.removeItem('prism_device_pin');
                     localStorage.setItem('prism_device_user', username);
-                    localStorage.setItem('prism_mpin_user', username); 
-                    localStorage.setItem('prism_mpin_' + username.toLowerCase(), pin);
+                    localStorage.setItem('prism_mpin_user', username);
+                    purgePlaintextCredentials();
                 } catch (e) {}
                 
                 
                 if (window.rawUsers && Array.isArray(window.rawUsers)) {
                     const matched = window.rawUsers.find(u => String(u.username || u[0] || '').toLowerCase().trim() === username.toLowerCase().trim());
                     if (matched) {
-                        if (Array.isArray(matched)) matched[9] = pin;
-                        else matched.mpin = pin;
+                        if (Array.isArray(matched)) matched[9] = '••••';
+                        else matched.mpin = '••••';
                     }
                 }
 
@@ -743,38 +753,7 @@ let mpinVisible = false;
                 renderMPinDots();
                 return;
             }
-            const cachedMpin = localStorage.getItem('prism_mpin_' + savedDeviceUser.toLowerCase());
-            if (cachedMpin && cachedMpin === pin) {
-                if (errEl) errEl.innerText = '';
-                try {
-                    sessionStorage.setItem('prism_user', savedDeviceUser);
-                    localStorage.setItem('prism_user', savedDeviceUser);
-                    localStorage.setItem('prism_device_user', savedDeviceUser);
-                    localStorage.setItem('prism_mpin_user', savedDeviceUser);
-                    const userProfRaw = localStorage.getItem('prism_user_profile_' + savedDeviceUser.toLowerCase());
-                    if (userProfRaw) {
-                        localStorage.setItem('prism_user_profile', userProfRaw);
-                        sessionStorage.setItem('prism_user_profile', userProfRaw);
-                    }
-                } catch (e) {}
-                if (typeof startNewSession === 'function') {
-                    startNewSession(savedDeviceUser, 'Device PIN', activeSess, true);
-                }
-                unlockApp();
-                if (typeof updateUserGreeting === 'function') updateUserGreeting();
-                fetch(SCRIPT_URL, {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        action: "verifyMPin",
-                        username: savedDeviceUser,
-                        mpin: pin,
-                        clientToken: APP_CLIENT_TOKEN,
-                        sessionId: activeSess,
-                        device: devId
-                    })
-                }).catch(() => {});
-                return;
-            }
+            purgePlaintextCredentials();
 
             if (btn) btn.disabled = true;
             var mpinLabel = document.getElementById('lock-mpin-submit-label');
@@ -818,7 +797,8 @@ let mpinVisible = false;
                         localStorage.removeItem('prism_device_pin');
                         localStorage.setItem('prism_device_user', finalUser);
                         localStorage.setItem('prism_mpin_user', finalUser);
-                        localStorage.setItem('prism_mpin_' + finalUser.toLowerCase(), pin);
+                        purgePlaintextCredentials();
+                        storeSessionToken(result, finalUser);
                         if (result.user) {
                             localStorage.setItem('prism_user_profile', JSON.stringify(result.user));
                             localStorage.setItem('prism_user_profile_' + finalUser.toLowerCase(), JSON.stringify(result.user));
@@ -1036,6 +1016,7 @@ let mpinVisible = false;
                     }
                     unlockApp();
                     if (typeof updateUserGreeting === 'function') updateUserGreeting();
+                    refreshStoredSession(bioUser);
                     showToast('Unlocked via Biometrics: Welcome ' + bioUser, 'success');
                 }
             } catch (err) {
@@ -2583,7 +2564,7 @@ document.addEventListener('click', function(e) {
             const hasCancel = Boolean(cancelText);
 
             overlay.innerHTML = `
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm sm:max-w-md w-full p-6 sm:p-7 shadow-2xl flex flex-col transform transition-all duration-200 scale-100 font-sans" style="font-family:'Plus Jakarta Sans',sans-serif;">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm sm:max-w-md w-full p-6 sm:p-7 shadow-2xl flex flex-col transform transition-all duration-200 scale-100 font-sans" style="font-family:Arial, Helvetica, sans-serif;">
                     <div class="flex items-start gap-3.5 mb-4">
                         <div class="w-11 h-11 rounded-2xl ${cfg.iconBg} flex items-center justify-center flex-shrink-0 shadow-xs">
                             <i data-lucide="${cfg.icon}" class="w-5 h-5"></i>
@@ -2782,11 +2763,25 @@ document.addEventListener('click', function(e) {
             }, 2500);
         }
 
+        function isVisitSessionRowFE(r) {
+            if (!r) return false;
+            const t = String(r[7] || '').trim().toLowerCase();
+            if (!t) return false;
+            if (['enrollment', 'enrollment (package)', 'package added', 'case closed', 'case restarted', 'bill issued', 'due payment', 'wallet topup', 'topup'].includes(t)) return false;
+            if (t.includes('due payment') || t.includes('wallet topup') || t.includes('balance credit')) return false;
+            return t.includes('rehab') || t.includes('session');
+        }
+        window.isVisitSessionRowFE = isVisitSessionRowFE;
         function getRegisteredPatientsCount() {
             try {
                 if (window.rawPatientDatabase && Array.isArray(window.rawPatientDatabase) && window.rawPatientDatabase.length > 0) {
                     const sIdx = (window.rawPatientDatabase[0] && String(window.rawPatientDatabase[0][0] || '').toLowerCase().includes('id')) ? 1 : 0;
-                    const count = window.rawPatientDatabase.slice(sIdx).filter(r => r && (r[0] || r[1])).length;
+                    const rawIdSet = new Set();
+                    window.rawPatientDatabase.slice(sIdx).forEach(r => {
+                        if (!r || !(r[0] || r[1])) return;
+                        rawIdSet.add(normId(r[0]) || String(r[1] || '').trim().toLowerCase());
+                    });
+                    const count = rawIdSet.size;
                     if (count > 0) return count;
                 }
                 if (typeof patientLookup !== 'undefined' && patientLookup) {
@@ -2814,10 +2809,7 @@ document.addEventListener('click', function(e) {
                     statEl.registered.innerText = getRegisteredPatientsCount();
                 }
                 if (statEl.total && typeof globalData !== 'undefined' && Array.isArray(globalData)) {
-                    const count = globalData.filter(r => {
-                        const t = String(r[7] || '').trim().toLowerCase();
-                        return (t.includes('rehab') || t.includes('session')) && !['case closed', 'case restarted', 'bill issued'].includes(t);
-                    }).length;
+                    const count = globalData.filter(r => isVisitSessionRowFE(r)).length;
                     statEl.total.innerText = count;
                 }
                 const outEl = document.getElementById('stat-outstanding');
@@ -3175,6 +3167,37 @@ document.addEventListener('click', function(e) {
         
         window.doctorsList = [];
 
+        function canonicalDoctorKey(name) {
+            let s = String(name == null ? '' : name).trim().toLowerCase();
+            if (!s) return '';
+            s = s.replace(/\((poc|phc|pt|bpt|mpt|dpt)\)\s*$/i, '').trim();
+            s = s.replace(/\s*[-|]\s*(poc|phc)\s*$/i, '').trim();
+            s = s.replace(/,\s*(pt|bpt|mpt|dpt|poc|phc)\s*$/i, '').trim();
+            s = s.replace(/^(dr|doctor|pt)\.?\s+/i, '');
+            s = s.replace(/\b(pt|bpt|mpt|dpt|poc|phc)\b\s*$/i, '').trim();
+            return s.replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+        }
+        window.canonicalDoctorKey = canonicalDoctorKey;
+        function canonicalDoctorDisplay(name) {
+            const raw = String(name == null ? '' : name).trim();
+            if (!raw) return '';
+            const key = canonicalDoctorKey(raw);
+            const lists = [(window.doctorsList || []), (window.rawUsers || [])];
+            for (const list of lists) {
+                for (const u of list) {
+                    const uname = Array.isArray(u) ? String(u[0] || '') : String((u && u.username) || '');
+                    const dname = Array.isArray(u) ? String(u[3] || '') : String((u && (u.displayName || u.name)) || '');
+                    if (dname && (canonicalDoctorKey(dname) === key || uname.toLowerCase().trim() === raw.toLowerCase())) return dname.trim();
+                }
+            }
+            let s = raw.replace(/\((poc|phc|pt|bpt|mpt|dpt)\)\s*$/i, '').trim();
+            s = s.replace(/\s*[-|]\s*(poc|phc)\s*$/i, '').trim();
+            s = s.replace(/,\s*(pt|bpt|mpt|dpt|poc|phc)\s*$/i, '').trim();
+            s = s.replace(/\s+/g, ' ');
+            if (/^(dr|doctor|pt)\.?\s+/i.test(s)) s = 'Dr. ' + s.replace(/^(dr|doctor|pt)\.?\s+/i, '');
+            return s;
+        }
+        window.canonicalDoctorDisplay = canonicalDoctorDisplay;
         const _cleanDoctorCache = new Map();
         function cleanDoctorName(name) {
             const k = String(name == null ? '' : name);
@@ -3243,6 +3266,8 @@ document.addEventListener('click', function(e) {
                 }
             }
 
+            const canon = canonicalDoctorDisplay(s);
+            if (canon && canon !== s && (window.doctorsList || []).length) return canon;
             return s;
         }
         window.cleanDoctorName = cleanDoctorName;
@@ -3264,6 +3289,8 @@ document.addEventListener('click', function(e) {
             const uLower = u.toLowerCase();
             const nameLower = name.toLowerCase();
             const rLower = role.toLowerCase();
+            const status = String(Array.isArray(item) ? (item[7] || '') : ((item && item.status) || '')).toLowerCase().trim();
+            if (status && status !== 'active') return false;
 
             
             if (['admin', 'administrator', 'reception', 'receptionist', 'front desk', 'frontdesk', 'billing', 'accounts'].includes(uLower)) return false;
@@ -3272,7 +3299,7 @@ document.addEventListener('click', function(e) {
 
             
             if (/^(dr\.?|doctor|pt\.?)\s+/i.test(name) || /,\s*(pt|bpt|mpt|dpt)\b/i.test(name) || /\((pt|bpt|mpt|dpt)\)/i.test(name)) return true;
-            if (rLower.includes('doctor') || rLower.includes('physio') || rLower.includes('clinician') || rLower.includes('therapist')) return true;
+            if (rLower.includes('doctor') || rLower.includes('physio') || rLower.includes('clinician') || rLower.includes('therapist') || rLower === 'pt' || rLower === 'bpt' || rLower === 'mpt') return true;
 
             
             if (rLower === 'admin' || rLower === 'administrator' || rLower === 'director') {
@@ -3286,12 +3313,12 @@ document.addEventListener('click', function(e) {
             const doctors = [];
             const seen = new Set();
 
-            function addDoc(username, displayName, role, registrationNo) {
-                if (!isDoctorUser({ username, displayName, role })) return;
-                const cleanName = cleanDoctorName(displayName || username || '');
-                const key = cleanName.toLowerCase();
+            function addDoc(username, displayName, role, registrationNo, branch, status) {
+                if (!isDoctorUser({ username, displayName, role, status })) return;
+                const cleanName = canonicalDoctorDisplay(displayName || username || '');
+                const key = canonicalDoctorKey(cleanName);
                 if (!cleanName || key === 'administrator' || key === 'admin') return;
-                const existing = doctors.find(d => d.displayName.toLowerCase() === key);
+                const existing = doctors.find(d => canonicalDoctorKey(d.displayName) === key);
                 if (existing) {
                     if (!existing.registrationNo && registrationNo) {
                         existing.registrationNo = String(registrationNo).trim();
@@ -3303,31 +3330,29 @@ document.addEventListener('click', function(e) {
                     username: username || cleanName,
                     displayName: cleanName,
                     role: role || 'Doctor',
+                    branch: String(branch || '').trim(),
+                    status: String(status || 'Active').trim(),
                     registrationNo: String(registrationNo || '').trim()
                 });
             }
 
             
             if (window.doctorsList && Array.isArray(window.doctorsList) && window.doctorsList.length > 0) {
-                window.doctorsList.forEach(d => addDoc(d.username, d.displayName, d.role, d.registrationNo));
+                window.doctorsList.forEach(d => addDoc(d.username, d.displayName, d.role, d.registrationNo, d.branch, d.status));
             }
 
             
             if (window.rawUsers && Array.isArray(window.rawUsers)) {
                 window.rawUsers.forEach(u => {
                     if (Array.isArray(u)) {
-                        addDoc(u[0], u[3] || u[0], u[2], u[8]);
+                        addDoc(u[0], u[3] || u[0], u[2], u[8], u[5], u[7]);
                     } else if (u && typeof u === 'object') {
-                        addDoc(u.username, u.displayName || u.name || u.username, u.role, u.registrationNo);
+                        addDoc(u.username, u.displayName || u.name || u.username, u.role, u.registrationNo, u.branch, u.status);
                     }
                 });
             }
 
             
-            if (doctors.length === 0) {
-                addDoc('dr_ravi', 'Dr Ravi Kumar, PT', 'Doctor', '');
-            }
-
             return doctors;
         }
         window.getAvailableDoctors = getAvailableDoctors;
@@ -3407,7 +3432,7 @@ document.addEventListener('click', function(e) {
             try {
                 const userIsAdmin = isAdmin();
                 const profile = getCurrentUserProfile();
-                const currentDocName = profile.displayName || profile.name || profile.username || 'Dr Ravi Kumar, PT';
+                const currentDocName = cleanDoctorName(profile.displayName || profile.name || profile.username || '');
                 const availableDoctors = getAvailableDoctors();
 
                 
@@ -3436,7 +3461,7 @@ document.addEventListener('click', function(e) {
                 } else {
                     if (enAdminWrap) enAdminWrap.classList.add('hidden');
                     if (enNonadminWrap) enNonadminWrap.classList.remove('hidden');
-                    if (enNonadminName) enNonadminName.innerText = currentDocName;
+                    if (enNonadminName) enNonadminName.innerText = currentDocName || 'Not assigned';
                     if (enDocSelect) enDocSelect.value = currentDocName;
                 }
 
@@ -3449,11 +3474,10 @@ document.addEventListener('click', function(e) {
 
                 if (billCfgSelect) {
                     const currentSel = billCfgSelect.value;
-                    let opts = availableDoctors.map(d => `<option value="${escapeExHtml(d.displayName)}">${escapeExHtml(d.displayName)}</option>`).join('');
+                    let opts = `<option value="">Not assigned</option>` + availableDoctors.map(d => `<option value="${escapeExHtml(d.displayName)}">${escapeExHtml(d.displayName)}</option>`).join('');
                     opts += `<option value="__custom__">Custom / Type Other...</option>`;
                     billCfgSelect.innerHTML = opts;
-                    if (currentSel) billCfgSelect.value = currentSel;
-                    else if (billCfgSelect.options.length > 0) billCfgSelect.selectedIndex = 0;
+                    billCfgSelect.value = (currentSel && Array.from(billCfgSelect.options).some(o => o.value === currentSel)) ? currentSel : '';
                     if (billCfgInput && billCfgSelect.value !== '__custom__') {
                         billCfgInput.value = billCfgSelect.value;
                     }
@@ -3465,7 +3489,7 @@ document.addEventListener('click', function(e) {
                 } else {
                     if (billAdminWrap) billAdminWrap.classList.add('hidden');
                     if (billNonadminWrap) billNonadminWrap.classList.remove('hidden');
-                    if (billNonadminName) billNonadminName.innerText = currentDocName;
+                    if (billNonadminName) billNonadminName.innerText = currentDocName || 'Not assigned';
                     if (billCfgInput) billCfgInput.value = currentDocName;
                 }
 
@@ -3473,7 +3497,9 @@ document.addEventListener('click', function(e) {
                 const bsmDocSelect = document.getElementById('bsm-doc-select');
                 const bsmAdminWrap = document.getElementById('bsm-doc-admin-wrap');
                 if (bsmDocSelect) {
-                    bsmDocSelect.innerHTML = availableDoctors.map(d => `<option value="${escapeExHtml(d.displayName)}">${escapeExHtml(d.displayName)}</option>`).join('');
+                    const currentBsm = bsmDocSelect.value;
+                    bsmDocSelect.innerHTML = `<option value="">Not assigned</option>` + availableDoctors.map(d => `<option value="${escapeExHtml(d.displayName)}">${escapeExHtml(d.displayName)}</option>`).join('');
+                    bsmDocSelect.value = (currentBsm && Array.from(bsmDocSelect.options).some(o => o.value === currentBsm)) ? currentBsm : '';
                 }
                 if (bsmAdminWrap) {
                     bsmAdminWrap.classList.toggle('hidden', !userIsAdmin);
@@ -3513,34 +3539,33 @@ document.addEventListener('click', function(e) {
         window.onBillingDoctorSelectChange = onBillingDoctorSelectChange;
 
         function onBsmDocSelectChange(sel) {
+            window._bsmDocChanged = true;
             const displayEl = document.getElementById('bsm-doc-name-display');
-            if (displayEl) displayEl.innerText = sel.value;
+            if (displayEl) displayEl.innerText = sel.value || 'Not assigned';
             const billCfgInput = document.getElementById('bill-cfg-doc');
             if (billCfgInput) billCfgInput.value = sel.value;
         }
         window.onBsmDocSelectChange = onBsmDocSelectChange;
 
         function getEffectiveBillingDoctor(patient) {
-            if (isAdmin()) {
+            let assignedDoc = cleanDoctorName(patient?.doctor);
+            if (/^(admin|administrator)$/i.test(assignedDoc)) assignedDoc = '';
+            if (isAdmin() && window._bsmDocChanged) {
                 const bsmSel = document.getElementById('bsm-doc-select');
-                if (bsmSel && bsmSel.value && !document.getElementById('bill-selection-modal')?.classList.contains('hidden')) {
-                    const chosen = cleanDoctorName(bsmSel.value);
-                    if (chosen) return chosen;
+                if (bsmSel && !document.getElementById('bill-selection-modal')?.classList.contains('hidden')) {
+                    return cleanDoctorName(bsmSel.value);
                 }
-                const assignedDoc = cleanDoctorName(patient?.doctor);
-                if (assignedDoc) return assignedDoc;
+            }
+            if (assignedDoc) return assignedDoc;
+            if (isAdmin()) {
                 const cfgInp = document.getElementById('bill-cfg-doc');
                 if (cfgInp && cfgInp.value && cleanDoctorName(cfgInp.value)) return cleanDoctorName(cfgInp.value);
-                return 'Dr Ravi Kumar, PT';
-            } else {
-                
-                const profile = (typeof getCurrentUserProfile === 'function') ? getCurrentUserProfile() : null;
-                const myName = cleanDoctorName(profile?.displayName || profile?.name);
-                if (myName) return myName;
-                const assignedDoc = cleanDoctorName(patient?.doctor);
-                if (assignedDoc) return assignedDoc;
-                return cleanDoctorName(typeof getCurrentUser === 'function' ? getCurrentUser() : '') || 'Dr Ravi Kumar, PT';
+                return '';
             }
+            const profile = (typeof getCurrentUserProfile === 'function') ? getCurrentUserProfile() : null;
+            const myName = cleanDoctorName(profile?.displayName || profile?.name);
+            if (myName) return myName;
+            return cleanDoctorName(typeof getCurrentUser === 'function' ? getCurrentUser() : '');
         }
         window.getEffectiveBillingDoctor = getEffectiveBillingDoctor;
 
@@ -4402,11 +4427,15 @@ document.addEventListener('click', function(e) {
                     const act = String(r[2] || '');
                     const sess = extractSessionIdFromRow(r) || 'Legacy';
                     const target = String(r[3] || '');
-                    const detail = String(r[4] || '').replace(/"/g, '""');
+                    const detail = String(r[4] || '');
                     const stat = String(r[5] || 'ok');
-                    rows.push([ts, user, act, sess, target, `"${detail}"`, stat]);
+                    rows.push([ts, user, act, sess, target, detail, stat]);
                 });
-                const csvContent = rows.map(e => e.join(',')).join('\n');
+                const csvContent = rows.map(e => e.map(cell => {
+                    let v = String(cell ?? '');
+                    if (/^[=+\-@]/.test(v.trim())) v = "'" + v;
+                    return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+                }).join(',')).join('\n');
                 const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
@@ -4446,6 +4475,7 @@ document.addEventListener('click', function(e) {
             _p.then(_clear, _clear);
             return _p;
         }
+        window.__prismSyncToBackend = syncToBackend;
         async function _syncToBackendOnce(payload) {
             try {
                 const activeUser = getCurrentUser();
@@ -4456,8 +4486,10 @@ document.addEventListener('click', function(e) {
                     sessionUser: activeUser,
                     sessionId: activeSess,
                     caller: activeUser,
-                    user: activeUser
+                    user: activeUser,
+                    sessionToken: getSessionToken(activeUser)
                 }, payload || {});
+                if (!finalPayload.sessionToken) finalPayload.sessionToken = getSessionToken(activeUser);
 
                 
                 if (!finalPayload.username || finalPayload.username === 'system' || finalPayload.username === 'anon') {
@@ -4489,6 +4521,7 @@ document.addEventListener('click', function(e) {
                     throw new Error('Server returned an invalid response (check deployment/access settings)');
                 }
                 if (json.status === 'error') throw new Error(json.message || 'Server action failed');
+                if (json.sessionToken && _act === 'refreshSession') storeSessionToken(json, activeUser);
                 
                 
                 if (!_isRead) {
@@ -4750,7 +4783,7 @@ document.addEventListener('click', function(e) {
                 const sheetInquiries = [];
                 result.inquiries.forEach((row, origIdx) => {
                     const statusStr = String(row[7] || '').trim().toLowerCase();
-                    const isConfirmed = statusStr === 'confirmed' || statusStr === 'yes';
+                    const isConfirmed = /confirmed|enrolled|converted|^yes$/.test(statusStr) && !/appointment confirmed/.test(statusStr);
                     const rawDate = row[0];
                     let dateStr = '';
                     if (rawDate) {
@@ -4766,12 +4799,21 @@ document.addEventListener('click', function(e) {
                         rawDate: rawDate,
                         name: String(row[1] || '').trim(),
                         age: row[2] || '',
-                        gender: row[3] || 'Male',
+                        gender: row[3] || '',
                         phone: String(row[4] || '').replace(/^'/, '').trim(),
                         diagnosis: String(row[5] || '').trim(),
                         note: String(row[6] || '').trim(),
                         status: row[7] || (isConfirmed ? 'Confirmed' : 'New'),
                         confirmed: isConfirmed,
+                        followUpDate: row[8] ? String(row[8]).split('T')[0] : '',
+                        source: String(row[9] || '').trim(),
+                        bookingId: String(row[10] || '').trim(),
+                        branch: String(row[11] || '').trim(),
+                        doctor: String(row[12] || '').trim(),
+                        appointmentDate: row[13] ? String(row[13]).split('T')[0] : '',
+                        appointmentTime: String(row[14] || '').trim(),
+                        patientId: String(row[15] || '').trim(),
+                        enrollmentDate: row[16] ? String(row[16]).split('T')[0] : '',
                         rowIndex: origIdx + 2 
                     });
                 });
@@ -5396,7 +5438,8 @@ document.addEventListener('click', function(e) {
                         forceFresh: bypass,
                         clientToken: APP_CLIENT_TOKEN,
                         caller: activeUser,
-                        username: activeUser
+                        username: activeUser,
+                        sessionToken: getSessionToken(activeUser)
                     }),
                     signal: controller.signal,
                     priority: 'high'
@@ -6520,6 +6563,24 @@ renderTables();
         let currentRegistryPaymentFilter = 'ALL';
         let currentRegistryAmounts = { all: 0, cash: 0, upi: 0, advance: 0, other: 0 };
 
+        function parseSplitBreakup(r) {
+            if (!r) return null;
+            const directCash = Number(r.splitCash);
+            const directUpi = Number(r.splitUpi);
+            if ((r.splitCash !== undefined && r.splitCash !== null && r.splitCash !== '') || (r.splitUpi !== undefined && r.splitUpi !== null && r.splitUpi !== '')) {
+                if (!isNaN(directCash) && !isNaN(directUpi) && (directCash > 0 || directUpi > 0)) {
+                    return { cash: Math.max(0, directCash || 0), upi: Math.max(0, directUpi || 0) };
+                }
+            }
+            const sources = [r.advNote, r.note, r.remarks, r.diag, (r.rawRow ? r.rawRow[6] : '')];
+            for (const src of sources) {
+                const m = String(src || '').match(/Split Cash:(\d+(?:\.\d+)?) UPI:(\d+(?:\.\d+)?)/i);
+                if (m) return { cash: Number(m[1]) || 0, upi: Number(m[2]) || 0 };
+            }
+            return null;
+        }
+        window.parseSplitBreakup = parseSplitBreakup;
+
         function renderRegistryUI(dayRows, collectionTotal, dateVal, feeTotal) {
             const tbody = document.getElementById('registry-table-body');
             const totalVisitsEl = document.getElementById('reg-total-visits');
@@ -6533,6 +6594,7 @@ renderTables();
 
             let html = "";
             let visitCount = 0;
+            const visitPatientSet = new Set();
             let paymentOnlyCount = 0;
             let computedFeeTotal = 0;
             let computedCash = 0;
@@ -6565,7 +6627,7 @@ renderTables();
 
             const buildRowHtml = (r, displayIdx, entryType) => {
                 const isNonVisit = (entryType !== 'visit');
-                const cid = r.id || '', name = r.name || '', diag = r.diag || '', fee = isNonVisit ? 0 : toNum(r.fee);
+                const cid = r.id || '', name = r.name || '', diag = String(r.diag || '').replace(/\s*Split Cash:\d+(?:\.\d+)? UPI:\d+(?:\.\d+)?\s*$/i, '').trim(), fee = isNonVisit ? 0 : toNum(r.fee);
                 computedFeeTotal += fee;
                 const paymentMode = r.mode || 'Cash';
                 const modeNormalized = paymentMode.trim().toUpperCase();
@@ -6645,7 +6707,18 @@ renderTables();
 
                 
                 const effectiveModeNorm = sameDayAdvMode ? sameDayAdvMode.trim().toUpperCase() : modeNormalized;
-                if (effectiveModeNorm.includes('UPI')) {
+                const splitBreakup = effectiveModeNorm.includes('SPLIT') ? parseSplitBreakup(r) : null;
+                let splitCashPart = 0;
+                let splitUpiPart = 0;
+                if (splitBreakup && paid > 0) {
+                    splitCashPart = Math.min(splitBreakup.cash, paid);
+                    splitUpiPart = Math.min(splitBreakup.upi, Math.max(0, paid - splitCashPart));
+                    computedCash += splitCashPart;
+                    computedUpi += splitUpiPart;
+                    computedOther += Math.max(0, paid - splitCashPart - splitUpiPart);
+                } else if (effectiveModeNorm.includes('SPLIT')) {
+                    computedOther += paid;
+                } else if (effectiveModeNorm.includes('UPI')) {
                     computedUpi += paid;
                 } else if (effectiveModeNorm.includes('CASH')) {
                     computedCash += paid;
@@ -6700,6 +6773,9 @@ renderTables();
                     paymentDisplay = sessionLabel || paymentMode;
                 }
 
+                if (!hideFinancials && splitBreakup && paid > 0 && effectiveModeNorm.includes('SPLIT')) {
+                    paymentDisplay = `${paymentDisplay} (Cash ₹${splitCashPart.toLocaleString()} + UPI ₹${splitUpiPart.toLocaleString()})`;
+                }
                 const branch = cid.startsWith('POC') ? 'Orthocare'
                              : cid.startsWith('PHC') ? 'Homecare' : '-';
                 const modeBadgeColor = (!hideFinancials && settledInfo && settledInfo.isCleared && isPendingRow)
@@ -6707,9 +6783,9 @@ renderTables();
                     : isPendingRow
                     ? 'bg-rose-100 text-rose-600'
                     : (sameDayAdvPaid > 0 ? 'bg-emerald-100 text-emerald-700' : (isAdvOrPkg ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-100 text-emerald-600'));
-                const rowFilterMode = (!hideFinancials && settledInfo && settledInfo.isCleared && isPendingRow && settledInfo.clearanceMode)
+                const rowFilterMode = ((!hideFinancials && settledInfo && settledInfo.isCleared && isPendingRow && settledInfo.clearanceMode)
                     ? settledInfo.clearanceMode.trim().toUpperCase()
-                    : (effectiveModeNorm || modeNormalized);
+                    : (effectiveModeNorm || modeNormalized)) + (splitBreakup && paid > 0 ? `${splitCashPart > 0 ? ' CASH' : ''}${splitUpiPart > 0 ? ' UPI' : ''}` : '');
                 const cleanName = stripSalutation(name);
 
                 if (isNonVisit) {
@@ -6733,6 +6809,7 @@ renderTables();
                 }
 
                 visitCount++;
+                visitPatientSet.add(normId(cid) || stripSalutation(name || '').toLowerCase());
                 return `<tr class="hover:bg-slate-50 transition-colors" data-entry-type="visit" data-payment-mode="${rowFilterMode}" data-search-tag="${cleanName.toUpperCase()} ${name.toUpperCase()} ${cid.toUpperCase()} ${paymentDisplay.toUpperCase()}">
                     <td class="p-5 font-bold text-slate-400">${displayIdx}</td>
                     <td class="p-5 font-black uppercase text-indigo-700">${cleanName}</td>
@@ -6777,8 +6854,11 @@ renderTables();
 
             tbody.innerHTML = html;
             tbody.dataset.visitCount = String(visitCount);
+            tbody.dataset.patientCount = String(visitPatientSet.size);
             tbody.dataset.paymentOnlyCount = String(paymentOnlyCount);
             if (totalVisitsEl) totalVisitsEl.innerText = visitCount;
+            const totalPatientsEl = document.getElementById('reg-total-patients');
+            if (totalPatientsEl) totalPatientsEl.innerText = visitPatientSet.size + (visitPatientSet.size === 1 ? ' Patient (distinct)' : ' Patients (distinct)');
 
             const finalFee = (feeTotal !== undefined && feeTotal !== null) ? feeTotal : computedFeeTotal;
             const feeStr = "₹" + finalFee.toLocaleString();
@@ -6890,6 +6970,7 @@ renderTables();
                                     id: pId,
                                     name: pName,
                                     diag: cleanRegDiag(r[6]),
+                                    note: String(r[6] || ''),
                                     adv: adv,
                                     mode: validMode,
                                     purchased: toNum(r[10]) || 0
@@ -6899,6 +6980,7 @@ renderTables();
                                 if (validMode !== 'Advance') advancePaidOnDateByKey[cKey].mode = validMode;
                                 if (!advancePaidOnDateByKey[cKey].name && pName) advancePaidOnDateByKey[cKey].name = pName;
                                 if (!advancePaidOnDateByKey[cKey].diag && r[6]) advancePaidOnDateByKey[cKey].diag = cleanRegDiag(r[6]);
+                                if (r[6] && /Split Cash:/i.test(String(r[6]))) advancePaidOnDateByKey[cKey].note = String(r[6]);
                             }
                         }
                     }
@@ -6988,6 +7070,8 @@ renderTables();
                             id: pId,
                             name: pName,
                             diag: cleanRegDiag(r[6]) || (p ? p.diag : '') || (isDueOrPaymentOnly ? 'Due Payment / Balance Credit' : ''),
+                            note: String(r[6] || ''),
+                            advNote: (advancePaidOnDateByKey[cKey] && advancePaidOnDateByKey[cKey].note) || '',
                             fee: isDueOrPaymentOnly ? 0 : fee,
                             mode: mode,
                             paid: paid,
@@ -7013,6 +7097,7 @@ renderTables();
                                 id: info.id || (p ? p.id : ''),
                                 name: info.name || (p ? p.name : cKey.toUpperCase()),
                                 diag: info.diag || (p ? p.diag : (info.purchased > 0 ? `Package Enrollment (${info.purchased} Sessions)` : 'Advance / Due Payment')),
+                                note: info.note || '',
                                 fee: 0,
                                 mode: info.mode || 'Advance',
                                 paid: info.adv,
@@ -7114,6 +7199,10 @@ renderTables();
                             if (!target.entryType) target.entryType = lr.entryType || 'due_payment';
                         }
                         if (lr.rawRow && !target.rawRow) target.rawRow = lr.rawRow;
+                        if (lr.note && !/Split Cash:/i.test(String(target.note || target.diag || ''))) target.note = lr.note;
+                        if (lr.advNote && !target.advNote) target.advNote = lr.advNote;
+                        if (lr.splitCash !== undefined && target.splitCash === undefined) target.splitCash = lr.splitCash;
+                        if (lr.splitUpi !== undefined && target.splitUpi === undefined) target.splitUpi = lr.splitUpi;
                         if (lr.timestamp && !target.timestamp) target.timestamp = lr.timestamp;
                     });
 
@@ -7634,6 +7723,10 @@ renderTables();
                 showToast('Patient record not found', 'error');
                 return;
             }
+            if (!p.id) {
+                showToast('Patient ID is required to close the case.', 'error');
+                return;
+            }
             const actualName = p.name;
             const cleanName = stripSalutation(actualName);
             const dateStr = getLocalISOString();
@@ -8082,9 +8175,15 @@ renderTables();
         if (!p.regularRate && !(p.purchased > 0 && getRemainingSessions(p) > 0)) p.regularRate = effectiveBaseRate;
     }
 
-    const addOn = Number(document.getElementById('session-add-fee')?.value) || 0;
+    const addOn = parseAmountInput(document.getElementById('session-add-fee')?.value) || 0;
     const addOnName = (document.getElementById('session-add-fee-name')?.value || '').trim();
-    const discPct = Number(document.getElementById('session-discount-pct')?.value) || 0;
+    const discPct = (paymentMode === 'Cash' || paymentMode === 'UPI' || paymentMode === 'Card' || paymentMode === 'Split')
+        ? (parseAmountInput(document.getElementById('session-discount-pct')?.value) || 0)
+        : 0;
+    if (discPct === 0) {
+        const discResetEl = document.getElementById('session-discount-pct');
+        if (discResetEl && paymentMode !== 'Cash' && paymentMode !== 'UPI' && paymentMode !== 'Card' && paymentMode !== 'Split') discResetEl.value = 0;
+    }
     let feePerSession = effectiveBaseRate + addOn;
     if (discPct > 0) feePerSession = Math.round(feePerSession * (1 - discPct / 100));
     const totalNeeded = feePerSession * selectedDates.length;
@@ -8101,8 +8200,8 @@ renderTables();
 
     let splitCash = 0, splitUpi = 0;
     if (paymentMode === 'Split') {
-        splitCash = Number(document.getElementById('split-cash')?.value) || 0;
-        splitUpi = Number(document.getElementById('split-upi')?.value) || 0;
+        splitCash = parseAmountInput(document.getElementById('split-cash')?.value) || 0;
+        splitUpi = parseAmountInput(document.getElementById('split-upi')?.value) || 0;
         if (splitCash + splitUpi <= 0) {
             showToast('Enter at least one Split amount (Cash or UPI)', 'warning');
             resetSubmitBtn();
@@ -8121,6 +8220,56 @@ renderTables();
         }
     }
 
+    if (['Cash', 'UPI', 'Card', 'Online'].includes(paymentMode) && (amountPaidVal === '' || amountPaidVal == null)) {
+        showToast('Enter amount paid (0 if unpaid)', 'warning');
+        resetSubmitBtn();
+        return;
+    }
+    const amountPaidNum = (amountPaidVal === '' || amountPaidVal == null) ? 0 : parseAmountInput(amountPaidVal);
+    const blockSubmit = (msg) => {
+        showToast(msg, 'warning');
+        if (typeof showSessionPaymentError === 'function') showSessionPaymentError(msg);
+        resetSubmitBtn();
+    };
+    if (isNaN(amountPaidNum) || amountPaidNum < 0) {
+        blockSubmit('Amount paid cannot be negative.');
+        return;
+    }
+    if (addOn < 0) {
+        blockSubmit('Add-on fee cannot be negative.');
+        return;
+    }
+    if (discPct < 0 || discPct > 100) {
+        blockSubmit('Discount must be between 0 and 100 percent.');
+        return;
+    }
+    if (paymentMode === 'Split' && (splitCash < 0 || splitUpi < 0)) {
+        blockSubmit('Split Cash and UPI amounts cannot be negative.');
+        return;
+    }
+    if (paymentMode === 'Complimentary' && addOn > 0) {
+        blockSubmit('Complimentary session cannot include an add-on fee. Remove the add-on or select another payment mode.');
+        return;
+    }
+    if ((isWalletMode(paymentMode) || paymentMode === 'Pending' || paymentMode === 'Complimentary') && amountPaidNum > 0) {
+        blockSubmit('Select Cash/UPI/Split for payment received');
+        return;
+    }
+    if (addOn > 0 && selectedDates.length > 1) {
+        const addonConfirmMsg = `Addon ₹${addOn.toLocaleString()} x ${selectedDates.length} dates = ₹${(addOn * selectedDates.length).toLocaleString()}. Continue?`;
+        if (!confirm(addonConfirmMsg)) {
+            resetSubmitBtn();
+            return;
+        }
+    }
+    const paidForLargeCheck = paymentMode === 'Split' ? (splitCash + splitUpi) : amountPaidNum;
+    if (['Cash', 'UPI', 'Card', 'Online', 'Split'].includes(paymentMode) && paidForLargeCheck > totalNeeded * 5 && paidForLargeCheck > 10000) {
+        const largeConfirmMsg = `Amount paid ₹${paidForLargeCheck.toLocaleString()} is much higher than the total fee ₹${totalNeeded.toLocaleString()}. Continue?`;
+        if (!confirm(largeConfirmMsg)) {
+            resetSubmitBtn();
+            return;
+        }
+    }
     const datesToSubmit = [...selectedDates];
     
     
@@ -8216,6 +8365,7 @@ renderTables();
     });
 
     let totalOptimisticPaid = 0;
+    let remSplitCash = paymentMode === 'Split' ? splitCash : 0;
     datesToSubmit.forEach((d, dateIdx) => {
         const isLastDate = (dateIdx === datesToSubmit.length - 1);
         const rowFee = (paymentMode === 'Complimentary' || paymentMode === 'Refund') ? 0 : feePerSession;
@@ -8235,6 +8385,13 @@ renderTables();
             remBatchPaid = Math.max(0, remBatchPaid - alloc);
         }
         totalOptimisticPaid += rowPaid;
+        let rowNote = sessionNote;
+        if (paymentMode === 'Split' && rowPaid > 0) {
+            const rowSplitCash = Math.min(Math.max(0, remSplitCash), rowPaid);
+            const rowSplitUpi = Math.max(0, rowPaid - rowSplitCash);
+            remSplitCash = Math.max(0, remSplitCash - rowSplitCash);
+            rowNote = `${sessionNote ? sessionNote + ' ' : ''}Split Cash:${rowSplitCash} UPI:${rowSplitUpi}`;
+        }
 
         const row = [
             new Date().toISOString(),
@@ -8243,7 +8400,7 @@ renderTables();
             p.phone || '',
             p.age || '',
             p.gender || '',
-            sessionNote,
+            rowNote,
             "Rehab Session",
             normDateYMD(d),
             rowFee,
@@ -8314,7 +8471,7 @@ renderTables();
     const noteEl = document.getElementById('session-note');
     if (noteEl) noteEl.value = "";
     const amtEl = document.getElementById('session-amount-paid');
-    if (amtEl) amtEl.value = "";
+    if (amtEl) { amtEl.value = ""; delete amtEl.dataset.manualAmount; }
     const addFeeNameEl = document.getElementById('session-add-fee-name');
     if (addFeeNameEl) addFeeNameEl.value = "";
     const addFeeEl = document.getElementById('session-add-fee');
@@ -8364,7 +8521,8 @@ renderTables();
 
     
     const hideFinForUser = typeof window.shouldHideFinancialsForCurrentUser === 'function' && window.shouldHideFinancialsForCurrentUser();
-    if (!hideFinForUser && typeof sendQuickSessionReceipt === 'function' && addedRows.length > 0) {
+    const openReceiptAfterSave = () => {
+        if (hideFinForUser || typeof sendQuickSessionReceipt !== 'function' || !addedRows.length) return;
         try {
             const totalPaidAmount = (isWalletMode(paymentMode) || paymentMode === 'Complimentary' || paymentMode === 'Pending')
                 ? 0
@@ -8373,7 +8531,7 @@ renderTables();
         } catch (receiptErr) {
             console.warn("sendQuickSessionReceipt notice:", receiptErr);
         }
-    }
+    };
 
     
     const _fifoLogPkg = (typeof window.getCurrentPackage === 'function') ? window.getCurrentPackage(p) : null;
@@ -8446,6 +8604,7 @@ renderTables();
                 }
                 clearPendingSessionSave(_pendingEntry.requestId);
                 showToast(datesToSubmit.length + ' session(s) saved to Google Sheet for ' + (p.name || actualPatientName) + ' (' + paymentMode + ')', 'success');
+                openReceiptAfterSave();
                 refreshPatientBalanceFromServer(p, actualPatientName);
                 scheduleBackgroundReconcile(3000);
             } catch (_retryErr) {
@@ -8480,6 +8639,7 @@ renderTables();
         }
         clearPendingSessionSave(_pendingEntry.requestId);
         showToast(wasCaseClosed ? `Case restarted & ${datesToSubmit.length} session(s) saved to Google Sheet for ${p.name || actualPatientName}` : `${datesToSubmit.length} session(s) saved to Google Sheet for ${p.name || actualPatientName} (${paymentMode})`, 'success');
+        openReceiptAfterSave();
 
         if (result && result.newWalletBalance !== undefined) {
             p.walletBalance = result.newWalletBalance;
@@ -8613,7 +8773,116 @@ renderTables();
         document.getElementById('session-payment-mode').addEventListener('change', clearSessionPaymentError);
         document.getElementById('session-amount-paid').addEventListener('input', clearSessionPaymentError);
 
-function saveEnrollment() {
+function parseAmountInput(v) {
+    if (v === null || v === undefined || String(v).trim() === '') return 0;
+    const n = Number(String(v).replace(/[₹,\s]/g, ''));
+    return isNaN(n) ? NaN : n;
+}
+window.parseAmountInput = parseAmountInput;
+document.addEventListener('paste', function(e) {
+    const t = e.target;
+    if (!t || t.tagName !== 'INPUT') return;
+    const id = String(t.id || '');
+    if (t.type !== 'number' && !/(amount|fee|rate|paid|discount|advance|cash|upi|price)/i.test(id)) return;
+    const text = ((e.clipboardData || window.clipboardData) ? (e.clipboardData || window.clipboardData).getData('text') : '') || '';
+    if (!/[₹,\s]/.test(text)) return;
+    const cleaned = text.replace(/[₹,\s]/g, '');
+    if (!/^-?\d*(\.\d*)?$/.test(cleaned)) return;
+    e.preventDefault();
+    t.value = cleaned;
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+    t.dispatchEvent(new Event('change', { bubbles: true }));
+}, true);
+document.addEventListener('input', function(e) {
+    const t = e.target;
+    if (!t || t.tagName !== 'INPUT' || typeof t.value !== 'string') return;
+    const id = String(t.id || '');
+    if (t.type !== 'number' && !/(amount|fee|rate|paid|discount|advance|cash|upi|price)/i.test(id)) return;
+    if (!/[₹,]/.test(t.value)) return;
+    const cleaned = t.value.replace(/[₹,\s]/g, '');
+    if (/^-?\d*(\.\d*)?$/.test(cleaned)) t.value = cleaned;
+}, true);
+window._prismSubmitLocks = window._prismSubmitLocks || {};
+function acquireSubmitLock(key, btn) {
+    if (window._prismSubmitLocks[key]) return null;
+    window._prismSubmitLocks[key] = true;
+    if (btn) {
+        btn.disabled = true;
+        btn.classList.add('opacity-60', 'pointer-events-none');
+    }
+    let released = false;
+    return function() {
+        if (released) return;
+        released = true;
+        delete window._prismSubmitLocks[key];
+        if (btn) {
+            btn.disabled = false;
+            btn.classList.remove('opacity-60', 'pointer-events-none');
+        }
+    };
+}
+window.acquireSubmitLock = acquireSubmitLock;
+function normalizedPatientNameForDup(name) {
+    return stripSalutation(name || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function patientNameEditDistance(a, b) {
+    const rows = [];
+    for (let i = 0; i <= b.length; i++) rows[i] = [i];
+    for (let j = 0; j <= a.length; j++) rows[0][j] = j;
+    for (let i = 1; i <= b.length; i++) {
+        for (let j = 1; j <= a.length; j++) {
+            rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + (a[j - 1] === b[i - 1] ? 0 : 1));
+        }
+    }
+    return rows[b.length][a.length];
+}
+function findSimilarPatientWarnings(cleanName, primaryPhone, secondaryPhone, excludeId) {
+    const warnings = [];
+    const target = normalizedPatientNameForDup(cleanName);
+    const seen = new Set();
+    Object.values((typeof patientLookup === 'object' && patientLookup) ? patientLookup : {}).forEach(existing => {
+        if (!existing || !existing.name) return;
+        const key = (existing.id ? normId(existing.id) : '') || normalizedPatientNameForDup(existing.name);
+        if (seen.has(key)) return;
+        seen.add(key);
+        if (excludeId && existing.id && normId(existing.id) === normId(excludeId)) return;
+        const exName = normalizedPatientNameForDup(existing.name);
+        const exPhones = extractPhoneNumbersFE([existing.phone, existing.secondaryPhone]);
+        const exSecondary = primaryPhoneOnlyFE(existing.secondaryPhone || '') || exPhones[1] || '';
+        const reasons = [];
+        if (secondaryPhone && exPhones.includes(secondaryPhone)) reasons.push('secondary phone matches an existing patient');
+        if (primaryPhone && exSecondary && primaryPhone === exSecondary) reasons.push('phone matches an existing secondary phone');
+        if (target && exName) {
+            if (target === exName) reasons.push('same name as an existing patient');
+            else if (Math.min(target.length, exName.length) >= 5 && patientNameEditDistance(target, exName) <= 2) reasons.push('similar name to an existing patient');
+        }
+        if (reasons.length) warnings.push({ name: existing.name, id: existing.id || '', phone: exPhones[0] || '', reason: reasons.join('; ') });
+    });
+    return warnings.slice(0, 5);
+}
+window.findSimilarPatientWarnings = findSimilarPatientWarnings;
+function markInquiryConfirmedAfterEnrollment(phone, patientId) {
+    const list = window.iqRegistry || [];
+    const phone10 = primaryPhoneOnlyFE(phone || '');
+    let entry = null;
+    if (window._pendingInquiryId) entry = list.find(i => i.id === window._pendingInquiryId) || null;
+    if (!entry && phone10) entry = list.find(i => !i.confirmed && primaryPhoneOnlyFE(i.phone || '') === phone10) || null;
+    if (!entry) return;
+    entry.confirmed = true;
+    entry.status = 'Enrolled / Converted';
+    if (patientId) entry.patientId = patientId;
+    entry.enrollmentDate = getLocalISOString ? getLocalISOString() : '';
+    entry.followUpDate = '';
+    if (window.saveInquiriesToStorage) window.saveInquiriesToStorage(list);
+    if (typeof renderIqTable === 'function') renderIqTable();
+    if (entry.rowIndex && typeof syncToBackend === 'function') {
+        syncToBackend({ action: 'markInquiryConfirmed', rowIndex: Number(entry.rowIndex), patientId: patientId || entry.patientId || '', bookingId: entry.bookingId || '' }).catch(() => {});
+    }
+    window._pendingInquiryId = null;
+}
+window.markInquiryConfirmedAfterEnrollment = markInquiryConfirmedAfterEnrollment;
+
+async function saveEnrollment() {
     if (window._enrollSubmitLock) {
         showToast("Enrollment already in progress, please wait...", 'info');
         return;
@@ -8625,9 +8894,16 @@ function saveEnrollment() {
     }
     const salutation = document.getElementById('en-salutation') ? document.getElementById('en-salutation').value.trim() : '';
     const cleanName = stripSalutation(rawName);
-    const gen = (document.getElementById('en-gender')?.value || 'Male').trim().toLowerCase();
-    const ag = document.getElementById('en-age') ? Number(document.getElementById('en-age').value) : null;
+    const gen = (document.getElementById('en-gender')?.value || '').trim().toLowerCase();
+    const ageRaw = (document.getElementById('en-age')?.value || '').trim();
+    const ag = ageRaw === '' ? null : Number(ageRaw);
+    if (ageRaw !== '' && (isNaN(ag) || ag < 0 || ag > 120)) {
+        showToast('Age must be between 0 and 120 years.', 'warning');
+        document.getElementById('en-age')?.focus();
+        return;
+    }
     let finalSalutation = salutation || detectSalutation(rawName);
+    if (!gen && (finalSalutation === 'Mr.' || finalSalutation === 'Mast.') && !detectSalutation(rawName)) finalSalutation = '';
     if (!finalSalutation) {
         if (gen === 'female') finalSalutation = (ag && ag < 18) ? 'Miss' : 'Mrs.';
         else if (gen === 'male') finalSalutation = (ag && ag < 12) ? 'Mast.' : 'Mr.';
@@ -8640,7 +8916,7 @@ function saveEnrollment() {
     }
     const fullName = finalSalutation ? `${finalSalutation} ${cleanName}` : cleanName;
     let name = fullName;
-    const rate = Number(document.getElementById('en-rate').value) || 0;
+    const rate = parseAmountInput(document.getElementById('en-rate').value) || 0;
     if (!rate) {
         showToast("Enter cost per session", 'warning');
         return;
@@ -8649,7 +8925,7 @@ function saveEnrollment() {
     const address = document.getElementById('en-address').value.trim();
 
     const paymentMode = document.getElementById('en-payment-mode').value;
-    const advanceAmount = Number(document.getElementById('en-advance').value) || 0;
+    const advanceAmount = parseAmountInput(document.getElementById('en-advance').value) || 0;
     if (advanceAmount > 0 && (!paymentMode || paymentMode === "" || paymentMode === "Select Mode")) {
         showToast('Please select payment mode for advance amount', 'warning');
         return;
@@ -8657,6 +8933,16 @@ function saveEnrollment() {
     const ph1 = (document.getElementById('en-phone')?.value || '').trim();
     const ph2 = (document.getElementById('en-phone2')?.value || '').trim();
     const enrollPhonePair = splitPhonePairFE(ph1, ph2, '', '', true);
+    if (ph1 && enrollPhonePair.primary.length !== 10) {
+        showToast('Enter a valid 10-digit mobile number. The number was not saved.', 'warning');
+        document.getElementById('en-phone')?.focus();
+        return;
+    }
+    if (ph2 && !enrollPhonePair.secondary) {
+        showToast('Enter a valid 10-digit secondary mobile number, or clear it. The number was not saved.', 'warning');
+        document.getElementById('en-phone2')?.focus();
+        return;
+    }
     const enrolledPhone = enrollPhonePair.primary;
     const enrolledSecondaryPhone = enrollPhonePair.secondary;
     const cleanPh1 = enrolledPhone.replace(/\D/g, '');
@@ -8686,9 +8972,9 @@ function saveEnrollment() {
     }
     const enrolledSessions = isPkgEnroll ? Math.max(2, rawSessionsInput) : 1;
     const enrolledAge = (document.getElementById('en-age')?.value || '').trim();
-    const enrolledGender = (document.getElementById('en-gender')?.value || 'Male').trim();
+    const enrolledGender = (document.getElementById('en-gender')?.value || '').trim();
     const gross = rate * enrolledSessions;
-    const enrolledDiscount = Math.min(Math.max(0, Number(document.getElementById('en-discount').value) || 0), gross);
+    const enrolledDiscount = Math.min(Math.max(0, parseAmountInput(document.getElementById('en-discount').value) || 0), gross);
 
     
     if (typeof patientLookup === 'object' && patientLookup) {
@@ -8711,6 +8997,22 @@ function saveEnrollment() {
             showToast(`${fullName} is already registered (${dupExisting.id || enrolledId}). Open Log Sessions instead of enrolling again.`, 'warning');
             return;
         }
+    }
+
+    let duplicateWarningConfirmed = false;
+    const similarWarnings = findSimilarPatientWarnings(cleanName, enrolledPhone, enrolledSecondaryPhone, enrolledId);
+    if (similarWarnings.length) {
+        const warningLines = similarWarnings.map(w => `${w.name}${w.id ? ' (' + w.id + ')' : ''}${w.phone ? ' - ' + w.phone : ''}: ${w.reason}`).join('\n');
+        const proceedWithDuplicate = await showPopupConfirm({
+            badge: 'Enrollment',
+            type: 'warning',
+            title: 'Possible Duplicate Patient',
+            message: `A similar patient record already exists:\n${warningLines}\n\nContinue with this enrollment?`,
+            confirmText: 'Enroll Anyway',
+            cancelText: 'Cancel'
+        });
+        if (!proceedWithDuplicate) return;
+        duplicateWarningConfirmed = true;
     }
 
     const enDocEl = document.getElementById('en-doctor');
@@ -8965,7 +9267,7 @@ function saveEnrollment() {
         });
 
         
-        syncToBackend({
+        window._lastEnrollSyncPromise = syncToBackend({
             action: "enrollPatient",
             id: enrolledId,
             name: name,
@@ -8990,12 +9292,31 @@ function saveEnrollment() {
             paymentMode: paymentMode,
             amountPaid: advanceAmount,
             billNo: "",
+            allowDuplicatePatient: duplicateWarningConfirmed,
+            websiteAppointmentId: window._pendingWebsiteAppointmentId || "",
             requestId: "ENROLL-" + enrolledId + "-" + Date.now()
         }).then(result => {
             if (result && result.status === 'error') throw new Error(result.message);
-            
+            markInquiryConfirmedAfterEnrollment(enrolledPhone, (result && result.patientId) || enrolledId);
+            if (result && result.patientId && result.patientId !== enrolledId) {
+                const enrolledPatient = patientLookup[name] || patientLookup[cleanName];
+                if (enrolledPatient) {
+                    enrolledPatient.id = result.patientId;
+                    (enrolledPatient.logs || []).forEach(row => { if (Array.isArray(row) && row[1] === enrolledId) row[1] = result.patientId; });
+                }
+                if (Array.isArray(globalData)) globalData.forEach(row => { if (Array.isArray(row) && row[1] === enrolledId && row[2] === name) row[1] = result.patientId; });
+                if (typeof exercisePlans !== 'undefined' && exercisePlans[enrolledId]) {
+                    exercisePlans[result.patientId] = exercisePlans[enrolledId];
+                    delete exercisePlans[enrolledId];
+                }
+                showToast(result.warning || ('Patient ID updated to ' + result.patientId), 'warning');
+                renderTables();
+            }
+            if (result && result.linkedAppointments) showToast('Appointment linked to Patient ID ' + (result.patientId || enrolledId), 'success');
+            window._pendingWebsiteAppointmentId = "";
             generateClinicalID();
             scheduleBackgroundReconcile(1800);
+            return result;
         }).catch(e => {
             console.error('Enroll FAILED to sync:', e.message, e);
             showToast('Enrollment did not save to the sheet — ' + e.message + '. Please check and re-save.', 'error');
@@ -9016,7 +9337,6 @@ function showEnrollmentSuccessPopup(patient) {
     const existing = document.getElementById('enroll-success-popup-overlay');
     if (existing) existing.remove();
 
-    const last4Digits = String(patient.id).slice(-4);
     const waNumber = getWhatsAppNumber(patient.phone);
 
     const overlay = document.createElement('div');
@@ -9033,7 +9353,7 @@ function showEnrollmentSuccessPopup(patient) {
             background: #ffffff; border-radius: 1.75rem; padding: 2.25rem 2rem 2rem;
             max-width: 400px; width: 100%;
             box-shadow: 0 30px 70px -10px rgba(79,70,229,0.22), 0 0 0 1px rgba(255,255,255,0.6) inset;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: 'Arial', sans-serif;
             animation: enrollPopIn 0.35s cubic-bezier(0.16,1,0.3,1) both;
         ">
             <style>
@@ -9096,7 +9416,7 @@ function showEnrollmentSuccessPopup(patient) {
                 id="enroll-wa-send-btn"
                 style="
                     width: 100%; padding: 0.95rem; border-radius: 0.95rem; border: none;
-                    background: #25D366; color: white; font-family: 'Plus Jakarta Sans', sans-serif;
+                    background: #25D366; color: white; font-family: 'Arial', sans-serif;
                     font-weight: 900; font-size: 0.72rem; text-transform: uppercase;
                     letter-spacing: 1px; cursor: pointer; margin-bottom: 0.65rem;
                     display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -9117,7 +9437,7 @@ function showEnrollmentSuccessPopup(patient) {
                 style="
                     width: 100%; padding: 0.75rem; border-radius: 0.85rem;
                     border: 1.5px solid #e2e8f0; background: #f8fafc;
-                    font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800;
+                    font-family: 'Arial', sans-serif; font-weight: 800;
                     font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.8px;
                     color: #64748b; cursor: pointer; transition: background 0.15s;
                 "
@@ -9136,13 +9456,29 @@ function showEnrollmentSuccessPopup(patient) {
 
     document.body.appendChild(overlay);
 
-    document.getElementById('enroll-wa-send-btn').addEventListener('click', function() {
+    document.getElementById('enroll-wa-send-btn').addEventListener('click', async function() {
         const resolvedNumber = getWhatsAppNumber(patient.phone);
         if (!resolvedNumber) {
             showToast('Invalid phone number', 'warning');
             return;
         }
-        const last4 = String(patient.id).slice(-4);
+        let portalPin = patient.portalPin || '';
+        let portalPatientId = patient.id;
+        try {
+            if (window._lastEnrollSyncPromise) {
+                const enrollResult = await window._lastEnrollSyncPromise;
+                if (enrollResult && enrollResult.patientId) portalPatientId = enrollResult.patientId;
+                if (enrollResult && enrollResult.portalPin) portalPin = enrollResult.portalPin;
+            }
+            if (!portalPin) {
+                const pinResult = await syncToBackend({ action: 'getPatientPortalPin', patientId: portalPatientId });
+                portalPin = pinResult && pinResult.portalPin;
+            }
+        } catch (e) {}
+        if (!portalPin) {
+            showToast('Portal Verification ID could not be loaded. Please try again after sync.', 'error');
+            return;
+        }
         const formalName = getFormalPatientNameWithTitle(patient, patient.name);
         const cleanName = typeof stripSalutation === 'function' ? stripSalutation(patient.name) : patient.name;
         const message =
@@ -9155,7 +9491,7 @@ function showEnrollmentSuccessPopup(patient) {
             `• Download receipts and bills\n\n` +
             `*Portal:* https://prismhealthcare.in/Patient%20Login.html\n` +
             `*User ID:* ${formalName}\n` +
-            `*Verification ID:* ${last4}\n\n` +
+            `*Verification ID:* ${portalPin}\n\n` +
             `Please keep your verification ID private.\n\n` +
             `Warm regards,\n` +
             `Team *Prism Physiotherapy*`;
@@ -9175,7 +9511,7 @@ function showEnrollmentSuccessPopup(patient) {
     });
 }
         function resetEnrollForm(skipRemoteIdFetch) {
-            if (document.getElementById('en-salutation')) document.getElementById('en-salutation').value = "Mr.";
+            if (document.getElementById('en-salutation')) document.getElementById('en-salutation').value = "";
             document.getElementById('en-name').value = "";
             document.getElementById('en-age').value = "";
             document.getElementById('en-condition').value = "";
@@ -9190,7 +9526,7 @@ function showEnrollmentSuccessPopup(patient) {
             document.getElementById('en-sessions').value = "1";
             document.getElementById('en-advance').value = "0";
             document.getElementById('en-discount').value = "0";
-            document.getElementById('en-gender').value = "Male";
+            document.getElementById('en-gender').value = "";
             document.getElementById('en-branch').value = "POC";
             document.getElementById('en-reg-date').value = getLocalISOString();
             document.getElementById('enroll-summary').innerText = "₹0 Paid — ₹0 Due";
@@ -9228,10 +9564,10 @@ function openMidPackage() {
         async function saveMidPackage() {
     const p = patientLookup[selectedPatientName];
     const sessions = Number(document.getElementById('mi-sessions').value) || 0;
-    const rate = Number(document.getElementById('mi-rate').value) || 0;
+    const rate = parseAmountInput(document.getElementById('mi-rate').value) || 0;
     const gross = rate * sessions;
-    const discount = Math.min(Math.max(0, Number(document.getElementById('mi-discount').value) || 0), gross);
-    const advance = Number(document.getElementById('mi-advance').value) || 0;
+    const discount = Math.min(Math.max(0, parseAmountInput(document.getElementById('mi-discount').value) || 0), gross);
+    const advance = parseAmountInput(document.getElementById('mi-advance').value) || 0;
     const mode = document.getElementById('mi-mode') ? document.getElementById('mi-mode').value : "";
     if (!sessions || !rate) {
         showToast('Enter sessions and rate', 'warning');
@@ -9958,6 +10294,7 @@ function openMidPackage() {
                     const amountInput = document.getElementById('session-amount-paid');
                     if (amountInput) {
                         amountInput.value = hasActivePkg ? "0" : (p.baseRate || "");
+                        delete amountInput.dataset.manualAmount;
                         amountInput.placeholder = hasActivePkg ? "Wallet (Pre-paid)" : "Auto = Fee";
                         amountInput.readOnly = hasActivePkg;
                     }
@@ -10043,7 +10380,7 @@ function openMidPackage() {
                 paidOrFee = (n11 !== null) ? n11 : 0;
             } else if (explicitPaid !== null && explicitPaid > 0) {
                 paidOrFee = explicitPaid;
-            } else if (explicitPaid === 0 && !isDirectMode) {
+            } else if (explicitPaid === 0) {
                 paidOrFee = 0;
             } else {
                 paidOrFee = fee;
@@ -10151,7 +10488,7 @@ function openMidPackage() {
                 const mode = parsed.mode;
                 const modeLower = parsed.modeLower;
                 const initialPaid = parsed.paidOrFee;
-                const isSkippedFee = modeLower === 'complimentary' || isWalletMode(mode);
+                const isSkippedFee = modeLower === 'complimentary';
                 const gap = isSkippedFee ? 0 : Math.max(0, fee - initialPaid);
 
                 
@@ -10194,6 +10531,8 @@ function openMidPackage() {
                     creditClearedAmount: 0,
                     clearanceSource: null,
                     clearedByBalance: 0,
+                    clearedByWallet: 0,
+                    clearedByDuePayment: 0,
                     overpayCredit: rowOverpayCredit
                 });
             });
@@ -10213,6 +10552,8 @@ function openMidPackage() {
                             sess.clearanceMode = pc.mode;
                             sess.clearanceSource = pc.source || null;
                             if (pc.source === 'overpay') sess.clearedByBalance += pay;
+                            if (pc.source === 'package' || pc.source === 'topup') sess.clearedByWallet += pay;
+                            if (pc.source === 'due') sess.clearedByDuePayment += pay;
                             const sDateFormatted = formatDateDMY(sess.date);
                             if (sDateFormatted && !pc.clearedSessions.includes(sDateFormatted)) {
                                 pc.clearedSessions.push(sDateFormatted);
@@ -10521,14 +10862,23 @@ function openMidPackage() {
                     })();
 
                     
+                    const sessGap = toNum(sess.gap || 0);
+                    const sessSettledGap = isCleared ? sessGap : Math.max(0, sessGap - actualDue);
+                    const sessImpliedWallet = Math.max(0, sessSettledGap - toNum(sess.creditClearedAmount || 0));
+                    const sessWalletPart = Math.min(sessGap, toNum(sess.clearedByWallet || 0) + sessImpliedWallet);
+                    const sessDuePaidPart = Math.min(sessGap, toNum(sess.clearedByDuePayment || 0));
                     const feeDisplay = (() => {
                         if (hideFinWs) return `<span class="text-emerald-600 dark:text-emerald-400 font-bold text-[10px]">Session Completed</span>`;
                         if (isPkg) return `<span class="text-purple-600 font-black text-[10px]">+₹${toNum(l[11]).toLocaleString()} wallet</span>`;
                         if (fee <= 0) return `<span class="text-slate-400 font-bold text-[10px]">—</span>`;
 
                         if (isPending) {
+                            const paidPart = toNum(sess.initialPaid || 0);
+                            const walletLine = (sessWalletPart > 0 && paidPart > 0)
+                                ? `<span class="block text-[8px] font-black text-emerald-600 uppercase">₹${paidPart.toLocaleString()} + ₹${sessWalletPart.toLocaleString()} Wallet</span>` : '';
                             return `<div class="text-right">
                                 <span class="font-black text-[11px] text-slate-800 dark:text-slate-200">₹${fee.toLocaleString()}</span>
+                                ${walletLine}
                                 <span class="block text-[8px] font-black text-rose-500 uppercase tracking-tight">₹${actualDue.toLocaleString()} Due</span>
                             </div>`;
                         }
@@ -10541,7 +10891,10 @@ function openMidPackage() {
                             
                             const balFull = toNum(sess.clearedByBalance || 0) >= toNum(sess.gap || 0) && toNum(sess.gap || 0) > 0;
                             const balDate = balFull ? formatDateDMY(sess.date || '') : '';
-                            const clearNote = balFull
+                            const walletFull = sessWalletPart > 0 && sessDuePaidPart <= 0 && origMode !== 'Pending' && toNum(sess.initialPaid || 0) > 0;
+                            const clearNote = walletFull
+                                ? `₹${toNum(sess.initialPaid || 0).toLocaleString()} + ₹${sessWalletPart.toLocaleString()} Wallet`
+                                : balFull
                                 ? `Due cleared by balance${balDate ? ` on ${balDate}` : ''}`
                                 : `Due cleared${cDate ? ` on ${cDate}` : ''}${cMode}`;
                             return `<div class="text-right">
@@ -10584,6 +10937,10 @@ function openMidPackage() {
                     
                     const paymentLine = (() => {
                         if (hideFinWs) return '';
+                        if (origMode === 'Refund') {
+                            const refundAmt = Math.abs(toNum(l[15] !== '' && l[15] != null ? l[15] : l[11]) || 0);
+                            return refundAmt > 0 ? `<div class="text-[9px] font-semibold text-orange-600 dark:text-orange-400 mt-1">Refund ₹${refundAmt.toLocaleString()}</div>` : '';
+                        }
                         if (fee <= 0) return '';
                         if (origMode === 'Complimentary') return '';
                         const received = toNum(sess.initialPaid || 0);
@@ -10599,13 +10956,13 @@ function openMidPackage() {
                         const suf = (txt) => txt ? `<span class="text-[8px] font-medium opacity-75"> · ${txt}</span>` : '';
                         
                         if (isWalletMode(origMode)) {
-    const via = origMode.toLowerCase() === 'package' ? 'Package' : origMode.toLowerCase() === 'advance' ? 'Advance' : 'Wallet';
-    const duePart = Math.min(fee, Math.max(0, actualDue || (item.idx === sessionLogs[0].idx ? toNum(p.outstandingDue || 0) : 0)));
-    if (duePart > 0) {
-        return `<div class="text-[9px] font-semibold text-amber-600 dark:text-amber-400 mt-1">Paid ${recv(fee - duePart)} via ${via} · Due ${recv(duePart)}</div>`;
-    }
-    return `<div class="text-[9px] font-semibold text-indigo-600 dark:text-indigo-400 mt-1">Paid ${recv(fee)} via ${via}</div>`;
-}
+                            const via = origMode.toLowerCase() === 'package' ? 'Package' : origMode.toLowerCase() === 'advance' ? 'Advance' : 'Wallet';
+                            const duePart = Math.min(fee, Math.max(0, actualDue || (item.idx === sessionLogs[0].idx ? toNum(p.outstandingDue || 0) : 0)));
+                            if (duePart > 0) {
+                                return `<div class="text-[9px] font-semibold text-amber-600 dark:text-amber-400 mt-1">Paid ${recv(fee - duePart)} via ${via} · Due ${recv(duePart)}</div>`;
+                            }
+                            return `<div class="text-[9px] font-semibold text-indigo-600 dark:text-indigo-400 mt-1">Paid ${recv(fee)} via ${via}</div>`;
+                        }
                         
                         const overpay = Math.max(0, received - fee);
                         if (overpay > 0) {
@@ -10625,6 +10982,13 @@ function openMidPackage() {
                             if (gap <= 0) {
                                 return `<div class="text-[9px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1">${head}</div>`;
                             }
+                            if (received > 0 && sessWalletPart > 0 && sessDuePaidPart <= 0 && origMode !== 'Pending') {
+                                const balExtra = balUsed > 0 ? ` · ${recv(balUsed)} balance used` : '';
+                                return `<div class="text-[9px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1">Paid ${recv(received)} + Wallet ${recv(sessWalletPart)}${balExtra}</div>`;
+                            }
+                            if (received > 0 && sessWalletPart > 0 && sessDuePaidPart > 0) {
+                                return `<div class="text-[9px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1">Paid ${recv(received)} + Wallet ${recv(sessWalletPart)}${suf(`Due ${recv(sessDuePaidPart)} cleared${cDate ? ` on ${cDate}` : ''}${cMode ? ` (${cMode})` : ''}`)}</div>`;
+                            }
                             if (sess.clearanceSource === 'package' || sess.clearanceSource === 'topup') {
                                 const via = sess.clearanceSource === 'package' ? 'Package' : 'Wallet';
                                 const extra = balUsed > 0 ? ` · ${recv(balUsed)} balance used on ${sessDate}` : '';
@@ -10641,6 +11005,11 @@ function openMidPackage() {
                         }
                         const balFrag = balUsed > 0 ? `${recv(balUsed)} balance used · ` : '';
                         const dueCls = received > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400';
+                        if (received > 0 && (sessWalletPart > 0 || sessDuePaidPart > 0)) {
+                            const walletFrag = sessWalletPart > 0 ? ` + Wallet ${recv(sessWalletPart)}` : '';
+                            const duePaidFrag = sessDuePaidPart > 0 ? `Due payment ${recv(sessDuePaidPart)} received · ` : '';
+                            return `<div class="text-[9px] font-semibold ${dueCls} mt-1">Paid ${recv(received)}${walletFrag} · ${duePaidFrag}${balFrag}Due ${recv(actualDue)}</div>`;
+                        }
                         return `<div class="text-[9px] font-semibold ${dueCls} mt-1">${head}${suf(`${balFrag}Due ${recv(actualDue)}`)}</div>`;
                     })();
 
@@ -10682,6 +11051,7 @@ function openMidPackage() {
                     const amountInput = document.getElementById('session-amount-paid');
                     if (amountInput) {
                         amountInput.value = hasActivePkg ? "0" : (p.baseRate || "");
+                        delete amountInput.dataset.manualAmount;
                         amountInput.placeholder = hasActivePkg ? "Wallet (Pre-paid)" : "Auto = Fee";
                         amountInput.readOnly = hasActivePkg;
                     }
@@ -10791,6 +11161,7 @@ function openMidPackage() {
                 const amountInput = document.getElementById('session-amount-paid');
                 if (amountInput) {
                     amountInput.value = "";
+                    delete amountInput.dataset.manualAmount;
                     amountInput.placeholder = "Select payment mode";
                     amountInput.readOnly = true;
                 }
@@ -11275,6 +11646,11 @@ function openMidPackage() {
                 const isPkg = !isDuePay && !isTopup && (t === 'package added' || (t.includes('package') && !t.includes('session')));
                 const isEnroll = !isDuePay && !isTopup && !isPkg && t.includes('enrollment');
                 let collectedAmt = 0;
+                if (modeLower === 'refund' || t.includes('refund')) {
+                    collectedAmt = -Math.abs((parsed.explicitPaid !== null && parsed.explicitPaid !== 0) ? parsed.explicitPaid : (paidVal || adv || fee || 0));
+                    cash += collectedAmt;
+                    return;
+                }
                 if (isDuePay || isTopup || isPkg || isEnroll) {
                     collectedAmt = adv > 0 ? adv : (paidVal > 0 ? paidVal : (fee > 0 ? fee : 0));
                 } else if (modeLower !== 'pending' && modeLower !== 'complimentary' && !isWalletMode(origMode)) {
@@ -11294,6 +11670,22 @@ function openMidPackage() {
                 }
             });
             return { total: cash + upi + card, cash: cash, upi: upi, card: card, walletUsed: walletUsed };
+        }
+
+        function displayPaidForPatient(p, extra) {
+            const vals = [];
+            const pushVal = (v) => {
+                const n = Number(v);
+                if (Number.isFinite(n) && n > 0) vals.push(n);
+            };
+            if (p) {
+                pushVal(p.paidIn);
+                pushVal(p._calcPaid);
+                pushVal(p.totalPaid);
+                try { pushVal(getPatientTotalReceived(p).total); } catch (e) {}
+            }
+            pushVal(extra);
+            return vals.length ? Math.max.apply(null, vals) : 0;
         }
 
         function renderTables(force) {
@@ -11432,7 +11824,7 @@ function openMidPackage() {
                 const p = patientLookup[name];
                 
                 const rem = getRemainingSessions(p);
-                const totalAmount = (typeof p.paidIn === 'number') ? p.paidIn : (p._calcPaid !== undefined ? p._calcPaid : p.logs.reduce((sum, l) => sum + toNum(l[9]), 0)); 
+                const totalAmount = displayPaidForPatient(p); 
                 const sessionsCount = p._calcSessions !== undefined ? p._calcSessions : 0;
                 const hideFinancials = typeof window.shouldHideFinancialsForCurrentUser === 'function' && window.shouldHideFinancialsForCurrentUser();
 
@@ -11513,7 +11905,8 @@ function openMidPackage() {
                     const usedAmt = (typeof p.usedValue === 'number') ? p.usedValue : (p._calcBilled !== undefined ? p._calcBilled : totalAmount); 
                     const billSub = `Used: ${(typeof p.usedSessions === 'number' ? p.usedSessions : sessionsCount)} sessions \u00B7 \u20B9${usedAmt.toLocaleString('en-IN')}` + (wallet > 0 ? ` \u00B7 Wallet \u20B9${wallet.toLocaleString('en-IN')}` : '') + (p.outstandingDue > 0 ? ` \u00B7 Due \u20B9${p.outstandingDue.toLocaleString('en-IN')}` : '');
                     billTotals.count++;
-                    billTotals.received += Math.max(typeof p.paidIn === 'number' ? p.paidIn : 0, received.total || 0, p._calcPaid || 0);
+                    const displayPaid = displayPaidForPatient(p, received.total);
+                    billTotals.received += displayPaid;
                     billTotals.wallet += wallet;
                     billTotals.due += toNum(p.outstandingDue);
                     bHtml += `<tr class="hover:bg-slate-50/50" data-patient="${name}">
@@ -11523,12 +11916,12 @@ function openMidPackage() {
                                 </td>
                                 <td class="p-5 font-black text-xs prism-patient-id hidden lg:table-cell">${p.id}</td>
                                 <td class="p-5">
-                                    <div class="text-base sm:text-lg font-black text-indigo-600 dark:text-indigo-400 leading-tight">\u20B9${Math.max(typeof p.paidIn === 'number' ? p.paidIn : 0, received.total || 0, p._calcPaid || 0).toLocaleString('en-IN')}</div>
+                                    <div class="text-base sm:text-lg font-black text-indigo-600 dark:text-indigo-400 leading-tight">\u20B9${displayPaid.toLocaleString('en-IN')}</div>
                                     <div class="text-[10px] font-bold text-slate-400 dark:text-slate-500 mt-0.5">${billSub}</div>
                                 </td>
                                 <td class="p-5 text-center">
                                     <button onclick="generateBill('${name.replace(/'/g, "\\'")}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-[11px] font-black uppercase shadow-md transition-all whitespace-nowrap inline-flex items-center justify-center min-w-[100px]">
-            Generate Bill
+            View Bill
         </button>
                                 </td>
                             </tr>`;
@@ -11549,6 +11942,36 @@ function openMidPackage() {
             window._tablesRenderedOnce = true;
             window._tablesDirty = false;
         }
+
+
+function renderPatientUpcomingAppointments(p) {
+    const box = document.getElementById('pd-upcoming-appointments');
+    if (!box || !p) return;
+    const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    box.innerHTML = '<div class="p-3.5 bg-sky-50 dark:bg-sky-950/40 rounded-2xl border border-sky-100 dark:border-sky-900"><p class="text-[9px] font-black uppercase text-sky-700 dark:text-sky-300 mb-1">Upcoming Appointments</p><p class="text-xs font-bold text-slate-500">Loading...</p></div>';
+    const today = new Date();
+    const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const to = new Date(today.getTime() + 90 * 86400000);
+    syncToBackend({ action: 'fetchAppointments', from: ymd(today), to: ymd(to) }).then(res => {
+        const list = ((res && res.appointments) || []).filter(a => {
+            if (!a || /cancel/i.test(a.status || '')) return false;
+            const phone = String(a.phone || '').replace(/\D/g, '').slice(-10);
+            const pPhone = String(p.phone || '').replace(/\D/g, '').slice(-10);
+            return (p.id && String(a.patientId || '').toUpperCase() === String(p.id).toUpperCase()) || (phone && phone === pPhone);
+        }).sort((a, b) => String(a.date + a.time).localeCompare(String(b.date + b.time))).slice(0, 10);
+        box.innerHTML = '<div class="p-3.5 bg-sky-50 dark:bg-sky-950/40 rounded-2xl border border-sky-100 dark:border-sky-900">'
+            + '<p class="text-[9px] font-black uppercase text-sky-700 dark:text-sky-300 mb-2">Upcoming Appointments</p>'
+            + (list.length ? list.map(a => '<div class="flex flex-wrap items-center gap-2 py-1.5 border-b border-sky-100 dark:border-sky-900 last:border-0">'
+                + '<span class="text-xs font-black text-slate-800 dark:text-slate-100">' + esc(a.date) + ' · ' + esc(a.time) + '</span>'
+                + '<span class="text-xs font-bold text-slate-500">' + esc(a.doctor || '') + (a.branch ? ' · ' + esc(a.branch) : '') + '</span>'
+                + (/website/i.test(a.source || a.createdBy || '') ? '<span class="text-[9px] font-black uppercase bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">Website</span>' : '')
+                + '<span class="text-[9px] font-black uppercase bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">' + esc(a.status || 'Booked') + '</span></div>').join('')
+                : '<p class="text-xs font-bold text-slate-500">No upcoming appointments.</p>')
+            + '</div>';
+    }).catch(() => {
+        box.innerHTML = '<div class="p-3.5 bg-sky-50 rounded-2xl border border-sky-100"><p class="text-[9px] font-black uppercase text-sky-700 mb-1">Upcoming Appointments</p><p class="text-xs font-bold text-slate-500">Could not load appointments.</p></div>';
+    });
+}
 
         function viewPatientDetail(name) {
     const p = patientLookup[name];
@@ -11632,6 +12055,11 @@ function renderPatientDetailModal(name) {
 
         
         let collectedAmt = 0;
+        if (modeLower === 'refund' || t.includes('refund')) {
+            collectedAmt = -Math.abs((parsed.explicitPaid !== null && parsed.explicitPaid !== 0) ? parsed.explicitPaid : (paidVal || adv || fee || 0));
+            cashTotal += collectedAmt;
+            return;
+        }
         if (isDuePay || isTopup || isPkg || isEnroll) {
             collectedAmt = adv > 0 ? adv : (paidVal > 0 ? paidVal : (fee > 0 ? fee : 0));
         } else if (modeLower !== 'pending' && modeLower !== 'complimentary' && !isWalletMode(origMode)) {
@@ -11654,7 +12082,7 @@ function renderPatientDetailModal(name) {
 
     
     const totalFees = p.logs.reduce((sum, l) => sum + toNum(l[9]), 0);
-    const totalPaidAmount = (typeof p.paidIn === 'number') ? p.paidIn : (validLogs.length > 0 ? (cashTotal + upiTotal + cardTotal) : (p._calcPaid !== undefined ? p._calcPaid : 0)); 
+    const totalPaidAmount = displayPaidForPatient(p, cashTotal + upiTotal + cardTotal); 
     const netPayable = Math.max(0, grossIncurred - totalDiscount);
 
     
@@ -11897,6 +12325,7 @@ function renderPatientDetailModal(name) {
 
     
     document.getElementById('pd-diag').innerText = p.diag || '—';
+    renderPatientUpcomingAppointments(p);
     const pdDoc = document.getElementById('pd-doctor');
     if (pdDoc) pdDoc.innerText = p.doctor || 'Not Assigned';
     const pdReassign = document.getElementById('pd-reassign-btn');
@@ -12190,6 +12619,9 @@ function promptTopupForPatient(name) {
     document.getElementById('wtu-amount').value = '1000';
     document.getElementById('wtu-mode').value = 'Cash';
     document.getElementById('wtu-note').value = '';
+    if (document.getElementById('wtu-split-cash')) document.getElementById('wtu-split-cash').value = 0;
+    if (document.getElementById('wtu-split-upi')) document.getElementById('wtu-split-upi').value = 0;
+    if (document.getElementById('wtu-split-row')) document.getElementById('wtu-split-row').classList.add('hidden');
 
     modal.classList.remove('hidden');
     if (window.lucide) {
@@ -12219,7 +12651,7 @@ async function confirmWalletTopup() {
     const cleanName = stripSalutation(name);
 
     const amountInput = document.getElementById('wtu-amount');
-    const topup = Number(amountInput ? amountInput.value : 0);
+    const topup = parseAmountInput(amountInput ? amountInput.value : 0);
     if (isNaN(topup) || topup <= 0) {
         showToast("Please enter a valid numeric amount greater than 0", "warning");
         if (amountInput) amountInput.focus();
@@ -12228,6 +12660,12 @@ async function confirmWalletTopup() {
 
     const modeSelect = document.getElementById('wtu-mode');
     const mode = (modeSelect && modeSelect.value) ? modeSelect.value : "Cash";
+    const topupSplitCash = mode === 'Split' ? (parseAmountInput(document.getElementById('wtu-split-cash')?.value) || 0) : 0;
+    const topupSplitUpi = mode === 'Split' ? (parseAmountInput(document.getElementById('wtu-split-upi')?.value) || 0) : 0;
+    if (mode === 'Split' && Math.abs((topupSplitCash + topupSplitUpi) - topup) > 0.01) {
+        showToast('Split Cash + UPI must equal the top-up amount.', 'warning');
+        return;
+    }
     const noteInput = document.getElementById('wtu-note');
     const userNote = (noteInput && noteInput.value) ? noteInput.value.trim() : '';
 
@@ -12270,7 +12708,7 @@ async function confirmWalletTopup() {
             if (newDue === 0) patientLookup[p.name].dueSessionCount = 0;
         }
 
-        const noteText = userNote ? `Wallet Top-Up: ${userNote}` : 'Wallet Top-Up / Advance Balance';
+        const noteText = (userNote ? `Wallet Top-Up: ${userNote}` : 'Wallet Top-Up / Advance Balance') + (mode === 'Split' ? ` Split Cash:${topupSplitCash} UPI:${topupSplitUpi}` : '');
         const topupPackageId = (typeof window.applyOptimisticPackagePayment === 'function') ? window.applyOptimisticPackagePayment(p, topup) : '';
 
         const topupRow = [
@@ -12325,6 +12763,8 @@ async function confirmWalletTopup() {
             advance: topup,
             amountPaid: topup,
             paymentMode: mode,
+            splitCash: mode === 'Split' ? topupSplitCash : undefined,
+            splitUpi: mode === 'Split' ? topupSplitUpi : undefined,
             notes: noteText,
             type: "Wallet Topup",
             packageId: topupPackageId || '',
@@ -12412,7 +12852,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             document.getElementById('patient-detail-modal').classList.add('hidden');
         }
 
-        function sendPatientPortalLink(name) {
+        async function sendPatientPortalLink(name) {
             const p = patientLookup[name];
             if (!p) {
                 showToast('Patient not found', 'error');
@@ -12423,7 +12863,19 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 showToast('Invalid phone number', 'warning');
                 return;
             }
-            const last4 = String(p.id).slice(-4);
+            if (!p.id) {
+                showToast('Patient ID is required to send the portal link.', 'error');
+                return;
+            }
+            let portalPin = '';
+            try {
+                const pinResult = await syncToBackend({ action: 'getPatientPortalPin', patientId: p.id });
+                portalPin = pinResult && pinResult.portalPin;
+            } catch (e) {}
+            if (!portalPin) {
+                showToast('Portal Verification ID could not be loaded. Please sign in again and retry.', 'error');
+                return;
+            }
             const formalName = getFormalPatientNameWithTitle(p, name);
             const message = encodeURIComponent(
                 `*Welcome to Prism Physiotherapy!*\n\n` +
@@ -12435,7 +12887,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 `• Download receipts and bills\n\n` +
                 `*Portal:* https://prismhealthcare.in/Patient%20Login.html\n` +
                 `*User ID:* ${formalName}\n` +
-                `*Verification ID:* ${last4}\n\n` +
+                `*Verification ID:* ${portalPin}\n\n` +
                 `Please keep your verification ID private.\n\n` +
                 `Warm regards,\n` +
                 `Team *Prism Physiotherapy*`
@@ -12693,7 +13145,9 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
         function editSessionSetOptions(selectEl, values, current) {
             if (!selectEl) return;
             const vals = values.slice();
-            if (current && !vals.includes(current)) vals.unshift(current);
+            const canonCurrent = current ? (vals.find(v => canonicalDoctorKey(v) === canonicalDoctorKey(current)) || canonicalDoctorDisplay(current)) : '';
+            if (canonCurrent && !vals.includes(canonCurrent)) vals.unshift(canonCurrent);
+            current = canonCurrent;
             selectEl.innerHTML = vals.map(v =>
                 `<option value="${String(v).replace(/"/g, '&quot;')}">${String(v).replace(/</g, '&lt;')}</option>`).join('');
             if (current) selectEl.value = current;
@@ -12785,6 +13239,10 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             const noteEl = document.getElementById('es-note');
             if (noteEl) noteEl.value = parsed.cleanNote || '';
             if (typeof window.setModalitiesPanel === 'function') window.setModalitiesPanel('es', false);
+            const _oldPaidEdit = Number((logData[15] === '' || logData[15] == null) ? logData[11] : logData[15]) || 0;
+            const _oldFeeEdit = Number(logData[9]) || 0;
+            const _hasDueClearEdit = _oldFeeEdit > _oldPaidEdit && (p.logs || []).some(r => String(r[7] || '').toLowerCase().includes('due payment') && String(r[8] || '').slice(0, 10) >= String(logData[8] || '').slice(0, 10));
+            if (_hasDueClearEdit) showToast('This session due was cleared by a separate due payment. Amount or mode change will be blocked to avoid double counting.', 'warning');
             document.getElementById('edit-session-modal').classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         };
@@ -12982,7 +13440,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 const availableDoctors = (typeof getAvailableDoctors === 'function') ? getAvailableDoctors() : [];
                 epDocSelect.innerHTML = `<option value="">-- Assigned Doctor --</option>` +
                     availableDoctors.map(d => `<option value="${escapeExHtml(d.displayName)}">${escapeExHtml(d.displayName)}</option>`).join('');
-                if (p.doctor) epDocSelect.value = p.doctor;
+                if (p.doctor) epDocSelect.value = canonicalDoctorDisplay(p.doctor);
                 epDocSelect.disabled = !userIsAdmin;
             }
 
@@ -13016,7 +13474,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 document.getElementById('ep-phone2').value = editPhonePair.secondary ? formatForInput(editPhonePair.secondary) : '';
             }
             document.getElementById('ep-age').value = p.age || '';
-            document.getElementById('ep-gender').value = p.gender || 'Male';
+            document.getElementById('ep-gender').value = p.gender || '';
             document.getElementById('ep-condition').value = p.diag || '';
             document.getElementById('ep-address').value = p.address || '';
             const epGpsEl = document.getElementById('ep-gps');
@@ -13085,6 +13543,16 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             const epPh1 = (document.getElementById('ep-phone')?.value || '').trim();
             const epPh2 = (document.getElementById('ep-phone2')?.value || '').trim();
             const editSavePhonePair = splitPhonePairFE(epPh1, epPh2, '', '', true);
+            if (epPh1 && editSavePhonePair.primary.length !== 10) {
+                showToast('Enter a valid 10-digit mobile number. The number was not saved.', 'warning');
+                document.getElementById('ep-phone')?.focus();
+                return;
+            }
+            if (epPh2 && !editSavePhonePair.secondary) {
+                showToast('Enter a valid 10-digit secondary mobile number, or clear it. The number was not saved.', 'warning');
+                document.getElementById('ep-phone2')?.focus();
+                return;
+            }
             const newPhone = editSavePhonePair.primary;
             const newSecondaryPhone = editSavePhonePair.secondary;
             const newAge = document.getElementById('ep-age').value.trim();
@@ -13334,14 +13802,9 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
 
         function getWhatsAppNumber(phone) {
             if (!phone) return '';
-            let digits = primaryPhoneOnlyFE(phone).replace(/^0+/, '');
-            if (digits.length === 12 && digits.startsWith('91')) return digits;
-            if (digits.length === 10) return '91' + digits;
-            if (digits.length > 10) {
-                if (digits.startsWith('91')) return digits.slice(0, 12);
-                return '91' + digits.slice(-10);
-            }
-            return digits ? '91' + digits : '';
+            const digits = primaryPhoneOnlyFE(phone);
+            if (!/^[6-9]\d{9}$/.test(digits)) return '';
+            return '91' + digits;
         }
 
         function sendWhatsApp(phone, name) {
@@ -13400,7 +13863,11 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 showToast('Invalid phone number', 'warning');
                 return;
             }
-            const due = p.outstandingDue;
+            const due = Number(p.outstandingDue) || 0;
+            if (due <= 0) {
+                showToast('No outstanding due for this patient. Due reminder not sent.', 'warning');
+                return;
+            }
             const sessionCount = p.dueSessionCount || 0;
             const UPI_ID = "dr.raviphysio01@oksbi";
             const formalName = getFormalPatientNameWithTitle(p, name);
@@ -13542,16 +14009,25 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             const bsmDischarge = document.getElementById('bsm-opt-discharge');
             if (bsmDischarge) bsmDischarge.checked = false;
 
-            const effectiveDoc = getEffectiveBillingDoctor(p);
+            window._bsmDocChanged = false;
+            if (typeof updateDoctorDropdowns === 'function') updateDoctorDropdowns();
+            let assignedDoc = cleanDoctorName(p.doctor);
+            if (/^(admin|administrator)$/i.test(assignedDoc)) assignedDoc = '';
+            const effectiveDoc = assignedDoc || getEffectiveBillingDoctor(p);
             const displayEl = document.getElementById('bsm-doc-name-display');
-            if (displayEl) displayEl.innerText = effectiveDoc;
+            if (displayEl) displayEl.innerText = effectiveDoc || 'Not assigned';
 
             const bsmDocSelect = document.getElementById('bsm-doc-select');
             const bsmAdminWrap = document.getElementById('bsm-doc-admin-wrap');
             if (bsmAdminWrap) bsmAdminWrap.classList.toggle('hidden', !isAdmin());
             if (bsmDocSelect) {
-                if (p.doctor) bsmDocSelect.value = p.doctor;
-                else if (effectiveDoc) bsmDocSelect.value = effectiveDoc;
+                if (assignedDoc && !Array.from(bsmDocSelect.options).some(o => o.value === assignedDoc)) {
+                    const opt = document.createElement('option');
+                    opt.value = assignedDoc;
+                    opt.textContent = assignedDoc;
+                    bsmDocSelect.appendChild(opt);
+                }
+                bsmDocSelect.value = assignedDoc || '';
             }
             
             document.getElementById('bill-selection-modal').classList.remove('hidden');
@@ -13646,14 +14122,43 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             const docUdyam = "UDYAM-BR-06-0028454";
 
             
-            let currentMax = Math.max(1000, Number(globalBillCounter) || 1000);
-            globalBillCounter = currentMax + 1;
-            const nextBillNo = globalBillCounter;
-            const stmtNo = `${p.id}/${String(nextBillNo).padStart(3, '0')}`;
             const now = new Date();
-            const dateStr = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
+            let dateStr = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
             const fromDate = document.getElementById('bill-range-from') ? document.getElementById('bill-range-from').value : '';
             const toDate = document.getElementById('bill-range-to') ? document.getElementById('bill-range-to').value : '';
+            const billLogDates = (p.logs || []).map(l => normDateYMD(l[8])).filter(d => d && (!fromDate || d >= fromDate) && (!toDate || d <= toDate)).sort();
+            const billPeriodFrom = fromDate || billLogDates[0] || normDateYMD(p.enrollDate) || getLocalISOString();
+            const billPeriodTo = toDate || billLogDates[billLogDates.length - 1] || normDateYMD(p.enrollDate) || billPeriodFrom;
+            let stmtNo = '';
+            let isDuplicateCopy = false;
+            let isPreviewBill = false;
+            let existingBillInfo = null;
+            try {
+                const issueResult = await syncToBackend({
+                    action: 'saveBill',
+                    billNo: '',
+                    previewOnly: true,
+                    patientId: p.id,
+                    patientName: name,
+                    doctor: docName,
+                    doctorChanged: !!window._bsmDocChanged,
+                    diagnosis: p.diag,
+                    date: getLocalISOString(),
+                    periodFrom: billPeriodFrom,
+                    periodTo: billPeriodTo
+                });
+                const issueData = (issueResult && issueResult.data) ? issueResult.data : issueResult;
+                stmtNo = (issueData && issueData.billNo) || '';
+                isDuplicateCopy = !!(issueData && (issueData.isDuplicateCopy || issueData.isExisting));
+                existingBillInfo = (issueData && issueData.hasExistingBill) ? issueData : null;
+                if (isDuplicateCopy && issueData && issueData.billDate) dateStr = formatDateDMY(issueData.billDate);
+                if (!stmtNo) { stmtNo = 'PREVIEW'; isPreviewBill = true; }
+                const issuedSeq = parseInt(String(stmtNo).split('/').pop(), 10);
+                if (!isNaN(issuedSeq) && issuedSeq > (Number(globalBillCounter) || 0)) globalBillCounter = issuedSeq;
+            } catch (issueErr) {
+                showToast('Bill preview could not be checked: ' + ((issueErr && issueErr.message) || 'server error') + '. Please retry.', 'error');
+                return;
+            }
             
             let allLogs = (p.logs || []).filter(l => !['case closed', 'case restarted', 'bill issued'].includes(String(l[7] || '').trim().toLowerCase()));
             if (fromDate) allLogs = allLogs.filter(l => l[8] >= fromDate);
@@ -13710,7 +14215,8 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 const pkgRow = pkgPurchaseLogs.length > 0 ? pkgPurchaseLogs[pkgPurchaseLogs.length - 1] : null;
                 const pkgSessions = (pkgRow ? toNum(pkgRow[10]) : 0) || toNum(p.purchased) || 1;
                 const pkgNetRate = (pkgRow ? toNum(pkgRow[9]) : 0) || toNum(p.baseRate) || 0;
-                const pkgDiscount = (pkgRow ? toNum(pkgRow[12]) : 0) || toNum(p.discount) || 0;
+                const pkgPurchaseDate = pkgRow ? normDateYMD(pkgRow[8]) : normDateYMD(p.enrollDate);
+                const pkgDiscount = (fromDate && pkgPurchaseDate && pkgPurchaseDate < fromDate) ? 0 : ((pkgRow ? toNum(pkgRow[12]) : 0) || toNum(p.discount) || 0);
                 const pkgPaid = (pkgRow ? (toNum(pkgRow[11]) || toNum(pkgRow[15]) || paidOfLog(pkgRow)) : 0) || toNum(p.advance) || 0;
                 const netPkgTotal = (pkgNetRate > 0 && pkgSessions > 0) ? Math.round(pkgNetRate * pkgSessions) : Math.round(pkgPaid);
                 const grossPkgTotal = netPkgTotal + pkgDiscount;
@@ -13808,7 +14314,9 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
 
                 
                 
-                const rawDiscount = Number(p.discount) || 0;
+                const enrollDateForDiscount = normDateYMD(p.enrollDate) || (p.logs && p.logs.length ? normDateYMD(p.logs.map(l => normDateYMD(l[8])).filter(Boolean).sort()[0]) : '');
+                const discountAlreadyInEarlierPeriod = !!(fromDate && enrollDateForDiscount && enrollDateForDiscount < fromDate);
+                const rawDiscount = discountAlreadyInEarlierPeriod ? 0 : (Number(p.discount) || 0);
                 const isAlreadyNetPkgRate = (toNum(p.purchased) > 0 && rawDiscount > 0 && toNum(p.advance) > 0 &&
                     Math.abs((toNum(p.baseRate) * toNum(p.purchased)) - toNum(p.advance)) <= Math.max(10, toNum(p.purchased)));
                 discountAmount = isAlreadyNetPkgRate ? 0 : Math.min(total, rawDiscount);
@@ -13963,6 +14471,9 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
 
             
             
+            if (toDate && toDate < getLocalISOString()) {
+                walletAfter = Math.max(0, Math.round((billAmountPaid - grandTotal) * 100) / 100);
+            }
             const remPkgSessions = typeof getRemainingSessions === 'function' ? Math.max(0, getRemainingSessions(p) ?? 0) : 0;
             const wordsAmount = billAmountPaid > 0 ? billAmountPaid : grandTotal;
             const wordsLabel = billAmountPaid > 0 ? 'Amount Paid in Words' : 'Total Payable in Words';
@@ -14027,9 +14538,34 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             
             const hasMorePages = includeLedger || includeCert || includeDischarge;
 
+            let billPayer = null;
+            try {
+                if (window.PrismClinical && window.PrismClinical.fetchRecords) {
+                    const planList = await window.PrismClinical.fetchRecords('treatmentPlan', p.id);
+                    const planData = (planList && planList[0] && planList[0].data) || {};
+                    if (planData.payer && planData.payer.type && planData.payer.type !== 'Self') billPayer = planData.payer;
+                }
+            } catch (payerErr) { billPayer = null; }
+            const payerApprovedAmt = billPayer ? Math.max(0, toNum(billPayer.approvedAmount)) : 0;
+            const payerPayable = billPayer ? Math.min(payerApprovedAmt > 0 ? payerApprovedAmt : grandTotal, grandTotal) : 0;
+            const patientPayable = billPayer ? Math.max(0, grandTotal - payerPayable) : grandTotal;
+            const payerBlockHtml = billPayer ? `<div style="border:1.5px solid #c7d2fe;background:#eef2ff;border-radius:12px;padding:14px 16px;margin-bottom:20px">
+                        <p class="section-label2" style="color:#4338ca">Payer Details (${billPayer.type})</p>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;font-size:12px;color:#1e293b">
+                            <div>Company / TPA: <strong class="editable">${billPayer.company || '-'}</strong></div>
+                            <div>Policy / Claim No: <strong class="editable">${billPayer.policyNo || '-'}</strong></div>
+                            <div>Approved Sessions: <strong class="editable">${toNum(billPayer.approvedSessions) || '-'}</strong></div>
+                            <div>Approved Amount: <strong class="editable">&#8377;${payerApprovedAmt.toLocaleString()}</strong></div>
+                            <div>Payable by Payer: <strong style="color:#4338ca">&#8377;${payerPayable.toLocaleString()}</strong></div>
+                            <div>Payable by Patient: <strong style="color:#0f172a">&#8377;${patientPayable.toLocaleString()}</strong></div>
+                        </div>
+                    </div>` : '';
+            const previewBannerHtml = isPreviewBill ? `<div style="text-align:center;font-size:13px;font-weight:900;letter-spacing:2px;color:#b45309;border:2px solid #f59e0b;border-radius:8px;padding:6px;margin-bottom:16px">PREVIEW — BILL NOT ISSUED${existingBillInfo ? `<div style="letter-spacing:normal;font-size:11px;color:#92400e;margin-top:4px">Existing bill ${existingBillInfo.existingBillNo} already issued for ${formatDateDMY(existingBillInfo.existingPeriodFrom)} to ${formatDateDMY(existingBillInfo.existingPeriodTo)}. Use Issue Bill only for new sessions.</div>` : ''}</div>` : '';
             const invoicePageHtml = `
                 <div class="bill-page ${hasMorePages ? 'page-break' : ''}">
                     ${buildDocHeader(stmtNo)}
+                    ${isDuplicateCopy ? '<div style="text-align:center;font-size:13px;font-weight:900;letter-spacing:2px;color:#dc2626;border:2px solid #dc2626;border-radius:8px;padding:6px;margin-bottom:16px">DUPLICATE COPY</div>' : ''}
+                    ${previewBannerHtml}
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:40px; margin-bottom:26px">
                         <div>
                             <p class="section-label2">Patient Information</p>
@@ -14053,6 +14589,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                             ${rangeNoteHtml}
                         </div>
                     </div>
+                    ${payerBlockHtml}
                     <table style="width:100%; border-collapse:collapse; margin-bottom:20px">
                         <thead><tr style="background:#f8fafc; text-align:left; border-bottom:2px solid #e2e8f0">
                             <th style="padding:12px; font-size:11px; font-weight:800; letter-spacing:normal; color:#64748b">PROCEDURE DESCRIPTION</th>
@@ -14085,6 +14622,14 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                                 <td colspan="3" style="padding:11px 18px; text-align:right; font-weight:900; font-size:12px; color:#0f172a; letter-spacing:normal;">TOTAL PAYABLE AMOUNT</td>
                                 <td style="padding:11px 18px; text-align:right; font-weight:900; color:#0f172a; font-size:14px" class="editable">&#8377;${grandTotal.toLocaleString()}</td>
                             </tr>
+                            ${billPayer ? `<tr>
+                                <td colspan="3" style="padding:9px 18px; text-align:right; font-weight:800; font-size:11px; color:#4338ca; letter-spacing:normal;">PAYABLE BY PAYER (${billPayer.type})</td>
+                                <td style="padding:9px 18px; text-align:right; font-weight:900; color:#4338ca; font-size:13px" class="editable">&#8377;${payerPayable.toLocaleString()}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="3" style="padding:9px 18px; text-align:right; font-weight:800; font-size:11px; color:#0f172a; letter-spacing:normal;">PAYABLE BY PATIENT</td>
+                                <td style="padding:9px 18px; text-align:right; font-weight:900; color:#0f172a; font-size:13px" class="editable">&#8377;${patientPayable.toLocaleString()}</td>
+                            </tr>` : ''}
                             <tr>
                                 <td colspan="3" style="padding:10px 18px; text-align:right; font-weight:800; font-size:11px; color:#10b981; letter-spacing:normal;">AMOUNT PAID (${paidModeLabel})</td>
                                 <td style="padding:10px 18px; text-align:right; font-weight:900; color:#059669; font-size:14px" class="editable">&#8377;${billAmountPaid.toLocaleString()}</td>
@@ -14188,6 +14733,14 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 billToken: '',
                 billUrl: '',
                 isSavedToDrive: false,
+                isDuplicateCopy,
+                isPreviewBill,
+                existingBillInfo,
+                payer: billPayer,
+                payerPayable,
+                patientPayable,
+                periodFrom: billPeriodFrom,
+                periodTo: billPeriodTo,
                 _billRecordSaved: false,
                 _savePayload: null,
                 _savePromise: null,
@@ -14216,10 +14769,12 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             const billCtx = currentBillContext;
             billCtx._savePayload = {
                         action: "saveBill",
-                        billNo: stmtNo,
+                        billNo: isPreviewBill ? '' : stmtNo,
+                        fingerprint: p.id + '|' + billPeriodFrom + '|' + billPeriodTo + '|' + billSessionCount + '|' + grandTotal,
                         patientId: p.id,
                         patientName: name,
                         doctor: docName,
+                        doctorChanged: !!window._bsmDocChanged,
                         diagnosis: p.diag,
                         date: getLocalISOString(),
                         sessions: billSessionCount,
@@ -14227,47 +14782,26 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                         amountPaid: billAmountPaid,
                         balance: billAmountDue,
                         paymentMode: billAmountDue > 0 ? (billAmountPaid > 0 ? "Partial" : "Pending") : (savePayMode || "Cash"),
-                        issuedBy: docName,
+                        periodFrom: billPeriodFrom,
+                        periodTo: billPeriodTo,
+                        issuedBy: (typeof getCurrentUser === 'function' ? getCurrentUser() : ''),
                         notes: (fromDate || toDate)
                             ? `Period: ${fromDate || 'Start'} to ${toDate || 'Latest'}`
                             : ""
             };
-            billCtx._savePromise = (async () => {
-                try {
-                    const billSaveResult = await syncToBackend(billCtx._savePayload);
-                    const serverBillToken =
-                        billSaveResult?.billToken ||
-                        billSaveResult?.data?.billToken;
-                    const serverBillUrl =
-                        billSaveResult?.billUrl ||
-                        billSaveResult?.data?.billUrl;
-                    if (serverBillToken) {
-                        billCtx.billToken = serverBillToken;
-                        billCtx.billUrl =
-                            serverBillUrl ||
-                            `https://prismhealthcare.in/b/${encodeURIComponent(serverBillToken)}`;
-                        billCtx._billRecordSaved = true;
-                        billCtx._saveError = null;
-                    }
-                    return billSaveResult;
-                } catch (saveErr) {
-                    billCtx._saveError = saveErr;
-                    console.warn("Bill save notice:", saveErr);
-                    return null;
-                }
-            })();
-
-            
-            
-            
-            
-            
-            
-            const ctxForUpload = currentBillContext;
-            setTimeout(() => {
-                if (currentBillContext !== ctxForUpload || ctxForUpload.isSavedToDrive) return;
-                saveBillToDriveOnly();
-            }, 800);
+            billCtx._savePromise = null;
+            const issueBtnHost = document.getElementById('save-drive-btn');
+            if (issueBtnHost && issueBtnHost.parentElement && !document.getElementById('issue-bill-btn')) {
+                const issueBtn = document.createElement('button');
+                issueBtn.id = 'issue-bill-btn';
+                issueBtn.className = issueBtnHost.className;
+                issueBtn.innerHTML = 'Issue Bill';
+                issueBtn.onclick = function () { window.issueCurrentBill(); };
+                issueBtnHost.parentElement.insertBefore(issueBtn, issueBtnHost);
+            }
+            const issueBtnEl = document.getElementById('issue-bill-btn');
+            if (issueBtnEl) issueBtnEl.style.display = isPreviewBill ? '' : 'none';
+            if (existingBillInfo) showToast('Existing bill ' + existingBillInfo.existingBillNo + ' already issued for an earlier period. This preview has not created a new bill.', 'warning');
         }
 
         
@@ -14288,6 +14822,16 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 for (let attempt = 0; attempt < 2; attempt++) {
                     try {
                         const result = await syncToBackend(ctx._savePayload);
+                        const issuedNo = result?.billNo || result?.data?.billNo || '';
+                        if (issuedNo && ctx.isPreviewBill) {
+                            ctx.stmtNo = issuedNo;
+                            ctx.isPreviewBill = false;
+                            ctx._savePayload.billNo = issuedNo;
+                            const pagesEl = document.getElementById('bill-content-pages');
+                            if (pagesEl) pagesEl.innerHTML = pagesEl.innerHTML.split('PREVIEW — BILL NOT ISSUED').join('').split('PREVIEW').join(issuedNo);
+                            const ib = document.getElementById('issue-bill-btn');
+                            if (ib) ib.style.display = 'none';
+                        }
                         const token = result?.billToken || result?.data?.billToken || '';
                         const url = result?.billUrl || result?.data?.billUrl || '';
                         if (token) {
@@ -14311,6 +14855,23 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             finally { if (ctx._ensureBillPromise === run) ctx._ensureBillPromise = null; }
         }
         window.ensureBillRecordSaved = ensureBillRecordSaved;
+        window.issueCurrentBill = async function () {
+            const ctx = currentBillContext;
+            if (!ctx) { showToast('Open a bill first', 'warning'); return false; }
+            if (!ctx.isPreviewBill) { showToast('Bill already issued: ' + ctx.stmtNo, 'info'); return true; }
+            const ok = await ensureBillRecordSaved(ctx);
+            if (ok) showToast('Bill issued: ' + ctx.stmtNo, 'success');
+            else showToast('Bill could not be issued. Please retry.', 'error');
+            return ok;
+        };
+        window.printBill = async function () {
+            const ctx = currentBillContext;
+            if (ctx && ctx.isPreviewBill) {
+                const ok = await window.issueCurrentBill();
+                if (!ok) return;
+            }
+            window.print();
+        };
 
         
         
@@ -14429,12 +14990,9 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 const idoc = iframe.contentDocument || iframe.contentWindow.document;
                 idoc.open();
                 idoc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; letter-spacing: normal !important; }
-html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Helvetica, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .bill-page { width: 794px !important; min-height: 1123px !important; padding: 75px 75px 50px 75px !important; box-sizing: border-box !important; position: relative !important; display: flex !important; flex-direction: column !important; background: #ffffff !important; transform: none !important; zoom: 1 !important; margin: 0 !important; }
 .bill-page > * { flex-shrink: 0; }
 .doc-header2 { display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #4f46e5; padding-bottom: 10px; margin-bottom: 18px; }
@@ -14816,11 +15374,11 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
 
         function updateEnrollLiveCalc() {
             const pkgChecked = Boolean(document.getElementById('en-is-package')?.checked);
-            const r = Math.round(Number(document.getElementById('en-rate')?.value) || 0);
+            const r = Math.round(parseAmountInput(document.getElementById('en-rate')?.value) || 0);
             const rawSess = Math.round(Number(document.getElementById('en-sessions')?.value) || 0);
             const s = pkgChecked ? Math.max(2, rawSess || 2) : 1;
-            const discAmt = Math.round(Math.max(0, Number(document.getElementById('en-discount')?.value) || 0));
-            const advance = Math.round(Number(document.getElementById('en-advance')?.value) || 0);
+            const discAmt = Math.round(Math.max(0, parseAmountInput(document.getElementById('en-discount')?.value) || 0));
+            const advance = Math.round(parseAmountInput(document.getElementById('en-advance')?.value) || 0);
             const gross = Math.round(r * s);
             const cappedDiscAmt = Math.min(discAmt, gross);
             const net = Math.max(0, Math.round(gross - cappedDiscAmt));
@@ -15298,21 +15856,48 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             const type = String(r[7] || '').trim().toLowerCase();
             return (type === 'rehab session' || type === 'enrollment + session 1' || ((type.includes('rehab') || type.includes('session')) && !['case closed', 'case restarted', 'bill issued', 'due payment', 'wallet topup', 'enrollment (package)'].includes(type)));
         }
+        function finPaidPortionOfRow(r) {
+            const fee = Math.max(0, toNum(r && r[9]) || 0);
+            const mode = String((r && r[13]) || '').trim().toLowerCase();
+            if (!fee || mode === 'complimentary' || mode === 'pending' || mode === 'refund') return { paidFee: 0, settled: false };
+            if (mode === 'wallet' || mode === 'package' || mode === 'advance') return { paidFee: fee, settled: true };
+            const paidRaw = (r[15] !== undefined && r[15] !== null && r[15] !== '' && !isNaN(Number(r[15]))) ? toNum(r[15]) : null;
+            const paid = paidRaw === null ? fee : Math.max(0, paidRaw);
+            const paidFee = Math.min(fee, paid);
+            return { paidFee, settled: paidFee >= fee };
+        }
+        function finCashInForMonth(monthKey) {
+            let cashIn = 0;
+            (globalData || []).forEach(r => {
+                const date = normDateYMD(r[8]) || normDateYMD(r[0]);
+                if (!date || date.slice(0, 7) !== monthKey) return;
+                const mode = String(r[13] || '').trim().toLowerCase();
+                if (mode === 'refund') { cashIn -= Math.abs(toNum(r[15]) || toNum(r[9]) || 0); return; }
+                if (typeof paidOfLog === 'function') cashIn += paidOfLog(r) || 0;
+            });
+            return Math.round(cashIn * 100) / 100;
+        }
         function finRegisteredDoctorBranchSet() {
             const addedDocs = (typeof getAddedDoctorsList === 'function') ? getAddedDoctorsList() : [];
             const extraDocs = (typeof finExtraDoctors === 'function') ? finExtraDoctors() : [];
             const addedSet = new Set();
             addedDocs.forEach(a => {
                 const c = ((typeof cleanDoctorName === 'function' ? cleanDoctorName(a.doctor) : a.doctor) || a.doctor || '').toLowerCase();
-                if (c) addedSet.add(c + '|' + a.branch);
+                if (c) addedSet.add(canonicalDoctorKey(c) + '|' + a.branch);
             });
             extraDocs.forEach(ed => {
                 if (ed && ed.name) {
                     const c = ((typeof cleanDoctorName === 'function' ? cleanDoctorName(ed.name) : ed.name) || ed.name).toLowerCase();
-                    addedSet.add(ed.name.toLowerCase() + '|' + (ed.branch || 'POC'));
-                    addedSet.add(c + '|' + (ed.branch || 'POC'));
+                    addedSet.add(canonicalDoctorKey(ed.name) + '|' + (ed.branch || 'POC'));
+                    addedSet.add(canonicalDoctorKey(c) + '|' + (ed.branch || 'POC'));
                 }
             });
+            if (typeof getAvailableDoctors === 'function') {
+                getAvailableDoctors().forEach(d => {
+                    const branches = /both/i.test(d.branch || '') ? ['POC', 'PHC'] : [String(d.branch || 'POC').toUpperCase()];
+                    branches.forEach(br => addedSet.add(canonicalDoctorKey(d.displayName) + '|' + br));
+                });
+            }
             return addedSet;
         }
         function finSessionStatsForMonth(monthKey) {
@@ -15326,19 +15911,20 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 const fee = toNum(r[9]);
                 const p = patientLookup[String(r[2] || '').trim()] || (typeof findPatient === 'function' ? findPatient(r[2]) : null);
                 
-                let doctor = cleanDoctorName(r[16]) || ((p && p.doctor) ? String(p.doctor).trim() : '') || 'Unassigned';
+                let doctor = canonicalDoctorDisplay(cleanDoctorName(r[16]) || ((p && p.doctor) ? String(p.doctor).trim() : '')) || 'Unassigned';
                 totalFees += fee;
+                const paidInfo = finPaidPortionOfRow(r);
                 const d = byDoctor[doctor] || (byDoctor[doctor] = { sessions: 0, fees: 0, _daySet: new Set(), activeDays: 0 });
-                d.sessions += 1;
-                d.fees += fee;
-                d._daySet.add(date);
+                if (paidInfo.settled) d.sessions += 1;
+                d.fees += paidInfo.paidFee;
+                if (paidInfo.paidFee > 0) d._daySet.add(date);
                 d.activeDays = d._daySet.size;
                 const branch = finBranchForId((p && p.id) || r[1]);
                 const bk = doctor + '|' + branch;
                 const db = byDoctorBranch[bk] || (byDoctorBranch[bk] = { doctor, branch, sessions: 0, fees: 0, _daySet: new Set(), activeDays: 0 });
-                db.sessions += 1;
-                db.fees += fee;
-                db._daySet.add(date);
+                if (paidInfo.settled) db.sessions += 1;
+                db.fees += paidInfo.paidFee;
+                if (paidInfo.paidFee > 0) db._daySet.add(date);
                 db.activeDays = db._daySet.size;
             });
             return { byDoctor, byDoctorBranch, totalFees };
@@ -15366,7 +15952,17 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
         
         function finRuleFor(doctor, branch) {
             const rules = window.financeCommissionRules || {};
-            return rules[doctor + '|' + branch] || rules[doctor + '|ALL'] || rules[doctor] || null;
+            if (rules[doctor + '|' + branch]) return rules[doctor + '|' + branch];
+            if (rules[doctor + '|ALL']) return rules[doctor + '|ALL'];
+            if (rules[doctor]) return rules[doctor];
+            const key = canonicalDoctorKey(doctor);
+            for (const k of Object.keys(rules)) {
+                const sep = k.lastIndexOf('|');
+                const docPart = sep >= 0 ? k.slice(0, sep) : k;
+                const brPart = sep >= 0 ? k.slice(sep + 1) : 'ALL';
+                if (canonicalDoctorKey(docPart) === key && (brPart === branch || brPart === 'ALL')) return rules[k];
+            }
+            return null;
         }
         window.finRuleFor = finRuleFor;
         window.finCommissionFor = finCommissionFor;
@@ -15382,7 +15978,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             let total = 0;
             Object.keys(byDoctorBranch || {}).forEach(key => {
                 const e = byDoctorBranch[key];
-                if (e && e.doctor === doc) total += finCommissionFor(finRuleFor(doc, e.branch), e.sessions, e.fees, e.activeDays);
+                if (e && canonicalDoctorKey(e.doctor) === canonicalDoctorKey(doc)) total += finCommissionFor(finRuleFor(doc, e.branch), e.sessions, e.fees, e.activeDays);
             });
             return total;
         }
@@ -15393,7 +15989,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             const seen = new Set();
             Object.keys(byDoctorBranch || {}).forEach(key => {
                 const e = byDoctorBranch[key];
-                if (!e || e.doctor !== doc) return;
+                if (!e || canonicalDoctorKey(e.doctor) !== canonicalDoctorKey(doc)) return;
                 const rule = finRuleFor(doc, e.branch);
                 if (!rule) return;
                 const label = e.branch + ' ' + finRuleLabel(rule);
@@ -15408,7 +16004,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 const raw = localStorage.getItem('prism_finance_extra_doctors');
                 if (raw) { const arr = JSON.parse(raw); if (Array.isArray(arr)) return arr; }
             } catch (e) {}
-            return [{ name: 'Rajeev Kumar Roy', branch: 'POC' }];
+            return [];
         }
         function finSaveExtraDoctors(list) {
             try { localStorage.setItem('prism_finance_extra_doctors', JSON.stringify(list)); } catch (e) {}
@@ -15489,6 +16085,45 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
         }
         
         
+        function finManualCommissionRemaining(doctor, branch, dateYmd) {
+            const monthKey = String(normDateYMD(dateYmd) || '').slice(0, 7);
+            const stats = finSessionStatsForMonth(monthKey);
+            let entry = null;
+            Object.keys(stats.byDoctorBranch || {}).forEach(key => {
+                const e = stats.byDoctorBranch[key];
+                if (e && e.branch === String(branch).toUpperCase() && finSameDoctor(e.doctor, doctor)) entry = e;
+            });
+            const owed = entry ? finCommissionFor(finRuleFor(entry.doctor, entry.branch), entry.sessions, entry.fees, entry.activeDays) : 0;
+            let paidMonth = 0;
+            (window.financeExpenses || []).forEach(function (x) {
+                if (!finIsCommissionExpense(x)) return;
+                if (String(normDateYMD(x.date) || '').slice(0, 7) !== monthKey) return;
+                const parsed = finCommissionNoteDoctor(x.note);
+                if (parsed && finSameDoctor(parsed.doctor, doctor) && parsed.branch === String(branch).toUpperCase()) paidMonth += toNum(x.amount) || 0;
+            });
+            return Math.max(0, Math.round(owed) - Math.round(paidMonth));
+        }
+        function finExpenseDuplicate(dateYmd, category, amount, note) {
+            const target = normDateYMD(dateYmd) || '';
+            return (window.financeExpenses || []).some(function (x) {
+                return normDateYMD(x.date) === target &&
+                    Math.round(toNum(x.amount) || 0) === Math.round(toNum(amount) || 0) &&
+                    String(x.category || '').trim().toLowerCase() === String(category || '').trim().toLowerCase() &&
+                    String(x.note || '').trim().toLowerCase() === String(note || '').trim().toLowerCase();
+            });
+        }
+        async function finConfirmDuplicateExpense(dateYmd, category, amount, note) {
+            if (String(category || '').trim().toLowerCase() === 'commission') return true;
+            if (!finExpenseDuplicate(dateYmd, category, amount, note)) return true;
+            return showPopupConfirm({
+                badge: 'Expense',
+                type: 'danger',
+                title: 'Possible Duplicate Expense',
+                message: 'An expense with the same date, amount and name already exists. Add it again?',
+                confirmText: 'Add Anyway',
+                cancelText: 'Cancel'
+            });
+        }
         function finExpenseDateIsValid(dateYmd) {
             const d = normDateYMD(dateYmd);
             if (!d) return false;
@@ -15507,12 +16142,13 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 if (date !== targetDate) return;
                 const fee = toNum(r[9]);
                 const p = patientLookup[String(r[2] || '').trim()] || (typeof findPatient === 'function' ? findPatient(r[2]) : null);
-                const doctor = cleanDoctorName(r[16]) || ((p && p.doctor) ? String(p.doctor).trim() : '') || 'Unassigned';
+                const doctor = canonicalDoctorDisplay(cleanDoctorName(r[16]) || ((p && p.doctor) ? String(p.doctor).trim() : '')) || 'Unassigned';
                 const branch = finBranchForId((p && p.id) || r[1]);
                 const bk = doctor + '|' + branch;
                 const entry = byDoctorBranch[bk] || (byDoctorBranch[bk] = { doctor, branch, sessions: 0, fees: 0, activeDays: 1 });
-                entry.sessions += 1;
-                entry.fees += fee;
+                const paidInfo = finPaidPortionOfRow(r);
+                if (paidInfo.settled) entry.sessions += 1;
+                entry.fees += paidInfo.paidFee;
                 totalSessions += 1;
                 totalFees += fee;
             });
@@ -15520,7 +16156,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             const rows = Object.values(byDoctorBranch).map(e => {
                 const cDoc = (typeof cleanDoctorName === 'function' ? cleanDoctorName(e.doctor) : e.doctor) || e.doctor;
                 const rule = finRuleFor(e.doctor, e.branch);
-                const eligible = !!(addedSet.has(cDoc.toLowerCase() + '|' + e.branch) || addedSet.has(String(e.doctor || '').toLowerCase() + '|' + e.branch) || rule);
+                const eligible = !!(addedSet.has(canonicalDoctorKey(cDoc) + '|' + e.branch) || addedSet.has(canonicalDoctorKey(e.doctor) + '|' + e.branch) || rule);
                 const comm = eligible ? finCommissionFor(rule, e.sessions, e.fees, 1) : 0;
                 totalCommission += comm;
                 if (!byDoctor[e.doctor]) byDoctor[e.doctor] = { doctor: e.doctor, sessions: 0, fees: 0, commission: 0 };
@@ -15540,15 +16176,16 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 if (!date || date.slice(0, 7) !== monthKey) return;
                 const fee = toNum(r[9]);
                 const p = patientLookup[String(r[2] || '').trim()] || (typeof findPatient === 'function' ? findPatient(r[2]) : null);
-                const doctor = cleanDoctorName(r[16]) || ((p && p.doctor) ? String(p.doctor).trim() : '') || 'Unassigned';
+                const doctor = canonicalDoctorDisplay(cleanDoctorName(r[16]) || ((p && p.doctor) ? String(p.doctor).trim() : '')) || 'Unassigned';
                 const branch = finBranchForId((p && p.id) || r[1]);
                 const dObj = dayMap[date] || (dayMap[date] = { date, sessions: 0, fees: 0, byDoctorBranch: {} });
                 dObj.sessions += 1;
                 dObj.fees += fee;
                 const bk = doctor + '|' + branch;
                 const db = dObj.byDoctorBranch[bk] || (dObj.byDoctorBranch[bk] = { doctor, branch, sessions: 0, fees: 0 });
-                db.sessions += 1;
-                db.fees += fee;
+                const paidInfo = finPaidPortionOfRow(r);
+                if (paidInfo.settled) db.sessions += 1;
+                db.fees += paidInfo.paidFee;
             });
             const days = Object.keys(dayMap).sort().reverse().map(date => {
                 const dObj = dayMap[date];
@@ -15558,7 +16195,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                     docs.add(e.doctor);
                     const cDoc = (typeof cleanDoctorName === 'function' ? cleanDoctorName(e.doctor) : e.doctor) || e.doctor;
                     const rule = finRuleFor(e.doctor, e.branch);
-                    if (addedSet.has(cDoc.toLowerCase() + '|' + e.branch) || addedSet.has(String(e.doctor || '').toLowerCase() + '|' + e.branch) || rule) {
+                    if (addedSet.has(canonicalDoctorKey(cDoc) + '|' + e.branch) || addedSet.has(canonicalDoctorKey(e.doctor) + '|' + e.branch) || rule) {
                         commission += finCommissionFor(rule, e.sessions, e.fees, 1);
                     }
                 });
@@ -15582,12 +16219,12 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 const e = stats.byDoctorBranch[key];
                 const cDoc = (typeof cleanDoctorName === 'function' ? cleanDoctorName(e.doctor) : e.doctor) || e.doctor;
                 const rule = finRuleFor(e.doctor, e.branch);
-                if (addedSet.has(cDoc.toLowerCase() + '|' + e.branch) || addedSet.has(String(e.doctor || '').toLowerCase() + '|' + e.branch) || rule) {
+                if (addedSet.has(canonicalDoctorKey(cDoc) + '|' + e.branch) || addedSet.has(canonicalDoctorKey(e.doctor) + '|' + e.branch) || rule) {
                     commission += finCommissionFor(rule, e.sessions, e.fees, e.activeDays);
                 }
             });
             const commissionPayable = commission - commissionPaid;
-            return { collection: stats.totalFees, expenditure, commission, commissionPaid, commissionPayable, commissionBalance: commissionPayable, saving: stats.totalFees - expenditure, byDoctor: stats.byDoctor, byDoctorBranch: stats.byDoctorBranch };
+            return { collection: stats.totalFees, billed: stats.totalFees, cashCollection: finCashInForMonth(monthKey), expenditure, commission, commissionPaid, commissionPayable, commissionBalance: commissionPayable, saving: stats.totalFees - expenditure, byDoctor: stats.byDoctor, byDoctorBranch: stats.byDoctorBranch };
         }
 
         
@@ -15885,7 +16522,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             const totals = finTotalsForMonth(monthKey);
 
             const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.innerText = txt; };
-            setTxt('fin-total-collection', finInr(totals.collection));
+            setTxt('fin-total-collection', finInr(totals.cashCollection));
+            setTxt('fin-total-billed', 'Billed (session fees): ' + finInr(totals.billed));
             setTxt('fin-total-expenditure', finInr(totals.expenditure));
             setTxt('fin-net-saving', finInr(totals.saving));
             const saveEl = document.getElementById('fin-net-saving');
@@ -15902,7 +16540,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             
             const rules = window.financeCommissionRules || {};
             const pairMap = {};
-            const addPair = (doc, branch) => { const k = doc + '|' + branch; if (!pairMap[k]) pairMap[k] = { doctor: doc, branch }; };
+            const addPair = (doc, branch) => { const display = canonicalDoctorDisplay(doc); if (!display) return; const k = canonicalDoctorKey(display) + '|' + branch; if (!pairMap[k]) pairMap[k] = { doctor: display, branch }; };
+            if (typeof getAvailableDoctors === 'function') getAvailableDoctors().forEach(d => { const branches = /both/i.test(d.branch || '') ? ['POC', 'PHC'] : [String(d.branch || 'POC').toUpperCase()]; branches.forEach(br => addPair(d.displayName, br)); });
             Object.keys(totals.byDoctorBranch || {}).forEach(key => { const e = totals.byDoctorBranch[key]; addPair(e.doctor, e.branch); });
             Object.keys(rules).forEach(key => {
                 const sep = key.lastIndexOf('|');
@@ -15927,7 +16566,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                     cBody.innerHTML = `<tr><td colspan="6" class="py-3 text-xs text-slate-600 dark:text-slate-400 italic">No sessions this month — and no commission rules saved yet.</td></tr>`;
                 } else {
                     cBody.innerHTML = pairs.map((pair, idx) => {
-                        const st = (totals.byDoctorBranch || {})[pair.doctor + '|' + pair.branch] || { sessions: 0, fees: 0, activeDays: 0 };
+                        const st = Object.values(totals.byDoctorBranch || {}).find(e => canonicalDoctorKey(e.doctor) === canonicalDoctorKey(pair.doctor) && e.branch === pair.branch) || { sessions: 0, fees: 0, activeDays: 0 };
                         const rule = finRuleFor(pair.doctor, pair.branch) || { mode: 'percent', value: 0 };
                         const comm = finCommissionFor(rule, st.sessions, st.fees, st.activeDays);
                         return `<tr class="border-b border-slate-100 dark:border-slate-800 text-sm">
@@ -16086,7 +16725,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                                 : `<div class="flex flex-wrap items-center gap-1.5 min-w-[250px]">
                                     <input id="fin-daily-pay-amt-${rowIdx}" type="number" min="1" max="${remainingForDay}" step="1" value="${remainingForDay}" aria-label="Commission payment amount for ${escFn(r.doctor)}" class="w-24 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-black text-slate-800 dark:text-slate-100">
                                     <input id="fin-daily-pay-note-${rowIdx}" type="text" placeholder="Note (optional)" aria-label="Commission payment note for ${escFn(r.doctor)}" class="flex-1 min-w-[110px] px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100">
-                                    <button type="button" onclick="payFinanceDailyCommissionFromRow(${rowIdx}, '${safeJsDoc}', '${r.branch}', '${daily.date}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black uppercase shadow-sm cursor-pointer whitespace-nowrap">Pay</button>
+                                    <button type="button" onclick="payFinanceDailyCommissionFromRow(${rowIdx}, '${safeJsDoc}', '${r.branch}', '${daily.date}', this)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black uppercase shadow-sm cursor-pointer whitespace-nowrap">Pay</button>
                                   </div>
                                   <span class="block text-[9px] font-bold text-slate-400 mt-1">Full payable pre-filled — change amount for partial payment.</span>`);
                         return `<tr class="border-b border-slate-100 dark:border-slate-800 text-sm">
@@ -16253,8 +16892,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             const pairs = finExpenseDoctorPairs();
             const escAttr = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;'); };
             sel.innerHTML = pairs.length
-                ? pairs.map(function (p) { return '<option value="' + escAttr(p.doctor) + '|' + escAttr(p.branch) + '">' + escAttr(p.doctor) + ' (' + escAttr(p.branch) + ')</option>'; }).join('')
-                : '<option value="">No doctor listed — add one in the commission table</option>';
+                ? pairs.map(function (p) { return '<option value="' + escAttr(p.doctor) + '|' + escAttr(p.branch) + '">' + escAttr(p.doctor) + '</option>'; }).join('')
+                : '<option value="">No physio in Users sheet</option>';
         }
         function onRegistryExpenseCategoryChange() {
             const catEl = document.getElementById('reg-exp-category');
@@ -16284,20 +16923,22 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
             regExpModalRelease();
         }
         async function saveRegistryExpenditure() {
+            const releaseRegistryExpenseLock = acquireSubmitLock('expense', document.getElementById('reg-exp-save-btn'));
+            if (!releaseRegistryExpenseLock) { showToast('Expenditure is already being saved. Please wait.', 'info'); return; }
             const dateEl = document.getElementById('reg-exp-date');
             const catEl = document.getElementById('reg-exp-category');
             const amtEl = document.getElementById('reg-exp-amount');
             const noteEl = document.getElementById('reg-exp-note');
-            const amount = Number(amtEl && amtEl.value ? amtEl.value : 0) || 0;
-            if (amount <= 0) { showToast('Enter an expenditure amount', 'warning'); if (amtEl) amtEl.focus(); return; }
+            const amount = parseAmountInput(amtEl && amtEl.value ? amtEl.value : 0) || 0;
+            if (amount <= 0) { showToast('Enter an expenditure amount', 'warning'); if (amtEl) amtEl.focus(); releaseRegistryExpenseLock(); return; }
             const date = (dateEl && dateEl.value) ? normDateYMD(dateEl.value) : getLocalISOString();
-            if (typeof finExpenseDateIsValid === 'function' && !finExpenseDateIsValid(date)) { showToast('Date cannot be in the future', 'warning'); return; }
+            if (typeof finExpenseDateIsValid === 'function' && !finExpenseDateIsValid(date)) { showToast('Date cannot be in the future', 'warning'); releaseRegistryExpenseLock(); return; }
             const category = catEl ? catEl.value : 'Misc';
             let note = noteEl ? noteEl.value.trim() : '';
             let doc = null;
             if (category === 'Commission') {
                 const sel = document.getElementById('reg-exp-doctor');
-                if (!sel || !sel.value) { showToast('Pick a doctor for the commission payment', 'warning'); return; }
+                if (!sel || !sel.value) { showToast('Pick a doctor for the commission payment', 'warning'); releaseRegistryExpenseLock(); return; }
                 const i = sel.value.lastIndexOf('|');
                 doc = i < 0 ? { doctor: sel.value, branch: 'POC' } : { doctor: sel.value.slice(0, i), branch: sel.value.slice(i + 1) };
                 const prefix = 'Commission \u2013 ' + doc.doctor + ' (' + doc.branch + ')';
@@ -16305,22 +16946,31 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Plus Jaka
                 else if (!/^Commission\s*[\u2013\u2014\-]/.test(note)) note = prefix + ' \u2014 ' + note;
                 if (typeof finCommissionDuplicate === 'function' && finCommissionDuplicate(doc.doctor, doc.branch, date, amount)) {
                     showToast('Already recorded \u20b9' + Math.round(amount).toLocaleString('en-IN') + ' for ' + doc.doctor + ' on ' + formatDateDMY(date), 'warning');
-                    return;
+                    releaseRegistryExpenseLock(); return;
+                }
+                const regCommRemaining = finManualCommissionRemaining(doc.doctor, doc.branch, date);
+                if (Math.round(amount) > regCommRemaining) {
+                    showToast('Commission payable remaining for ' + doc.doctor + ' (' + doc.branch + ') is \u20b9' + regCommRemaining.toLocaleString('en-IN') + '. Enter an amount up to the remaining payable.', 'warning');
+                    releaseRegistryExpenseLock(); return;
                 }
             }
             
             
             
+            const hadDuplicateExpense = finExpenseDuplicate(date, category, amount, note);
+            const allowDuplicateExpense = await finConfirmDuplicateExpense(date, category, amount, note);
+            if (!allowDuplicateExpense) { releaseRegistryExpenseLock(); return; }
             const entry = optimisticAddExpense({ date, category, amount, note });
             closeRegistryAddExpenditure();
             showToast(category === 'Commission' ? 'Commission paid \u20b9' + Math.round(amount).toLocaleString('en-IN') + ' to ' + (doc ? doc.doctor : '') : 'Expenditure added', 'success');
             try {
-                await syncToBackend({ action: 'logExpense', date, category, amount, note });
+                await syncToBackend({ action: 'logExpense', date, category, amount, note, allowDuplicateExpense: hadDuplicateExpense });
                 confirmOptimisticExpense(entry);
             } catch (e) {
                 rollbackOptimisticExpense(entry);
                 showToast('Could not save expenditure \u2014 ' + (e && e.message ? e.message : 'backend error'), 'error');
             }
+            releaseRegistryExpenseLock();
         }
 
 
@@ -16338,9 +16988,9 @@ body { font-family: Arial, Helvetica, sans-serif; padding: 0; color: #0f172a; fo
 .main-start { break-before: page; }
 .head { display: flex; align-items: center; gap: 12px; border-bottom: 3px solid #0E7C5B; padding-bottom: 10px; margin-bottom: 10px; }
 .head img { width: 48px; height: 48px; border-radius: 50%; object-fit: contain; }
-.head h1 { font-size: 18px; margin: 0; font-family: Georgia, serif; }
+.head h1 { font-size: 18px; margin: 0; font-family: Arial, Helvetica, sans-serif; }
 .head .sub { font-size: 10.5px; color: #64748b; margin-top: 2px; text-transform: none; letter-spacing: 0; }
-h2 { font-size: 14px; margin: 10px 0 4px; color: #065f46; border-bottom: 1px solid #d1fae5; padding-bottom: 4px; font-family: Georgia, serif; }
+h2 { font-size: 14px; margin: 10px 0 4px; color: #065f46; border-bottom: 1px solid #d1fae5; padding-bottom: 4px; font-family: Arial, Helvetica, sans-serif; }
 h2 .no { color: #94a3b8; font-size: 11px; font-family: Arial, sans-serif; }
 .sub { color: #64748b; font-size: 10.5px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: 1px; }
 .cards { display: flex; gap: 10px; margin: 8px 0 4px; }
@@ -16374,7 +17024,7 @@ tbody tr:nth-child(even) td { background: #f8fafc; }
 .down { color: #dc2626; font-weight: 700; }
 .cover { background: #073B2E; color: #fff; border-radius: 14px; padding: 28px 26px 22px; text-align: center; }
 .cover .eyebrow { font-size: 10px; letter-spacing: 2.5px; text-transform: uppercase; color: #6ee7b7; font-weight: 700; }
-.cover h1 { font-family: Georgia, serif; font-size: 40px; margin: 8px 0 4px; line-height: 1.1; }
+.cover h1 { font-family: Arial, Helvetica, sans-serif; font-size: 40px; margin: 8px 0 4px; line-height: 1.1; }
 .cover .clinic { font-size: 14px; color: #d1fae5; margin: 0; }
 .cover .addr { font-size: 10.5px; color: #a7f3d0; margin: 8px 0 0; }
 .cover .tag { display: inline-block; background: #fef3c7; color: #92400e; font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; padding: 4px 9px; border-radius: 6px; margin-top: 14px; }
@@ -16794,7 +17444,7 @@ function finDaysInMonth(monthKey) {
             Object.keys(stats.byDoctorBranch || {}).forEach(key => {
                 const e = stats.byDoctorBranch[key];
                 const cDoc = (typeof cleanDoctorName === 'function' ? cleanDoctorName(e.doctor) : e.doctor) || e.doctor;
-                if (addedSet.has(cDoc.toLowerCase() + '|' + e.branch) || addedSet.has(String(e.doctor || '').toLowerCase() + '|' + e.branch)) {
+                if (addedSet.has(canonicalDoctorKey(cDoc) + '|' + e.branch) || addedSet.has(canonicalDoctorKey(e.doctor) + '|' + e.branch)) {
                     commission += finCommissionFor(finRuleFor(e.doctor, e.branch), e.sessions, e.fees, e.activeDays);
                 }
             });
@@ -17275,15 +17925,20 @@ function finDaysInMonth(monthKey) {
         // doctor name (first branch wins). Falls back to the hand-added
         // doctors list when the commission table has no pairs yet.
         function finExpenseDoctorPairs() {
-            const pairs = ((window.financeDoctorBranches || []).slice());
-            if (!pairs.length) finExtraDoctors().forEach(function (ed) { pairs.push({ doctor: ed.name, branch: ed.branch || 'POC' }); });
+            const pairs = [];
+            if (typeof getAvailableDoctors === 'function') getAvailableDoctors().forEach(function (d) { pairs.push({ doctor: d.displayName, branch: /both/i.test(d.branch || '') ? 'POC' : String(d.branch || 'POC').toUpperCase() }); });
+            ((window.financeDoctorBranches || []).slice()).forEach(function (p) { pairs.push(p); });
+            finExtraDoctors().forEach(function (ed) { pairs.push({ doctor: ed.name, branch: ed.branch || 'POC' }); });
             const seen = new Set();
-            return pairs.filter(function (p) {
-                const k = String((p && p.doctor) || '').trim().toLowerCase();
-                if (!k || seen.has(k)) return false;
+            const out = [];
+            pairs.forEach(function (p) {
+                const display = canonicalDoctorDisplay(p && p.doctor);
+                const k = canonicalDoctorKey(display);
+                if (!display || !k || seen.has(k)) return;
                 seen.add(k);
-                return true;
+                out.push({ doctor: display, branch: String((p && p.branch) || 'POC').toUpperCase() });
             });
+            return out;
         }
         function populateFinanceExpenseDoctors() {
             const sel = document.getElementById('fin-exp-doctor');
@@ -17294,8 +17949,14 @@ function finDaysInMonth(monthKey) {
             sel.innerHTML = pairs.length
                 ? pairs.map(function (p) { return '<option value="' + escAttr(p.doctor) + '|' + escAttr(p.branch) + '">' + escAttr(p.doctor) + ' (' + escAttr(p.branch) + ')</option>'; }).join('')
 
-                : '<option value="">No doctor listed \u2014 add one in the commission table</option>';
+                : '<option value="">No physio in Users sheet</option>';
             if (prev && pairs.some(function (p) { return (p.doctor + '|' + p.branch) === prev; })) sel.value = prev;
+            const addSel = document.getElementById('fin-add-doc-name');
+            if (addSel && addSel.tagName === 'SELECT') {
+                const prevAdd = addSel.value;
+                addSel.innerHTML = pairs.length ? pairs.map(function (p) { return '<option value="' + escAttr(p.doctor) + '">' + escAttr(p.doctor) + '</option>'; }).join('') : '<option value="">No physio in Users sheet</option>';
+                if (prevAdd && pairs.some(function (p) { return p.doctor === prevAdd; })) addSel.value = prevAdd;
+            }
         }
         function finExpenseSelectedDoctor() {
             const sel = document.getElementById('fin-exp-doctor');
@@ -17332,17 +17993,19 @@ function finDaysInMonth(monthKey) {
         
         
         
-        async function payFinanceDailyCommission(doctor, branch, dateYmd, amount, noteText) {
+        async function payFinanceDailyCommission(doctor, branch, dateYmd, amount, noteText, btn) {
+            const releaseCommissionLock = acquireSubmitLock('expense', btn || null);
+            if (!releaseCommissionLock) { showToast('Commission payment is already being saved. Please wait.', 'info'); return; }
             const target = normDateYMD(dateYmd) || getLocalISOString();
-            if (!finExpenseDateIsValid(target)) { showToast('Date cannot be in the future', 'warning'); return; }
+            if (!finExpenseDateIsValid(target)) { showToast('Date cannot be in the future', 'warning'); releaseCommissionLock(); return; }
             const daily = finDailyCommissionData(target);
             const row = (daily.rows || []).find(function (r) { return r.doctor === doctor && r.branch === branch; });
             const owed = row ? Math.round(row.commission) : Math.round(toNum(amount) || 0);
             const paid = finCommissionPaidForDoctorDate(doctor, branch, target);
             const remaining = Math.max(0, owed - Math.round(paid));
             const payAmt = Math.min(Math.round(toNum(amount) || 0) || remaining, remaining);
-            if (payAmt <= 0) { showToast('Commission already paid for ' + doctor + ' on ' + formatDateDMY(target), 'warning'); return; }
-            if (finCommissionDuplicate(doctor, branch, target, payAmt)) { showToast('Already recorded \u20b9' + payAmt.toLocaleString('en-IN') + ' for ' + doctor + ' on ' + formatDateDMY(target), 'warning'); return; }
+            if (payAmt <= 0) { showToast('Commission already paid for ' + doctor + ' on ' + formatDateDMY(target), 'warning'); releaseCommissionLock(); return; }
+            if (finCommissionDuplicate(doctor, branch, target, payAmt)) { showToast('Already recorded \u20b9' + payAmt.toLocaleString('en-IN') + ' for ' + doctor + ' on ' + formatDateDMY(target), 'warning'); releaseCommissionLock(); return; }
             const payNote = 'Commission \u2013 ' + doctor + ' (' + branch + ')' + (String(noteText || '').trim() ? ' \u2014 ' + String(noteText).trim() : '');
             const entry = optimisticAddExpense({ date: target, category: 'Commission', amount: payAmt, note: payNote });
             showToast('Commission paid \u20b9' + payAmt.toLocaleString('en-IN') + ' to ' + doctor, 'success');
@@ -17353,41 +18016,52 @@ function finDaysInMonth(monthKey) {
                 rollbackOptimisticExpense(entry);
                 showToast('Could not save commission payment \u2014 ' + (e && e.message ? e.message : 'backend error'), 'error');
             }
+            releaseCommissionLock();
         }
 
         
         
         
-        function payFinanceDailyCommissionFromRow(rowIdx, doctor, branch, dateYmd) {
+        function payFinanceDailyCommissionFromRow(rowIdx, doctor, branch, dateYmd, btn) {
             const amtEl = document.getElementById('fin-daily-pay-amt-' + rowIdx);
             const noteEl = document.getElementById('fin-daily-pay-note-' + rowIdx);
-            const amount = Math.round(Number(amtEl && amtEl.value ? amtEl.value : 0) || 0);
+            const amount = Math.round(parseAmountInput(amtEl && amtEl.value ? amtEl.value : 0) || 0);
             if (amount <= 0) { showToast('Enter the commission payment amount', 'warning'); if (amtEl) amtEl.focus(); return; }
-            payFinanceDailyCommission(doctor, branch, dateYmd, amount, noteEl ? noteEl.value : '');
+            payFinanceDailyCommission(doctor, branch, dateYmd, amount, noteEl ? noteEl.value : '', btn);
         }
 
         async function addFinanceExpense() {
+            const releaseExpenseLock = acquireSubmitLock('expense', document.getElementById('fin-exp-save-btn'));
+            if (!releaseExpenseLock) { showToast('Expense is already being saved. Please wait.', 'info'); return; }
             const dateEl = document.getElementById('fin-exp-date');
             const catEl = document.getElementById('fin-exp-category');
             const amtEl = document.getElementById('fin-exp-amount');
             const noteEl = document.getElementById('fin-exp-note');
-            const amount = Number(amtEl && amtEl.value ? amtEl.value : 0) || 0;
-            if (amount <= 0) { showToast('Enter an expense amount', 'warning'); return; }
+            const amount = parseAmountInput(amtEl && amtEl.value ? amtEl.value : 0) || 0;
+            if (amount <= 0) { showToast('Enter an expense amount', 'warning'); releaseExpenseLock(); return; }
             const date = (dateEl && dateEl.value) ? normDateYMD(dateEl.value) : getLocalISOString();
-            if (!finExpenseDateIsValid(date)) { showToast('Date cannot be in the future', 'warning'); return; }
+            if (!finExpenseDateIsValid(date)) { showToast('Date cannot be in the future', 'warning'); releaseExpenseLock(); return; }
             const category = catEl ? catEl.value : 'Misc';
             let note = noteEl ? noteEl.value.trim() : '';
             let doc = null;
             if (category === 'Commission') {
                 doc = finExpenseSelectedDoctor();
-                if (!doc) { showToast('Pick a doctor for the commission payment', 'warning'); return; }
+                if (!doc) { showToast('Pick a doctor for the commission payment', 'warning'); releaseExpenseLock(); return; }
                 const prefix = 'Commission \u2013 ' + doc.doctor + ' (' + doc.branch + ')';
                 if (!note) note = prefix;
                 else if (!/^Commission\s*[\u2013\u2014\-]/.test(note)) note = prefix + ' \u2014 ' + note;
-                if (finCommissionDuplicate(doc.doctor, doc.branch, date, amount)) { showToast('Already recorded \u20b9' + Math.round(amount).toLocaleString('en-IN') + ' for ' + doc.doctor + ' on ' + formatDateDMY(date), 'warning'); return; }
+                if (finCommissionDuplicate(doc.doctor, doc.branch, date, amount)) { showToast('Already recorded \u20b9' + Math.round(amount).toLocaleString('en-IN') + ' for ' + doc.doctor + ' on ' + formatDateDMY(date), 'warning'); releaseExpenseLock(); return; }
+                const commRemaining = finManualCommissionRemaining(doc.doctor, doc.branch, date);
+                if (Math.round(amount) > commRemaining) {
+                    showToast('Commission payable remaining for ' + doc.doctor + ' (' + doc.branch + ') is \u20b9' + commRemaining.toLocaleString('en-IN') + ' for ' + finMonthLabel(String(date).slice(0, 7)) + '. Enter an amount up to the remaining payable.', 'warning');
+                    releaseExpenseLock(); return;
+                }
             }
             
             
+            const hadDuplicateExpense = finExpenseDuplicate(date, category, amount, note);
+            const allowDuplicateExpense = await finConfirmDuplicateExpense(date, category, amount, note);
+            if (!allowDuplicateExpense) { releaseExpenseLock(); return; }
             const entry = optimisticAddExpense({ date, category, amount, note });
             if (amtEl) amtEl.value = '';
             if (noteEl) noteEl.value = '';
@@ -17404,12 +18078,13 @@ function finDaysInMonth(monthKey) {
             const amtEl2 = document.getElementById('fin-exp-amount');
             if (amtEl2) amtEl2.focus();
             try {
-                await syncToBackend({ action: 'logExpense', date, category, amount, note });
+                await syncToBackend({ action: 'logExpense', date, category, amount, note, allowDuplicateExpense: hadDuplicateExpense });
                 confirmOptimisticExpense(entry);
             } catch (e) {
                 rollbackOptimisticExpense(entry);
                 showToast('Could not save expense \u2014 ' + (e && e.message ? e.message : 'backend error'), 'error');
             }
+            releaseExpenseLock();
         }
 
         async function deleteFinanceExpense(rowIndex) {
@@ -17419,8 +18094,9 @@ function finDaysInMonth(monthKey) {
             window.financeExpenses = (window.financeExpenses || []).filter(x => toNum(x && x.rowIndex) !== toNum(rowIndex));
             persistFinanceCache();
             refreshFinanceViews();
+            const expectedExpense = removed[0] ? { date: removed[0].date, category: removed[0].category, amount: removed[0].amount, note: removed[0].note } : null;
             try {
-                await syncToBackend({ action: 'deleteExpense', rowIndex });
+                await syncToBackend({ action: 'deleteExpense', rowIndex, expenseId: removed[0] ? (removed[0].expenseId || '') : '', expected: expectedExpense });
                 showToast('Expense deleted', 'success');
                 loadFinanceData(true);
             } catch (e) {
@@ -17459,14 +18135,14 @@ function finDaysInMonth(monthKey) {
         function addFinanceDoctor() {
             const nameEl = document.getElementById('fin-add-doc-name');
             const branchEl = document.getElementById('fin-add-doc-branch');
-            const name = (nameEl && nameEl.value || '').trim();
+            const name = canonicalDoctorDisplay((nameEl && nameEl.value || '').trim());
             const branch = branchEl ? branchEl.value : 'POC';
-            if (!name) { showToast('Enter the doctor\'s name', 'warning'); return; }
+            if (!name) { showToast('Select a physio from the Users sheet', 'warning'); return; }
             const list = finExtraDoctors();
             const branches = branch === 'BOTH' ? ['POC', 'PHC'] : [branch];
             let added = 0;
             branches.forEach(br => {
-                if (!list.some(e => String(e.name || '').toLowerCase() === name.toLowerCase() && e.branch === br)) {
+                if (!list.some(e => canonicalDoctorKey(e.name) === canonicalDoctorKey(name) && e.branch === br)) {
                     list.push({ name, branch: br });
                     added++;
                 }
@@ -17932,6 +18608,9 @@ Team *Prism Physiotherapy*`;
     document.getElementById('mp-session-count').innerText = freshCount || '0';
     document.getElementById('mp-amount').value = p.outstandingDue || 0;
     document.getElementById('mp-mode').value = '';
+    if (document.getElementById('mp-split-cash')) document.getElementById('mp-split-cash').value = 0;
+    if (document.getElementById('mp-split-upi')) document.getElementById('mp-split-upi').value = 0;
+    if (document.getElementById('mp-split-row')) document.getElementById('mp-split-row').classList.add('hidden');
     document.getElementById('markpaid-modal').classList.remove('hidden');
     lucide.createIcons();
 
@@ -17973,8 +18652,10 @@ async function confirmMarkPaid() {
     if (!markPaidContext) return;
     const { name, p } = markPaidContext;
 
-    const amount = Number(document.getElementById('mp-amount').value);
+    const amount = parseAmountInput(document.getElementById('mp-amount').value);
     const mode   = document.getElementById('mp-mode').value;
+    const dueSplitCash = mode === 'Split' ? (parseAmountInput(document.getElementById('mp-split-cash')?.value) || 0) : 0;
+    const dueSplitUpi = mode === 'Split' ? (parseAmountInput(document.getElementById('mp-split-upi')?.value) || 0) : 0;
 
     if (!mode || mode === "" || mode === "Select Mode") {
         showToast('Please select a payment mode', 'warning');
@@ -17983,6 +18664,10 @@ async function confirmMarkPaid() {
 
     if (isNaN(amount) || amount <= 0) {
         showToast('Enter a valid amount', 'warning');
+        return;
+    }
+    if (mode === 'Split' && Math.abs((dueSplitCash + dueSplitUpi) - amount) > 0.01) {
+        showToast('Split Cash + UPI must equal the amount received.', 'warning');
         return;
     }
 
@@ -18040,7 +18725,7 @@ async function confirmMarkPaid() {
         p.phone || '',
         p.age || '',
         p.gender || '',
-        p.diag || '', 
+        (p.diag || '') + (mode === 'Split' ? ` Split Cash:${dueSplitCash} UPI:${dueSplitUpi}` : ''),
         'Due Payment',
         today,
         0,      
@@ -18098,6 +18783,8 @@ async function confirmMarkPaid() {
         type: 'Due Payment',
         date: today,
         paymentMode: mode,
+        splitCash: mode === 'Split' ? dueSplitCash : undefined,
+        splitUpi: mode === 'Split' ? dueSplitUpi : undefined,
         amountPaid: amount,
         packageId: duePayPackageId || '',
         requestId: txnId
@@ -18136,8 +18823,9 @@ async function confirmMarkPaid() {
         
         function downloadCSV(filename, rows) {
             const csv = rows.map(r => r.map(cell => {
-                const s = String(cell ?? '');
-                return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+                let s = String(cell ?? '');
+                if (/^[=+\-@]/.test(s.trim())) s = "'" + s;
+                return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
             }).join(',')).join('\n');
             const blob = new Blob([csv], {
                 type: 'text/csv;charset=utf-8;'
@@ -18364,6 +19052,7 @@ async function confirmMarkPaid() {
         }
 
         async function logoutApp() {
+            if (typeof window.saveFormDraft === 'function') window.saveFormDraft();
             if (typeof window.hideWelcomeScreensaver === 'function') window.hideWelcomeScreensaver(true);
             const user = getCurrentUser();
             const sessId = getCurrentSessionId();
@@ -18380,7 +19069,10 @@ async function confirmMarkPaid() {
                 });
             } catch (e) {}
 
+            try { await syncToBackend({ action: 'logoutSession' }); } catch (e) {}
             try {
+                clearSessionToken(user);
+                purgePlaintextCredentials();
                 localStorage.removeItem('prism_unlocked');
                 localStorage.removeItem('prism_last_activity');
                 sessionStorage.removeItem('prism_session_id');
@@ -18739,6 +19431,10 @@ async function confirmMarkPaid() {
                 showToast('Patient record not found', 'error');
                 return;
             }
+            if (!p.id) {
+                showToast('Patient ID is required to reopen the case.', 'error');
+                return;
+            }
             const actualName = p.name;
             const cleanName = stripSalutation(actualName);
             const dateStr = getLocalISOString();
@@ -18807,13 +19503,19 @@ processData = function() {
         let progressNotes = {};
 
         function clearProgressNoteForm() {
+    if (typeof window.clearFormDraftFields === 'function') window.clearFormDraftFields('pn-');
     document.getElementById('pn-subjective').value = '';
     document.getElementById('pn-objective').value = '';
     document.getElementById('pn-assessment').value = '';
     document.getElementById('pn-plan').value = '';
 }
 
-function saveProgressNote() {
+async function saveProgressNote() {
+    const releaseSoapLock = acquireSubmitLock('soap', document.getElementById('pn-save-btn'));
+    if (!releaseSoapLock) {
+        showToast('SOAP entry is already being saved. Please wait.', 'info');
+        return;
+    }
     const subjective = document.getElementById('pn-subjective').value.trim();
     const objective = document.getElementById('pn-objective').value.trim();
     const assessment = document.getElementById('pn-assessment').value.trim();
@@ -18821,12 +19523,13 @@ function saveProgressNote() {
 
     if (!subjective || !objective || !assessment || !plan) {
         showToast('Please fill all SOAP fields', 'warning');
+        releaseSoapLock();
         return;
     }
 
     const p = patientLookup[selectedPatientName];
     const pid = p ? normId(p.id) : null;
-    if (!pid) { showToast('Could not resolve patient ID', 'error'); return; }
+    if (!pid) { showToast('Could not resolve patient ID', 'error'); releaseSoapLock(); return; }
 
     if (!progressNotes[pid]) progressNotes[pid] = [];
     progressNotes[pid].push({
@@ -18841,12 +19544,15 @@ function saveProgressNote() {
     clearProgressNoteForm();
     showToast('SOAP entry saved', 'success');
 
-    syncToBackend({
-        action: "saveSOAP",
-        id: pid,
-        date: getLocalISOString(),
-        s: subjective, o: objective, a: assessment, p: plan
-    }).catch(() => {});
+    try {
+        await syncToBackend({
+            action: "saveSOAP",
+            id: pid,
+            date: getLocalISOString(),
+            s: subjective, o: objective, a: assessment, p: plan
+        });
+    } catch (e) {}
+    releaseSoapLock();
 }
 
 function closeProgressNotesModal() {
@@ -19107,7 +19813,9 @@ document.getElementById('instruction-picker-2').addEventListener('click', functi
     if (window.lucide) lucide.createIcons();
 }
 
-        function saveExercise() {
+        async function saveExercise() {
+            const releaseExerciseLock = acquireSubmitLock('exercise', document.getElementById('ex-save-btn'));
+            if (!releaseExerciseLock) { showToast('Exercises are already being saved. Please wait.', 'info'); return; }
     const sets = document.getElementById('ex-input-sets').value.trim();
     const freq = document.getElementById('ex-input-freq').value.trim();
     const instrText = document.getElementById('ex-input-instructions').value.trim();
@@ -19115,7 +19823,21 @@ document.getElementById('instruction-picker-2').addEventListener('click', functi
     const reviewDate = document.getElementById('ex-input-review-date').value;
 
     if (!exercisePlans[selectedPatientId]) exercisePlans[selectedPatientId] = [];
-
+    const exPatient = patientLookup[selectedPatientName];
+    let allowClosedCase = false;
+    if (exPatient && (exPatient.closed || /closed/i.test(String(exPatient.caseStatus || '')))) {
+        const confirmedClosed = await showPopupConfirm({
+            badge: 'Exercise Plan',
+            type: 'danger',
+            title: 'Case is Closed',
+            message: 'This case is closed. Prescribe exercises for a closed case?',
+            confirmText: 'Prescribe Anyway',
+            cancelText: 'Cancel'
+        });
+        if (!confirmedClosed) { releaseExerciseLock(); return; }
+        allowClosedCase = true;
+    }
+    const planCountBefore = exercisePlans[selectedPatientId].length;
     const pendingSyncs = [];
 
     
@@ -19145,7 +19867,8 @@ document.getElementById('instruction-picker-2').addEventListener('click', functi
                 frequency: freq,
                 prescribedDate: prescribedDate,
                 date: prescribedDate,
-                reviewDate: reviewDate
+                reviewDate: reviewDate,
+                allowClosedCase: allowClosedCase
             });
         });
     }
@@ -19180,20 +19903,30 @@ document.getElementById('instruction-picker-2').addEventListener('click', functi
     }
     else {
         showToast('Please add an exercise or type instructions', 'warning');
-        return;
+        releaseExerciseLock(); return;
     }
 
     
+    showToast('Saving exercises...', 'info');
+    const syncResults = await Promise.allSettled(pendingSyncs.map(payload => syncToBackend(payload)));
+    const failedSync = syncResults.find(r => r.status === 'rejected');
+    if (failedSync) {
+        exercisePlans[selectedPatientId].length = planCountBefore;
+        renderExercisePlanList();
+        if (typeof renderExTabPatientExercises === 'function' && selectedPatientName) {
+            renderExTabPatientExercises(selectedPatientName);
+        }
+        showToast('Exercises could not be saved: ' + ((failedSync.reason && failedSync.reason.message) || 'server error') + '. Your entries are still in the form. Please retry.', 'error');
+        releaseExerciseLock(); return;
+    }
     renderExercisePlanList();
     if (typeof renderExTabPatientExercises === 'function' && selectedPatientName) {
         renderExTabPatientExercises(selectedPatientName);
     }
     clearExerciseForm();
     showToast('Saved successfully', 'success');
-
-    
-    Promise.all(pendingSyncs.map(payload => syncToBackend(payload).catch(() => {})))
-        .then(() => scheduleBackgroundReconcile(2000));
+    scheduleBackgroundReconcile(2000);
+    releaseExerciseLock();
 }
 
         async function deleteProgressNote(patientId, index) {
@@ -19794,12 +20527,17 @@ window.removeLibExerciseByName = async function(exName){
     try{ await syncToBackend({action:"deleteExercise",id:pid,exerciseName:exName}); }
     catch(e){ console.warn('Delete exercise cloud error:',e); showToast('Removed locally; Sheet delete pending: '+e.message,'warning'); }
 };
-window.toggleLibExerciseSelection = function(region,category,exName){
-    const {plans}=getAssignedPlansForExTab();
+window.toggleLibExerciseSelection = function(region,category,exName,btn){
+    const {p,plans}=getAssignedPlansForExTab();
+    const assignLockKey = p ? 'exercise-assign-' + normId(p.id) + '-' + normExKey(exName) : '';
+    if(assignLockKey && window._prismSubmitLocks[assignLockKey]){
+        showToast('Exercise is already being saved. Please wait.', 'info');
+        return;
+    }
     if((plans||[]).some(it=>normExKey(it.name)===normExKey(exName))){
         return removeLibExerciseByName(exName);
     }
-    return assignLibExerciseToPatient(region,category,exName);
+    return assignLibExerciseToPatient(region,category,exName,btn);
 };
 
 
@@ -19942,7 +20680,7 @@ window.renderExLibraryGrid = function() {
                 <!-- Footer Actions -->
                 <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                     ${ex.video ? `
-                        <button type="button" data-video="${escapeExHtml(ex.video)}" onclick="toggleExInlineVideo(this)" class="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-[10px] font-black uppercase flex items-center gap-1 shadow-md shadow-rose-500/30 transition-all" title="Watch video in this card">
+                        <button type="button" data-video="${escapeExHtml(ex.video)}" onclick="toggleExInlineVideo(this)" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-[10px] font-black uppercase flex items-center gap-1 transition-all" title="Watch video in this card">
                             <i data-lucide="play" class="w-3 h-3"></i> Watch Video
                         </button>
                     ` : `<span class="text-[9px] font-bold text-slate-300">Standard HEP</span>`}
@@ -19986,7 +20724,7 @@ window.handleAssignBtnClick = function(btn) {
     const region = btn.dataset.exRegion;
     const cat = btn.dataset.exCat;
     const name = btn.dataset.exName;
-    toggleLibExerciseSelection(region, cat, name);
+    toggleLibExerciseSelection(region, cat, name, btn);
 };
 
 window.handleRemoveBtnClick = function(btn) {
@@ -19997,7 +20735,7 @@ window.handleRemoveBtnClick = function(btn) {
 };
 
 
-window.assignLibExerciseToPatient = async function(region, category, exName) {
+window.assignLibExerciseToPatient = async function(region, category, exName, btn) {
     const select = document.getElementById('ex-tab-patient-select');
     const patientName = select ? select.value : '';
     if (!patientName || !patientLookup || !patientLookup[patientName]) {
@@ -20012,6 +20750,12 @@ window.assignLibExerciseToPatient = async function(region, category, exName) {
 
     const p = patientLookup[patientName];
     const pid = normId(p.id);
+    const assignLockKey = 'exercise-assign-' + pid + '-' + normExKey(exName);
+    const releaseAssignLock = acquireSubmitLock(assignLockKey, btn || null);
+    if (!releaseAssignLock) {
+        showToast('Exercise is already being saved. Please wait.', 'info');
+        return;
+    }
     const displayName = stripSalutation(p.name || patientName);
 
     
@@ -20019,6 +20763,7 @@ window.assignLibExerciseToPatient = async function(region, category, exName) {
     if (existingPlans.some(item => normExKey(item.name) === normExKey(exName))) {
         showToast(`"${exName}" is already selected`, 'info');
         refreshExTabSelectionUI(patientName);
+        releaseAssignLock();
         return;
     }
 
@@ -20075,6 +20820,7 @@ window.assignLibExerciseToPatient = async function(region, category, exName) {
         console.warn('Exercise cloud sync warning:', e);
         showToast('Prescribed locally; Sheet sync pending: ' + e.message, 'warning');
     }
+    releaseAssignLock();
 };
 
 window.deleteAssignedByName = function(pid, exName, patientName) {
@@ -20491,7 +21237,7 @@ window.shareExTabViaWhatsApp = function() {
                                 const t = String(l[7] || '').trim().toLowerCase();
                                 if (['case closed', 'case restarted', 'bill issued', 'package added', 'due payment', 'wallet topup', 'topup', 'enrollment (package)'].includes(t)) return false;
                                 if (t.includes('due payment') || t.includes('wallet topup')) return false;
-                                if (t.includes('enrollment') && !t.includes('session')) return false;
+                                if (t.includes('enrollment')) return false;
                                 return normDateYMD(l[8]) === dateNorm;
                             });
 
@@ -20731,7 +21477,14 @@ window.shareExTabViaWhatsApp = function() {
                         };
 
                         actionArea.appendChild(editBtn);
-                        actionArea.appendChild(deleteBtn);
+                        if (type === 'enrollment + session 1') {
+                            const session1Note = document.createElement('span');
+                            session1Note.className = "text-[9px] font-black uppercase text-slate-400 px-2.5 py-1.5";
+                            session1Note.innerText = 'Session 1 is part of the enrollment record and cannot be deleted separately.';
+                            actionArea.appendChild(session1Note);
+                        } else {
+                            actionArea.appendChild(deleteBtn);
+                        }
                         card.appendChild(actionArea);
                     }
                 }
@@ -20788,6 +21541,11 @@ window.shareExTabViaWhatsApp = function() {
 
     
     window.saveInquiryToCloud = async function() {
+        const releaseInquiryLock = acquireSubmitLock('inquiry', document.getElementById('iq-save-btn'));
+        if (!releaseInquiryLock) {
+            showToast('Inquiry is already being saved. Please wait.', 'info');
+            return;
+        }
         const salEl = document.getElementById('iq-salutation');
         const salutation = salEl ? salEl.value.trim() : '';
         const rawName = document.getElementById('iq-name')?.value.trim() || '';
@@ -20795,16 +21553,41 @@ window.shareExTabViaWhatsApp = function() {
         const diagnosis = (document.getElementById('iq-diagnosis')?.value || '').replace(/,\s*$/, '').trim();
         const note = document.getElementById('iq-note')?.value.trim() || '';
         const age = document.getElementById('iq-age')?.value || '';
-        const gender = document.getElementById('iq-gender')?.value || 'Male';
+        const gender = document.getElementById('iq-gender')?.value || '';
+        const followUpDate = document.getElementById('iq-followup-date')?.value || '';
         const btn = document.getElementById('iq-save-btn');
 
-        if (!rawName || !diagnosis || phone.length !== 10) { 
-            showToast("Required: Patient Name, Diagnosis, and valid Mobile number", "warning"); 
-            return; 
+        if (!rawName || !diagnosis || phone.length !== 10) {
+            showToast("Required: Patient Name, Diagnosis, and valid Mobile number", "warning");
+            releaseInquiryLock();
+            return;
+        }
+        if (age !== '' && (isNaN(Number(age)) || Number(age) < 0 || Number(age) > 120)) {
+            showToast('Age must be between 0 and 120 years.', 'warning');
+            releaseInquiryLock();
+            return;
+        }
+        let allowDuplicateInquiry = false;
+        const duplicateInquiry = (window.iqRegistry || []).find(i => !i.confirmed && primaryPhoneOnlyFE(i.phone || '') === phone);
+        if (duplicateInquiry) {
+            const proceedWithDuplicateInquiry = await showPopupConfirm({
+                badge: 'Inquiry',
+                type: 'warning',
+                title: 'Possible Duplicate Inquiry',
+                message: `A pending inquiry already exists for this mobile number (${duplicateInquiry.name || 'Patient'}${duplicateInquiry.date ? ', ' + duplicateInquiry.date : ''}). Log another inquiry for the same number?`,
+                confirmText: 'Log Anyway',
+                cancelText: 'Cancel'
+            });
+            if (!proceedWithDuplicateInquiry) {
+                releaseInquiryLock();
+                return;
+            }
+            allowDuplicateInquiry = true;
         }
 
         let cleanName = stripSalutation(rawName);
         let finalSalutation = salutation || detectSalutation(rawName);
+        if (!gender && (finalSalutation === 'Mr.' || finalSalutation === 'Mast.') && !detectSalutation(rawName)) finalSalutation = '';
         const ageNum = age ? Number(age) : null;
         if (gender === 'Female' && (finalSalutation === 'Mr.' || finalSalutation === 'Mast.')) {
             finalSalutation = (ageNum && ageNum < 18) ? 'Miss' : 'Mrs.';
@@ -20830,6 +21613,7 @@ window.shareExTabViaWhatsApp = function() {
             gender: gender,
             status: 'New',
             confirmed: false,
+            followUpDate: followUpDate,
             rowIndex: null
         };
 
@@ -20845,12 +21629,12 @@ window.shareExTabViaWhatsApp = function() {
         if (document.getElementById('iq-note')) document.getElementById('iq-note').value = '';
         if (document.getElementById('iq-age')) document.getElementById('iq-age').value = '';
         if (document.getElementById('iq-phone')) document.getElementById('iq-phone').value = '';
-        if (document.getElementById('iq-salutation')) document.getElementById('iq-salutation').value = 'Mr.';
-        if (document.getElementById('iq-gender')) document.getElementById('iq-gender').value = 'Male';
+        if (document.getElementById('iq-salutation')) document.getElementById('iq-salutation').value = '';
+        if (document.getElementById('iq-gender')) document.getElementById('iq-gender').value = '';
+        if (document.getElementById('iq-followup-date')) document.getElementById('iq-followup-date').value = '';
 
         showToast("Inquiry recorded", "success");
         if (btn) {
-            btn.disabled = false;
             btn.innerHTML = '<i data-lucide="check" class="w-5 h-5"></i> Recorded ✓';
             if (window.lucide) lucide.createIcons();
             setTimeout(() => {
@@ -20874,7 +21658,9 @@ window.shareExTabViaWhatsApp = function() {
             gender: gender,
             date: isoDate,
             entryDate: dateStr,
-            status: "New"
+            status: "New",
+            followUpDate: followUpDate,
+            allowDuplicateInquiry: allowDuplicateInquiry
         }).then(result => {
             if (result && result.rowIndex) {
                 newInquiry.rowIndex = result.rowIndex;
@@ -20884,13 +21670,15 @@ window.shareExTabViaWhatsApp = function() {
         }).catch(e => {
             console.error("Inquiry cloud sync error:", e);
             showToast("Inquiry saved locally (Cloud sync failed: " + e.message + ")", "warning");
+        }).finally(() => {
+            releaseInquiryLock();
         });
     };
 
     
     window.setIqFilter = function(filter) {
         window.currentIqFilter = filter;
-        ['pending', 'confirmed', 'all'].forEach(f => {
+        ['pending', 'confirmed', 'website', 'all'].forEach(f => {
             const b = document.getElementById(`iq-filter-${f}`);
             if (b) {
                 if (f === filter) {
@@ -20925,16 +21713,25 @@ window.shareExTabViaWhatsApp = function() {
         if (countBadge) {
             countBadge.innerText = `${pendingCount} Pending (${list.length} Total)`;
         }
+        const todayFollowUps = list.filter(i => !i.confirmed && String(i.followUpDate || '').slice(0, 10) === getLocalISOString());
+        const todayFollowUpEl = document.getElementById('iq-today-followups');
+        if (todayFollowUpEl) {
+            todayFollowUpEl.classList.toggle('hidden', todayFollowUps.length === 0);
+            todayFollowUpEl.innerHTML = todayFollowUps.length
+                ? `<span class="font-black uppercase tracking-wider">Today's Follow-ups (${todayFollowUps.length}):</span> ` + todayFollowUps.map(i => `${String(i.name || 'Patient').replace(/[<>&]/g, '')}${primaryPhoneOnlyFE(i.phone || '') ? ' - ' + primaryPhoneOnlyFE(i.phone || '') : ''}`).join(' | ')
+                : '';
+        }
 
         const filtered = list.filter(i => {
             if (filter === 'pending' && i.confirmed) return false;
             if (filter === 'confirmed' && !i.confirmed) return false;
+            if (filter === 'website' && !(/website/i.test(i.source || '') || i.bookingId)) return false;
 
             if (searchVal) {
                 const n = String(i.name || '').toLowerCase();
                 const p = String(i.phone || '').toLowerCase();
                 const d = String(i.diagnosis || '').toLowerCase();
-                const no = String(i.note || '').toLowerCase();
+                const no = [i.note, i.bookingId, i.source, i.branch, i.doctor, i.status, i.patientId].join(' ').toLowerCase();
                 if (!n.includes(searchVal) && !p.includes(searchVal) && !d.includes(searchVal) && !no.includes(searchVal)) {
                     return false;
                 }
@@ -20959,19 +21756,27 @@ window.shareExTabViaWhatsApp = function() {
             const callHref = telPhone ? `tel:${telPhone}` : 'javascript:void(0)';
             const callOnClick = telPhone ? 'onclick="event.stopPropagation()"' : 'onclick="event.stopPropagation(); showToast(\'No phone number available\', \'warning\'); return false;"';
 
-            const statusBadge = i.confirmed
-                ? `<span class="inline-flex items-center gap-1 text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200"><i data-lucide="check" class="w-2.5 h-2.5"></i> Confirmed</span>`
-                : `<span class="inline-flex items-center gap-1 text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> Pending</span>`;
+            const iqStatus = String(i.status || (i.confirmed ? 'Enrolled / Converted' : 'New'));
+            const statusBadge = `<span class="inline-flex items-center gap-1 text-[8px] font-black uppercase px-2 py-0.5 rounded-full ${i.confirmed ? 'bg-emerald-600 text-white border border-emerald-700' : 'bg-amber-500 text-white border border-amber-600'}">${iqStatus}</span>`;
+            const websiteBadge = (/website/i.test(i.source || '') || i.bookingId)
+                ? `<span class="inline-flex items-center gap-1 text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-indigo-600 text-white border border-indigo-700">Website</span>` : '';
+            const apptInfo = i.appointmentDate ? `Appointment: ${formatDateDMY(i.appointmentDate)}${i.appointmentTime ? ' ' + i.appointmentTime : ''}${i.branch ? ' | ' + i.branch : ''}${i.doctor ? ' | ' + i.doctor : ''}` : '';
+            const bookingInfo = i.bookingId ? `Booking ID: ${i.bookingId}` : '';
+            const patientInfo = i.patientId ? `Patient ID: ${i.patientId}${i.enrollmentDate ? ' | Enrolled: ' + formatDateDMY(i.enrollmentDate) : ''}` : '';
 
             html += `
-            <tr class="hover:bg-slate-50/50 transition-colors" data-inquiry-id="${idVal}">
+            <tr class="hover:bg-slate-50/50 transition-colors cursor-pointer" data-inquiry-id="${idVal}" onclick="openInquiryAppointment('${idVal}')" title="Open appointment / enroll">
                 <td class="p-3 lg:p-5 font-black text-slate-400 text-xs hidden lg:table-cell whitespace-nowrap">${i.date || '-'}</td>
                 <td class="p-3 lg:p-5">
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <span class="font-bold text-slate-900 text-xs">${i.name}</span>
-                        ${statusBadge}
+                        ${statusBadge}${websiteBadge}
                     </div>
                     ${demoInfo ? `<span class="text-[9px] font-bold text-slate-400 uppercase tracking-tight block mt-0.5">${demoInfo}</span>` : ''}
+                    ${i.followUpDate ? `<span class="text-[9px] font-bold text-indigo-500 uppercase tracking-tight block mt-0.5">Follow-up: ${formatDateDMY(i.followUpDate)}</span>` : ''}
+                    ${apptInfo ? `<span class="text-[9px] font-bold text-slate-600 uppercase tracking-tight block mt-0.5">${apptInfo}</span>` : ''}
+                    ${bookingInfo ? `<span class="text-[9px] font-bold text-indigo-600 uppercase tracking-tight block mt-0.5">${bookingInfo}</span>` : ''}
+                    ${patientInfo ? `<span class="text-[9px] font-bold text-emerald-700 uppercase tracking-tight block mt-0.5">${patientInfo}</span>` : ''}
                     ${i.diagnosis ? `<span class="text-[9px] font-semibold text-indigo-600 block lg:hidden truncate max-w-[130px] mt-0.5" title="${safeDiag}">${i.diagnosis}</span>` : ''}
                 </td>
                 <td class="p-3 lg:p-5 hidden lg:table-cell">
@@ -20985,7 +21790,7 @@ window.shareExTabViaWhatsApp = function() {
                 </td>
                 <td class="p-2 lg:p-5 text-center whitespace-nowrap">
                     <div class="flex items-center justify-center gap-1.5">
-                        <button onclick="toggleInquiryConfirmed('${idVal}')" class="iq-btn ${i.confirmed ? 'iq-btn-confirmed' : 'iq-btn-confirm'}" title="${i.confirmed ? 'Confirmed (Click to mark Pending)' : 'Confirm Appointment'}">
+                        <button onclick="toggleInquiryConfirmed('${idVal}')" class="iq-btn ${i.confirmed ? 'iq-btn-confirmed' : 'iq-btn-confirm'}" title="${i.confirmed ? 'Confirmed after enrollment' : 'Confirmed only after enrollment is saved'}">
                             <i data-lucide="${i.confirmed ? 'check-check' : 'check'}"></i>
                         </button>
                         <button onclick="convertInquiryToPatient('${idVal}')" class="iq-btn iq-btn-enroll" title="Convert & Enroll Patient">
@@ -21009,64 +21814,21 @@ window.shareExTabViaWhatsApp = function() {
 
     
     window.markInquiryConfirmed = function(inquiryId) {
-        if (!window.iqRegistry) return;
-        const entry = window.iqRegistry.find((i, idx) => {
-            return i.id === inquiryId || 
-                   i.id == inquiryId || 
-                   ('iq_' + idx) === inquiryId ||
-                   idx === inquiryId ||
-                   idx == inquiryId;
-        });
-        if (!entry) {
-            showToast('Entry not found', 'error');
-            return;
-        }
-
-        entry.confirmed = true;
-        entry.status = 'Confirmed';
-        window.saveInquiriesToStorage(window.iqRegistry);
-        renderIqTable();
-        showToast('Inquiry confirmed successfully ✓', 'success');
-
-        const sheetRowIndex = entry.rowIndex;
-        if (sheetRowIndex) {
-            syncToBackend({
-                action: "markInquiryConfirmed",
-                rowIndex: Number(sheetRowIndex)
-            }).then(() => {
-                scheduleBackgroundReconcile(3000);
-            }).catch(e => {
-                showToast('Cloud sync pending: ' + e.message, 'warning');
-            });
-        }
+        showToast('An inquiry is marked Confirmed only after the enrollment is saved.', 'info');
     };
 
     window.toggleInquiryConfirmed = function(inquiryId) {
-        if (!window.iqRegistry) return;
-        const entry = window.iqRegistry.find((i, idx) => {
-            return i.id === inquiryId || 
-                   i.id == inquiryId || 
-                   ('iq_' + idx) === inquiryId ||
-                   idx === inquiryId ||
-                   idx == inquiryId;
-        });
-        if (!entry) {
-            showToast('Entry not found', 'error');
-            return;
-        }
-
-        if (entry.confirmed) {
-            entry.confirmed = false;
-            entry.status = 'Pending';
-            window.saveInquiriesToStorage(window.iqRegistry);
-            renderIqTable();
-            showToast('Inquiry reverted to Pending', 'info');
-        } else {
-            window.markInquiryConfirmed(inquiryId);
-        }
+        showToast('An inquiry is marked Confirmed only after the enrollment is saved.', 'info');
     };
 
-    
+    window.openInquiryAppointment = function(idVal) {
+        const inq = (window.iqRegistry || []).find(i => i.id === idVal);
+        if (!inq) return;
+        if (inq.bookingId) window._pendingWebsiteAppointmentId = inq.bookingId;
+        window._pendingInquiryId = inq.id || null;
+        if (inq.confirmed) { showToast('Inquiry already enrolled' + (inq.patientId ? ': ' + inq.patientId : ''), 'info'); return; }
+        convertInquiryToPatient(idVal);
+    };
     window.convertInquiryToPatient = function(idVal) {
         const list = window.iqRegistry || [];
         const inq = list.find(i => i.id === idVal) || (typeof idVal === 'number' ? list[idVal] : null);
@@ -21077,22 +21839,7 @@ window.shareExTabViaWhatsApp = function() {
 
         
         
-        if (!inq.confirmed) {
-            inq.confirmed = true;
-            inq.status = 'Confirmed';
-            window.saveInquiriesToStorage(window.iqRegistry);
-            renderIqTable();
-
-            
-            if (inq.rowIndex) {
-                syncToBackend({
-                    action: "markInquiryConfirmed",
-                    rowIndex: Number(inq.rowIndex)
-                }).then(() => {
-                    scheduleBackgroundReconcile(3000);
-                }).catch(err => console.warn("Background confirmation sync error:", err));
-            }
-        }
+        window._pendingInquiryId = inq.id || null;
 
         
         const enrollBtn = document.querySelector('button[onclick*="enroll"]');
@@ -21110,7 +21857,7 @@ window.shareExTabViaWhatsApp = function() {
                 } else if (inqGender === 'male') {
                     detectedSalutation = (inqAge && inqAge < 12) ? 'Mast.' : 'Mr.';
                 } else {
-                    detectedSalutation = 'Mr.';
+                    detectedSalutation = '';
                 }
             }
             const salEl = document.getElementById('en-salutation');
@@ -21130,6 +21877,8 @@ window.shareExTabViaWhatsApp = function() {
                     genderEl.value = 'Female';
                 } else if (['Mr.', 'Mast.', 'Shri'].includes(detectedSalutation)) {
                     genderEl.value = 'Male';
+                } else {
+                    genderEl.value = '';
                 }
             }
 
@@ -21144,6 +21893,11 @@ window.shareExTabViaWhatsApp = function() {
 
             const noteEl = document.getElementById('en-instructions');
             if (noteEl) noteEl.value = inq.note || '';
+            if (inq.bookingId) window._pendingWebsiteAppointmentId = inq.bookingId;
+            const branchEl = document.getElementById('en-branch');
+            if (branchEl && inq.branch) branchEl.value = inq.branch;
+            const doctorEl = document.getElementById('en-doctor') || document.getElementById('en-assigned-doctor');
+            if (doctorEl && inq.doctor) doctorEl.value = inq.doctor;
 
             if (typeof generateClinicalID === 'function') generateClinicalID();
 
@@ -21285,6 +22039,120 @@ function toggleIqActionsMobile(idVal) {
 let inactivityTimeout = null;
 let lastActivityTick = Date.now();
 const INACTIVITY_LIMIT = 5 * 60 * 1000; 
+const FORM_DRAFT_KEY = 'prism_form_draft_v1';
+let _formDraftSaveTimer = null;
+let _autoLogoutWarnedFor = 0;
+function formDraftFields() {
+    const seen = new Set();
+    const out = [];
+    document.querySelectorAll('#tab-log-session input[id], #tab-log-session textarea[id], #tab-log-session select[id], #progress-notes-modal input[id], #progress-notes-modal textarea[id], #progress-notes-modal select[id], #en-assessment-mount input[id], #en-assessment-mount textarea[id], #en-assessment-mount select[id], #exercise-plan-modal input[id], #exercise-plan-modal textarea[id], #exercise-plan-modal select[id]').forEach(el => {
+        if (!el.id || seen.has(el.id)) return;
+        if (el.type === 'password' || el.type === 'hidden' || el.type === 'file') return;
+        if (/search/i.test(el.id)) return;
+        seen.add(el.id);
+        out.push(el);
+    });
+    return out;
+}
+function saveFormDraft() {
+    try {
+        const fields = {};
+        let hasValue = false;
+        formDraftFields().forEach(el => {
+            if (el.type === 'checkbox' || el.type === 'radio') {
+                fields[el.id] = { checked: !!el.checked };
+                if (el.checked) hasValue = true;
+            } else {
+                fields[el.id] = { value: el.value };
+                if (String(el.value || '').trim()) hasValue = true;
+            }
+        });
+        if (!hasValue) { localStorage.removeItem(FORM_DRAFT_KEY); return; }
+        localStorage.setItem(FORM_DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), fields }));
+    } catch (e) {}
+}
+function scheduleFormDraftSave() {
+    if (_formDraftSaveTimer) clearTimeout(_formDraftSaveTimer);
+    _formDraftSaveTimer = setTimeout(saveFormDraft, 500);
+}
+function restoreFormDraft() {
+    try {
+        const raw = localStorage.getItem(FORM_DRAFT_KEY);
+        if (!raw) return;
+        const draft = JSON.parse(raw);
+        if (!draft || !draft.fields || Date.now() - (draft.savedAt || 0) > 24 * 60 * 60 * 1000) {
+            localStorage.removeItem(FORM_DRAFT_KEY);
+            return;
+        }
+        let restored = 0;
+        formDraftFields().forEach(el => {
+            const saved = draft.fields[el.id];
+            if (!saved) return;
+            if (el.type === 'checkbox' || el.type === 'radio') {
+                if (saved.checked && !el.checked) { el.checked = true; restored++; }
+            } else if (saved.value && !String(el.value || '').trim()) {
+                el.value = saved.value;
+                restored++;
+            }
+        });
+        if (restored > 0 && typeof showToast === 'function') {
+            showToast('Unsaved form draft restored. Please review before saving.', 'info');
+        }
+    } catch (e) {}
+}
+function clearFormDraftFields(prefix) {
+    try {
+        const raw = localStorage.getItem(FORM_DRAFT_KEY);
+        if (!raw) return;
+        const draft = JSON.parse(raw);
+        if (!draft || !draft.fields) return;
+        Object.keys(draft.fields).forEach(id => {
+            if (!prefix || id.indexOf(prefix) === 0) delete draft.fields[id];
+        });
+        if (Object.keys(draft.fields).length) localStorage.setItem(FORM_DRAFT_KEY, JSON.stringify(draft));
+        else localStorage.removeItem(FORM_DRAFT_KEY);
+    } catch (e) {}
+}
+window.saveFormDraft = saveFormDraft;
+window.restoreFormDraft = restoreFormDraft;
+window.clearFormDraftFields = clearFormDraftFields;
+document.addEventListener('input', scheduleFormDraftSave, true);
+document.addEventListener('change', scheduleFormDraftSave, true);
+window.addEventListener('beforeunload', saveFormDraft);
+document.addEventListener('DOMContentLoaded', function () { setTimeout(restoreFormDraft, 800); });
+
+let _knownTodayYmd = '';
+function checkDateRollover() {
+    try {
+        const today = getLocalISOString();
+        if (!_knownTodayYmd) { _knownTodayYmd = today; return; }
+        if (today === _knownTodayYmd) return;
+        const oldToday = _knownTodayYmd;
+        _knownTodayYmd = today;
+        ['registry-date-input', 'en-reg-date', 'fin-exp-date', 'fin-daily-date', 'reg-exp-date'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el && el.value === oldToday) el.value = today;
+        });
+        const finMonthEl = document.getElementById('fin-month');
+        if (finMonthEl && finMonthEl.value === oldToday.slice(0, 7) && today.slice(0, 7) !== oldToday.slice(0, 7)) {
+            finMonthEl.value = today.slice(0, 7);
+        }
+        if (typeof updateLiveClock === 'function') updateLiveClock();
+        const registryEl = document.getElementById('registry-date-input');
+        if (registryEl && registryEl.value === today && typeof renderDailyRegistry === 'function') renderDailyRegistry();
+        if (typeof renderTables === 'function') renderTables();
+        if (typeof updateGlobalStats === 'function') updateGlobalStats();
+        if (typeof renderFinanceTab === 'function') {
+            const finTab = document.getElementById('tab-finance');
+            if (finTab && !finTab.classList.contains('section-hidden')) renderFinanceTab();
+        }
+    } catch (e) {}
+}
+setInterval(checkDateRollover, 30000);
+document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') checkDateRollover();
+});
+
 const ACTIVITY_THROTTLE_MS = 3 * 1000;  
 let isAutoLoggingOut = false;
 
@@ -21346,7 +22214,7 @@ function getWelcomeContextData() {
     else if (hour >= 17 && hour < 21) greeting = 'Good evening,';
     else if (hour >= 21 || hour < 5) greeting = 'Good night,';
 
-    let displayName = 'Administrator';
+    let displayName = (typeof getCurrentUser === 'function' ? getCurrentUser() : '');
     let roleLabel = 'Clinician';
     let sessId = 'SESS-Active';
     try {
@@ -21546,6 +22414,7 @@ function executeAutoLogout() {
         if (localStorage.getItem('prism_unlocked') !== '1') return;
     } catch (e) { return; }
 
+    saveFormDraft();
     isAutoLoggingOut = true;
     if (inactivityTimeout) {
         clearTimeout(inactivityTimeout);
@@ -21625,6 +22494,13 @@ function checkInactivity() {
         executeAutoLogout();
         return;
     }
+    if (!isAutoLogoutPaused() && elapsed >= INACTIVITY_LIMIT - 60000 && _autoLogoutWarnedFor !== last) {
+        _autoLogoutWarnedFor = last;
+        saveFormDraft();
+        if (typeof showToast === 'function') {
+            showToast('You will be logged out in 1 minute due to inactivity. Your unsaved form draft has been saved on this device.', 'warning');
+        }
+    }
 
     const saverMs = getScreensaverIdleMs();
     if (saverMs > 0 && elapsed >= saverMs && !isWelcomeScreensaverOpen()) {
@@ -21634,6 +22510,7 @@ function checkInactivity() {
     
     const remainingTargets = [];
     if (!isAutoLogoutPaused()) remainingTargets.push(INACTIVITY_LIMIT - elapsed);
+    if (!isAutoLogoutPaused() && elapsed < INACTIVITY_LIMIT - 60000) remainingTargets.push(INACTIVITY_LIMIT - 60000 - elapsed);
     if (saverMs > 0 && !isWelcomeScreensaverOpen()) remainingTargets.push(saverMs - elapsed);
 
     if (inactivityTimeout) clearTimeout(inactivityTimeout);
@@ -21866,7 +22743,20 @@ if (localStorage.getItem('prism_unlocked') === '1') {
             ? getFormalPatientNameWithTitle(p, p.name || selectedPatientName || 'Patient')
             : (p.name || selectedPatientName || 'Patient');
 
-        let msg = `Hello ${patientName},\n\nReceipt for your session on *${dateStr}*:\n\nAmount Paid: ₹${paid.toLocaleString()}\nPayment Mode: ${mode}\n`;
+        const feeAmt = toNum(row ? row[9] : 0);
+        const isRefund = mode === 'Refund';
+        const isComp = mode === 'Complimentary';
+        const refundAmt = isRefund ? Math.abs(paid) : 0;
+        const walletUsed = isWalletMode(mode) ? Math.max(0, feeAmt - Math.min(feeAmt, Math.max(0, Number(p.outstandingDue) || 0))) : 0;
+        const dueAmt = (isRefund || isComp) ? 0 : (isWalletMode(mode) ? Math.max(0, feeAmt - walletUsed) : Math.max(0, feeAmt - Math.max(0, paid)));
+        let msg = `Hello ${patientName},\n\nReceipt for your session on *${dateStr}*:\n\n`;
+        if (isRefund) msg += `Refund: ₹${refundAmt.toLocaleString()}\nPayment Mode: Refund\n`;
+        else if (isComp) msg += `Session Fee: ₹${feeAmt.toLocaleString()}\nPayment Mode: Complimentary\n`;
+        else {
+            msg += `Session Fee: ₹${feeAmt.toLocaleString()}\nAmount Paid: ₹${Math.max(0, paid).toLocaleString()}\nPayment Mode: ${mode}\n`;
+            if (walletUsed > 0) msg += `Wallet Used: ₹${walletUsed.toLocaleString()}\n`;
+            if (dueAmt > 0) msg += `Due: ₹${dueAmt.toLocaleString()}\n`;
+        }
         if (p.purchased > 0) msg += `Remaining Sessions: *${_remTxt}*\n`;
         msg += `\nThank you! Wishing you a smooth recovery.\n\nWarm regards,\nTeam *Prism Physiotherapy*`;
 
@@ -21877,10 +22767,10 @@ if (localStorage.getItem('prism_unlocked') === '1') {
             patientName,
             [
                 { label: 'Date', value: dateStr },
-                { label: 'Amount Paid', value: `₹${paid.toLocaleString()}` },
+                ...(isRefund ? [{ label: 'Refund', value: `₹${refundAmt.toLocaleString()}` }] : isComp ? [{ label: 'Payment Mode', value: 'Complimentary' }] : [{ label: 'Session Fee', value: `₹${feeAmt.toLocaleString()}` }, { label: 'Amount Paid', value: `₹${Math.max(0, paid).toLocaleString()}` }, ...(walletUsed > 0 ? [{ label: 'Wallet Used', value: `₹${walletUsed.toLocaleString()}` }] : []), ...(dueAmt > 0 ? [{ label: 'Due', value: `₹${dueAmt.toLocaleString()}` }] : [])]),
                 ...(p.purchased > 0 ? [{ label: 'Sessions Remaining', value: `${_remTxt} / ${_remDenom}` }] : [])
             ],
-            isPending ? `Pending (₹${toNum(row ? row[9] : 0).toLocaleString()})` : `Paid ₹${paid.toLocaleString()} via ${mode}`,
+            isRefund ? `Refund ₹${refundAmt.toLocaleString()}` : isComp ? 'Complimentary' : isPending ? `Pending (₹${feeAmt.toLocaleString()})` : dueAmt > 0 ? `Paid ₹${Math.max(0, paid).toLocaleString()} via ${mode} · Due ₹${dueAmt.toLocaleString()}` : `Paid ₹${paid.toLocaleString()} via ${mode}`,
             isPending ? '#e11d48' : '#059669',
             msg,
             'Send Bill'
@@ -21891,7 +22781,8 @@ if (localStorage.getItem('prism_unlocked') === '1') {
     window.sendDueReminder = function(name) {
         const p = patientLookup[name];
         if (!p || !getWhatsAppNumber(p.phone)) { showToast('Invalid phone number', 'warning'); return; }
-        const due = p.outstandingDue;
+        const due = Number(p.outstandingDue) || 0;
+        if (due <= 0) { showToast('No outstanding due for this patient. Due reminder not sent.', 'warning'); return; }
         const sessions = p.dueSessionCount || 0;
         const formalName = typeof getFormalPatientNameWithTitle === 'function' ? getFormalPatientNameWithTitle(p, name) : name;
 
@@ -22161,10 +23052,15 @@ function toggleExSteps(idx) {
 
 document.getElementById('session-payment-mode').addEventListener('change', function() {
     const mode = this.value;
-    const baseRate = Number(document.getElementById('base-rate-display').value) || 0;
-    const addOn = Number(document.getElementById('session-add-fee').value) || 0;
-    const total = baseRate + addOn;
+    const discInputOnMode = document.getElementById('session-discount-pct');
+    if (discInputOnMode && mode !== 'Cash' && mode !== 'UPI' && mode !== 'Card' && mode !== 'Split') discInputOnMode.value = 0;
+    const baseRate = parseAmountInput(document.getElementById('base-rate-display').value) || 0;
+    const addOn = parseAmountInput(document.getElementById('session-add-fee').value) || 0;
+    const discPctMode = Math.min(100, Math.max(0, Number(document.getElementById('session-discount-pct')?.value) || 0));
+    let total = baseRate + addOn;
+    if (discPctMode > 0) total = Math.round(total * (1 - discPctMode / 100));
     const amountInput = document.getElementById('session-amount-paid');
+    delete amountInput.dataset.manualAmount;
 
     
     document.getElementById('split-payment-row').classList.toggle('hidden', mode !== 'Split');
@@ -22191,8 +23087,8 @@ document.getElementById('session-payment-mode').addEventListener('change', funct
         
         ['split-cash','split-upi'].forEach(id => {
             document.getElementById(id).oninput = function() {
-                const cash = Number(document.getElementById('split-cash').value) || 0;
-                const upi  = Number(document.getElementById('split-upi').value)  || 0;
+                const cash = parseAmountInput(document.getElementById('split-cash').value) || 0;
+                const upi  = parseAmountInput(document.getElementById('split-upi').value)  || 0;
                 amountInput.value = cash + upi;
                 if (typeof updatePartialHint === 'function') updatePartialHint();
                 if (typeof updateAdvanceHint === 'function') updateAdvanceHint({ localOnly: true });
@@ -22215,8 +23111,9 @@ document.getElementById('session-add-fee').addEventListener('input', function() 
     const discPct = Math.min(100, Math.max(0, Number(document.getElementById('session-discount-pct')?.value) || 0));
     let fee = baseRate + addOn;
     if (discPct > 0) fee = Math.round(fee * (1 - discPct / 100));
-    if (mode && mode !== "" && mode !== "Select Mode" && !isWalletMode(mode) && mode !== "Pending" && mode !== "Complimentary") {
-        document.getElementById('session-amount-paid').value = fee;
+    const amtInputAddon = document.getElementById('session-amount-paid');
+    if (mode && mode !== "" && mode !== "Select Mode" && !isWalletMode(mode) && mode !== "Pending" && mode !== "Complimentary" && mode !== "Split" && mode !== "Refund" && amtInputAddon.dataset.manualAmount !== '1') {
+        amtInputAddon.value = fee;
     }
     updatePartialHint();
     if (typeof updateAdvanceHint === 'function') updateAdvanceHint({ localOnly: true });
@@ -22229,14 +23126,20 @@ document.getElementById('session-discount-pct')?.addEventListener('input', funct
     const discPct = Math.min(100, Math.max(0, Number(this.value) || 0));
     let fee = baseRate + addOn;
     if (discPct > 0) fee = Math.round(fee * (1 - discPct / 100));
-    if (mode && mode !== "" && mode !== "Select Mode" && !isWalletMode(mode) && mode !== "Pending" && mode !== "Complimentary" && mode !== "Split" && mode !== "Refund") {
-        document.getElementById('session-amount-paid').value = fee;
+    const amtInputDisc = document.getElementById('session-amount-paid');
+    if (mode && mode !== "" && mode !== "Select Mode" && !isWalletMode(mode) && mode !== "Pending" && mode !== "Complimentary" && mode !== "Split" && mode !== "Refund" && amtInputDisc.dataset.manualAmount !== '1') {
+        amtInputDisc.value = fee;
     }
     updatePartialHint();
     if (typeof updateAdvanceHint === 'function') updateAdvanceHint({ localOnly: true });
 });
 
 document.getElementById('session-amount-paid').addEventListener('input', function() {
+    if (String(this.value || '').trim() === '') {
+        delete this.dataset.manualAmount;
+    } else {
+        this.dataset.manualAmount = '1';
+    }
     updatePartialHint();
     if (typeof updateAdvanceHint === 'function') updateAdvanceHint({ localOnly: true });
 });
@@ -22418,7 +23321,7 @@ function renderDueSessionsModal(name, activeDueSessions, totalDue, accentColor, 
         </div>`;
 
     modal.innerHTML = `
-    <div style="background:#fff;border-radius:1.5rem;padding:1.5rem;max-width:360px;width:100%;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 25px 60px rgba(0,0,0,0.2);font-family:'Plus Jakarta Sans',sans-serif;">
+    <div style="background:#fff;border-radius:1.5rem;padding:1.5rem;max-width:360px;width:100%;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 25px 60px rgba(0,0,0,0.2);font-family:Arial, Helvetica, sans-serif;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
             <div>
                 <p style="font-size:0.7rem;font-weight:900;color:#0f172a;text-transform:uppercase;margin:0;">${stripSalutation(name)}</p>
@@ -22837,7 +23740,7 @@ window.unlockApp = function() {
             banner.id = 'dup-detect-banner';
             banner.style.cssText = `
                 margin-top: 10px; border-radius: 1rem; overflow: hidden;
-                font-family: 'Plus Jakarta Sans', sans-serif;
+                font-family: 'Arial', sans-serif;
                 border: 1.5px solid; animation: slideIn 0.25s ease;
             `;
 
@@ -23087,7 +23990,7 @@ window.unlockApp = function() {
                     <td class="p-3.5 font-bold text-xs">${branch}</td>
                     <td class="p-3.5 text-[11px] font-mono">${phone}</td>
                     <td class="p-3.5 font-mono text-xs font-bold text-slate-600 dark:text-slate-300">
-                        ${mpinVal ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold">●●●● (${mpinVal})</span>` : `<span class="text-slate-300 dark:text-slate-600 italic text-[10px]">Not set</span>`}
+                        ${mpinVal ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold">●●●●</span>` : `<span class="text-slate-300 dark:text-slate-600 italic text-[10px]">Not set</span>`}
                     </td>
                     <td class="p-3.5">
                         <span class="inline-flex items-center gap-1 text-[10px] font-black ${status.toLowerCase() === 'active' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">
@@ -23529,7 +24432,9 @@ window.unlockApp = function() {
 
             const escapeCSV = (str) => {
                 if (str === null || str === undefined) return '""';
-                const s = String(str).replace(/"/g, '""');
+                let raw = String(str);
+                if (/^[=+\-@]/.test(raw.trim())) raw = "'" + raw;
+                const s = raw.replace(/"/g, '""');
                 return `"${s}"`;
             };
 
@@ -23877,8 +24782,7 @@ window.unlockApp = function() {
         let vasImprovedCount = 0;
         allPatients.forEach(p => {
             (p.logs || []).forEach(l => {
-                const t = String(l[7] || '').trim().toLowerCase();
-                if (['enrollment', 'package added', 'case closed', 'case restarted', 'bill issued', 'due payment', 'wallet topup'].includes(t)) return;
+                if (typeof isVisitSessionRowFE === 'function' && !isVisitSessionRowFE(l)) return;
                 const d = (typeof normDateYMD === 'function' ? normDateYMD(l[8] || l[0]) : String(l[8] || '').slice(0, 10));
                 if (d === todayYMD) sessionsToday++;
             });
@@ -24056,7 +24960,7 @@ window.unlockApp = function() {
 
                     <div class="grid grid-cols-3 gap-2.5 mb-4">
                         <div class="p-3 rounded-2xl bg-white/10 border border-white/15">
-                            <div class="text-[9px] font-black uppercase text-emerald-100">Visits Today</div>
+                            <div class="text-[9px] font-black uppercase text-emerald-100">Visits Today (Sessions)</div>
 
                             <div class="text-2xl font-black mt-0.5">${sessionsToday}</div>
 
@@ -25057,6 +25961,10 @@ window.unlockApp = function() {
         if (!isWalletPay) return true;
 
         const st = window.getPatientPackageStatus(p);
+        const walletBal = (typeof getFetchedWallet === 'function') ? (Number(getFetchedWallet(p)) || 0) : (Number(p.walletBalance) || 0);
+        const selDates = (typeof selectedDates !== 'undefined' && Array.isArray(selectedDates)) ? selectedDates : (Array.isArray(window.selectedDates) ? window.selectedDates : []);
+        if (st.status === 'expired' && st.expiryDate && selDates.length && selDates.every(d => String(d).slice(0, 10) <= String(st.expiryDate).slice(0, 10))) return true;
+        if ((st.status === 'expired' || st.status === 'exhausted') && walletBal > 0) return true;
         if (st.status === 'expired') {
             if (typeof showToast === 'function') {
                 showToast(`Package EXPIRED on ${fmtShortDate(st.expiryDate)}! Please renew package or select Cash/UPI.`, 'error');
@@ -25450,7 +26358,7 @@ window.unlockApp = function() {
                     packageBreakdown: { packages: [{ packageId: 'PKG26/01', totalSessions: 10, sessionsUsed: 5, status: 'Active', createdDate: '2026-11-18', expiryDate: '2099-12-31', daysLeft: 9999, perSessionValue: 250 }] }
                 });
                 const expiredBlocked = window.checkPackageExpiryBeforeSubmit({
-                    purchased: 10, sessionsRemaining: 0, walletBalance: 2500,
+                    purchased: 10, sessionsRemaining: 0, walletBalance: 0,
                     packageBreakdown: { packages: [{ packageId: 'PKG26/01', totalSessions: 10, sessionsUsed: 5, status: 'Expired', createdDate: '2020-01-01', expiryDate: '2020-01-01', daysLeft: -100, perSessionValue: 250 }] }
                 });
                 return activeOk === true && expiredBlocked === false;
@@ -26905,3 +27813,461 @@ window.unlockApp = function() {
     });
 })();
     
+
+
+(function () {
+    function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function el(id) { return document.getElementById(id); }
+    function val(id) { var e = el(id); return e ? String(e.value || '').trim() : ''; }
+    function toast(m, t) { if (typeof window.showToast === 'function') window.showToast(m, t || 'success'); }
+    function sync(payload) {
+        if (typeof window.__prismSyncToBackend === 'function') return window.__prismSyncToBackend(payload);
+        return Promise.reject(new Error('Backend sync not ready'));
+    }
+    function detailPatient() {
+        var nameEl = el('pd-name');
+        var name = nameEl ? String(nameEl.dataset.fullName || nameEl.innerText || '').trim() : '';
+        var map = window.patientLookup || {};
+        if (name && map[name]) return map[name];
+        var found = null;
+        Object.values(map).forEach(function (p) { if (p && name && String(p.name || '').toLowerCase() === name.toLowerCase()) found = p; });
+        return found;
+    }
+    function diagnosisText(p) {
+        var parts = [p.diag, p.diagnosis, p.condition, p.clinicalDiagnosis, p.problem];
+        (p.logs || []).slice(0, 5).forEach(function (l) { if (l && l[6]) parts.push(l[6]); });
+        return parts.filter(Boolean).join(' ').toLowerCase();
+    }
+    function relevantKinds(p) {
+        if (!p) return [];
+        var d = diagnosisText(p);
+        var age = parseFloat(p.age);
+        var kinds = [];
+        function add(k) { if (kinds.indexOf(k) < 0) kinds.push(k); }
+        var pediatric = (isFinite(age) && age < 18) || /pediatric|paediatric|cerebral palsy|\bcp\b|developmental|autism|down syndrome|torticollis|clubfoot|erb|milestone|child/.test(d);
+        var bppv = /bppv|vertigo|dizziness|giddiness|vestibular|meniere|dix|epley/.test(d);
+        var neuro = /stroke|parkinson|hemipleg|parapleg|quadripleg|spinal cord|multiple sclerosis|guillain|\bgbs\b|bell|facial palsy|neuropath|ataxia|brain injury|neuro/.test(d);
+        var women = /pregnan|postpartum|pelvic floor|incontinence|diastasis|women health/.test(d);
+        if (pediatric) add('milestones');
+        if (bppv) add('bppv');
+        if (neuro || pediatric && /cerebral palsy|\bcp\b|developmental/.test(d)) add('neuro');
+        if (!bppv || /neck|cervical|shoulder/.test(d)) add('mmt');
+        if (!women || /back|hip|pelvic pain/.test(d)) add('special');
+        add('goal');
+        return kinds;
+    }
+    var labels = { milestones: 'Milestones', bppv: 'BPPV', neuro: 'Neuro Scale', mmt: 'MMT / Sensation / Reflex', special: 'Special Tests', goal: 'Goal Tracking' };
+    function openModal(title, bodyHtml) {
+        var old = el('prism-assess-modal'); if (old) old.remove();
+        var m = document.createElement('div');
+        m.id = 'prism-assess-modal';
+        m.style.cssText = 'position:fixed;inset:0;background:rgba(2,3,78,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px;font-family:Arial,Helvetica,sans-serif';
+        m.innerHTML = '<div style="background:#fff;border-radius:20px;max-width:760px;width:100%;padding:20px;margin:auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#02034e;font-size:16px">' + esc(title) + '</b><button onclick="document.getElementById(\'prism-assess-modal\').remove()" style="border:0;background:#eef2ff;color:#4338ca;border-radius:10px;padding:7px 13px;font-weight:900;cursor:pointer;font-family:Arial,Helvetica,sans-serif">Close</button></div><div style="margin-top:14px">' + bodyHtml + '</div></div>';
+        document.body.appendChild(m);
+        return m;
+    }
+    function field(label, id, type, ph) {
+        return '<label style="font-size:10px;font-weight:900;color:#475569;display:block">' + label + '<input id="' + id + '" type="' + (type || 'text') + '" placeholder="' + esc(ph || '') + '" style="width:100%;margin-top:4px;padding:10px;border:1px solid #e2e8f0;border-radius:11px;font-weight:700;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif"></label>';
+    }
+    function selectField(label, id, options) {
+        return '<label style="font-size:10px;font-weight:900;color:#475569;display:block">' + label + '<select id="' + id + '" style="width:100%;margin-top:4px;padding:10px;border:1px solid #e2e8f0;border-radius:11px;font-weight:700;background:#fff;font-family:Arial,Helvetica,sans-serif">' + options.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select></label>';
+    }
+    function grid(inner) { return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px">' + inner + '</div>'; }
+    function today() { return new Date().toISOString().slice(0, 10); }
+    function assessmentModal(kind, patient) {
+        var p = patient || detailPatient();
+        if (!p) { toast('Select a patient first', 'warning'); return; }
+        var body = '', collect = null, title = labels[kind] || 'Assessment Record';
+        if (kind === 'mmt') {
+            var muscles = ['Shoulder Flexors', 'Elbow Flexors', 'Wrist Extensors', 'Hip Flexors', 'Knee Extensors', 'Ankle Dorsiflexors', 'Trunk / Core', 'Grip'];
+            body = muscles.map(function (m, i) { return grid('<div style="font-weight:900;font-size:12px;padding-top:18px">' + m + '</div>' + selectField('MMT Grade', 'prism-mmt-' + i, ['5', '4+', '4', '4-', '3+', '3', '2', '1', '0', 'Not Tested'])); }).join('') +
+                grid(selectField('Sensation', 'prism-sensation', ['Normal', 'Reduced', 'Absent', 'Hypersensitive']) + field('Sensation Area', 'prism-sensation-area') + selectField('Reflex', 'prism-reflex', ['Normal (2+)', 'Brisk (3+)', 'Clonus (4+)', 'Reduced (1+)', 'Absent (0)']) + field('Date', 'prism-mmt-date', 'date'));
+            collect = function () { return { muscles: muscles.map(function (m, i) { return { muscle: m, grade: val('prism-mmt-' + i) }; }), sensation: val('prism-sensation'), sensationArea: val('prism-sensation-area'), reflex: val('prism-reflex'), date: val('prism-mmt-date') || today() }; };
+        } else if (kind === 'special') {
+            var tests = ['SLR', 'Spurling', 'Neer', 'Hawkins', 'McMurray', 'Lachman', 'Phalen', 'Tinel', 'FABER', 'Thomas', 'Trendelenburg', 'Dix-Hallpike'];
+            body = tests.map(function (t, i) { return grid('<div style="font-weight:900;font-size:12px;padding-top:18px">' + t + '</div>' + selectField('Result', 'prism-st-' + i, ['Not Done', 'Positive', 'Negative']) + field('Angle / Note', 'prism-st-note-' + i, 'text', t === 'SLR' ? 'e.g. 40 degrees' : '')); }).join('');
+            collect = function () { return { tests: tests.map(function (t, i) { return { test: t, result: val('prism-st-' + i), note: val('prism-st-note-' + i) }; }), date: today() }; };
+        } else if (kind === 'milestones') {
+            var items = ['Head Control', 'Rolling', 'Sitting', 'Crawling', 'Standing', 'Walking', 'Speech'];
+            body = items.map(function (m, i) { return grid('<div style="font-weight:900;font-size:12px;padding-top:18px">' + m + '</div>' + selectField('Status', 'prism-ms-' + i, ['Not Assessed', 'Achieved', 'Emerging', 'Delayed']) + field('Age / Note', 'prism-ms-note-' + i)); }).join('') + grid(field('Date', 'prism-ms-date', 'date') + field('Note', 'prism-ms-note'));
+            collect = function () { return { milestones: items.map(function (m, i) { return { milestone: m, status: val('prism-ms-' + i), note: val('prism-ms-note-' + i) }; }), note: val('prism-ms-note'), date: val('prism-ms-date') || today() }; };
+        } else if (kind === 'bppv') {
+            body = grid(selectField('Affected Side', 'prism-bppv-side', ['Right', 'Left', 'Both', 'Not Confirmed']) + selectField('Dix-Hallpike', 'prism-bppv-dix', ['Not Done', 'Positive', 'Negative']) + field('Nystagmus Duration (seconds)', 'prism-bppv-duration', 'number') + selectField('Epley Manoeuvre', 'prism-bppv-epley', ['Not Done', 'Done - Right', 'Done - Left', 'Done - Both'])) +
+                grid(field('Symptom Score (0-10)', 'prism-bppv-score', 'number') + field('Date', 'prism-bppv-date', 'date') + field('Note', 'prism-bppv-note'));
+            collect = function () { return { side: val('prism-bppv-side'), dixHallpike: val('prism-bppv-dix'), nystagmusDurationSec: val('prism-bppv-duration'), epley: val('prism-bppv-epley'), symptomScore: val('prism-bppv-score'), note: val('prism-bppv-note'), date: val('prism-bppv-date') || today() }; };
+        } else if (kind === 'neuro') {
+            body = grid(selectField('Modified Ashworth Scale', 'prism-neuro-ashworth', ['0', '1', '1+', '2', '3', '4', 'Not Assessed']) + field('Berg Balance Score (/56)', 'prism-neuro-berg', 'number') + field('Gait Speed (m/s)', 'prism-neuro-gait', 'number') + field('Barthel Index (/100)', 'prism-neuro-barthel', 'number')) +
+                grid(selectField('Sitting Balance', 'prism-neuro-sit', ['Independent', 'Supervision', 'Assistance', 'Dependent', 'Not Assessed']) + selectField('Standing Balance', 'prism-neuro-stand', ['Independent', 'Supervision', 'Assistance', 'Dependent', 'Not Assessed']) + field('Date', 'prism-neuro-date', 'date') + field('Note', 'prism-neuro-note'));
+            collect = function () { return { ashworth: val('prism-neuro-ashworth'), berg: val('prism-neuro-berg'), gaitSpeed: val('prism-neuro-gait'), barthel: val('prism-neuro-barthel'), sittingBalance: val('prism-neuro-sit'), standingBalance: val('prism-neuro-stand'), note: val('prism-neuro-note'), date: val('prism-neuro-date') || today() }; };
+        } else {
+            title = 'Goal Tracking';
+            body = grid(field('Goal', 'prism-goal-text', 'text', 'e.g. Walk without support') + field('Target Date', 'prism-goal-date', 'date') + selectField('Status', 'prism-goal-status', ['In Progress', 'Achieved', 'Partially Achieved', 'Not Achieved']) + field('Progress (%)', 'prism-goal-progress', 'number')) +
+                grid(field('Note', 'prism-goal-note'));
+            collect = function () { return { goal: val('prism-goal-text'), targetDate: val('prism-goal-date'), status: val('prism-goal-status'), progress: val('prism-goal-progress'), note: val('prism-goal-note'), date: today() }; };
+        }
+        openModal(p.name + ' - ' + title, body + '<button id="prism-assess-save" style="margin-top:14px;width:100%;background:#02034e;color:#fff;border:0;border-radius:12px;padding:12px;font-weight:900;cursor:pointer;font-family:Arial,Helvetica,sans-serif">Save Record</button>');
+        el('prism-assess-save').onclick = function () {
+            sync({ action: 'saveClinicalRecord', patientId: p.id, patientName: p.name, recordType: kind, data: collect(), upsert: true })
+                .then(function () { toast('Record saved'); var m = el('prism-assess-modal'); if (m) m.remove(); })
+                .catch(function () { toast('Save failed, check connection', 'error'); });
+        };
+    }
+    var lastSignature = '';
+    function injectPanel() {
+        var logPanel = document.querySelector('#tab-log-session #prism-assess-panel');
+        if (logPanel) logPanel.remove();
+        var mount = el('pd-clinical-assessment');
+        if (!mount) return;
+        var p = detailPatient();
+        if (!p) { if (mount.innerHTML) mount.innerHTML = ''; lastSignature = ''; return; }
+        var kinds = relevantKinds(p);
+        var signature = String(p.id || p.name || '') + '|' + diagnosisText(p) + '|' + String(p.age || '') + '|' + kinds.join(',');
+        if (signature === lastSignature && el('prism-assess-panel')) return;
+        lastSignature = signature;
+        var diag = String(p.diag || p.diagnosis || p.condition || '').trim();
+        mount.innerHTML = '<div id="prism-assess-panel" style="border:2px solid #c7d2fe;background:#eef2ff;border-radius:24px;padding:16px;font-family:Arial,Helvetica,sans-serif">' +
+            '<b style="color:#02034e;font-size:13px;letter-spacing:.04em">CLINICAL PLAN &amp; RECORDS</b>' +
+            '<div style="font-size:11px;font-weight:700;color:#475569;margin-top:5px">' + esc(diag ? 'Assessment records for: ' + diag : 'Assessment records for this patient') + '</div>' +
+            '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:12px">' +
+            kinds.map(function (k) { return '<button type="button" data-kind="' + k + '" class="prism-assess-btn" style="background:#fff;border:1px solid #c7d2fe;color:#02034e;border-radius:999px;padding:8px 13px;font-size:11px;font-weight:900;cursor:pointer;font-family:Arial,Helvetica,sans-serif">' + labels[k] + '</button>'; }).join('') +
+            '</div></div>';
+        mount.querySelectorAll('.prism-assess-btn').forEach(function (b) { b.onclick = function () { assessmentModal(b.getAttribute('data-kind'), p); }; });
+    }
+    window.PrismAssess = { open: assessmentModal, relevantKinds: relevantKinds, refresh: injectPanel };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectPanel);
+    else injectPanel();
+    setInterval(injectPanel, 1200);
+})();
+
+(function () {
+  var seenKey = 'prism_seen_website_bookings';
+  var seededKey = 'prism_seen_website_bookings_seeded';
+  var polling = false;
+  function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function readSeen() { try { return JSON.parse(localStorage.getItem(seenKey) || '[]'); } catch (e) { return []; } }
+  function saveSeen(ids) { try { localStorage.setItem(seenKey, JSON.stringify(ids.slice(-300))); } catch (e) {} }
+  function pendingWebsite(list) {
+    return (list || []).filter(function (a) {
+      return /website/i.test(String(a.source || a.createdBy || '')) && /pending/i.test(String(a.status || ''));
+    });
+  }
+  function updateBadge(count) {
+    var badge = document.getElementById('notif-badge');
+    if (badge) {
+      badge.textContent = String(count);
+      badge.classList.toggle('hidden', !count);
+    }
+    var label = document.querySelector('#nav-btn-appointments .nav-label');
+    if (label) label.textContent = count ? 'Appointments (' + count + ' Website Pending)' : 'Appointments';
+    var state = document.getElementById('enable-notifications-state');
+    if (state && window.PrismNotify) state.textContent = PrismNotify.permission() === 'granted' ? 'On' : 'Off';
+  }
+  window.enablePrismNotifications = function () {
+    if (!window.PrismNotify) { if (typeof showToast === 'function') showToast('Notifications file is missing. Please upload notifications.js and sw.js.', 'warning'); return; }
+    PrismNotify.enable({ role: 'staff', username: (typeof getCurrentUser === 'function' ? getCurrentUser() : '') }).then(function (result) {
+      updateBadge(pendingWebsite(window._prismLastWebsiteBookings || []).length);
+      if (result === 'granted') {
+        PrismNotify.show('Notifications enabled', 'New website appointments will appear here.', './pms.html#appointments', 'prism-enabled');
+        if (typeof showToast === 'function') showToast('Notifications enabled for new website appointments.', 'success');
+        poll(true);
+      } else if (typeof showToast === 'function') {
+        showToast(result === 'unsupported' ? 'Notifications are not supported in this browser.' : 'Notification permission was not allowed. Please allow notifications in browser settings.', 'warning');
+      }
+    });
+  };
+  function poll(force) {
+    if (polling || typeof syncToBackend !== 'function') return;
+    if (!force && document.hidden) return;
+    polling = true;
+    var today = new Date();
+    var to = new Date(today.getTime() + 90 * 86400000);
+    syncToBackend({ action: 'fetchAppointments', from: ymd(today), to: ymd(to) }).then(function (res) {
+      var list = (res && (res.appointments || (res.data && res.data.appointments))) || [];
+      var pending = pendingWebsite(list);
+      window._prismLastWebsiteBookings = pending;
+      updateBadge(pending.length);
+      var seen = readSeen();
+      var seeded = false;
+      try { seeded = localStorage.getItem(seededKey) === '1'; } catch (e) {}
+      var fresh = window.PrismNotify ? PrismNotify.newItems(pending, seen) : pending.filter(function (a) { return seen.indexOf(String(a.id)) < 0; });
+      var allIds = seen.concat(pending.map(function (a) { return String(a.id); }));
+      saveSeen(Array.from(new Set(allIds)));
+      try { localStorage.setItem(seededKey, '1'); } catch (e) {}
+      if (!seeded) return;
+      fresh.forEach(function (a) {
+        var title = 'New Website Appointment';
+        var body = (a.patientName || 'Patient') + ' · ' + (a.date || '') + ' ' + (a.time || '') + (a.doctor ? ' · ' + a.doctor : '');
+        if (window.PrismNotify) PrismNotify.show(title, body, './pms.html#appointments', 'website-' + a.id);
+        if (typeof showToast === 'function') showToast(body, 'info');
+        if (typeof recordNotification === 'function') recordNotification(body, 'info', title);
+      });
+    }).catch(function () {}).then(function () { polling = false; });
+  }
+  window.prismWebsiteNotifyPoll = poll;
+  function openFromHash() {
+    if (location.hash !== '#appointments') return;
+    if (typeof switchTab === 'function') switchTab('appointments', document.getElementById('nav-btn-appointments'));
+    setTimeout(function () { if (window.PrismAppt && PrismAppt.setSourceFilter) PrismAppt.setSourceFilter('pending'); }, 800);
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.PrismNotify) PrismNotify.registerSw();
+    updateBadge(0);
+    setTimeout(function () { poll(true); openFromHash(); }, 2500);
+    setInterval(function () { poll(false); }, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(true); });
+  });
+})();
+
+(function () {
+    var state = { date: '', slots: [], affected: [], dayClosed: false, loading: false, loadedFor: '', error: '' };
+    function defaultSlots() { var out = []; for (var mins = 9 * 60; mins <= 20 * 60; mins += 30) { var h = Math.floor(mins / 60), m = mins % 60; out.push({ time: String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'), open: true, status: 'open', capacity: 3, booked: 0, available: 3, branch: '', doctor: '' }); } return out; }
+    function syncTimed(payload) { payload._slotNonce = Date.now() + '-' + Math.random(); return Promise.race([sync(payload), new Promise(function (_, reject) { setTimeout(function () { reject(new Error('Slot server did not respond. Showing default slots. Please deploy the latest backend and tap Retry.')); }, 12000); })]); }
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function fmt(t) { var p = String(t || '').split(':'); if (p.length < 2) return t || ''; var h = +p[0]; return (h % 12 || 12) + ':' + p[1] + ' ' + (h >= 12 ? 'PM' : 'AM'); }
+    function fmtDate(d) { try { return new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } }
+    function sync(payload) {
+        if (window.__prismSyncToBackend) return window.__prismSyncToBackend(payload);
+        if (typeof syncToBackend === 'function') return syncToBackend(payload);
+        return Promise.reject(new Error('Backend connection is not ready. Please sign in again.'));
+    }
+    function toast(msg, type) { if (typeof showToast === 'function') showToast(msg, type || 'success'); else alert(msg); }
+    function plainError(e) { var m = String((e && e.message) || e || ''); if (/unknown action/i.test(m)) return 'Backend update is not deployed yet. Please deploy the latest backend version, then tap Retry.'; return m || 'Slots could not load.'; }
+    function selectedDate() {
+        var btn = document.querySelector('.a2-datebtn.on[data-drop-date]');
+        return (btn && btn.getAttribute('data-drop-date')) || state.date || today();
+    }
+    function statusLabel(x) {
+        if (state.dayClosed) return 'Closed';
+        if (x.status === 'engaged') return 'Engaged';
+        if (x.status === 'closed') return 'Closed';
+        if (x.status === 'full' || x.available <= 0) return 'Full';
+        return 'Open';
+    }
+    function removePanel() { var old = document.getElementById('prism-appt-slot-panel'); if (old) old.remove(); var modal = document.getElementById('prism-slot-modal'); if (modal) modal.remove(); }
+    function slotFor(time) { return state.slots.filter(function (x) { return String(x.time).slice(0,5) === String(time).slice(0,5); })[0] || { time: time, status: 'open', open: true, capacity: 3, booked: 0, available: 3, branch: '' }; }
+    function injectEngaged() {
+        document.querySelectorAll('.prism-engaged-block').forEach(function (el) { el.remove(); });
+        state.slots.filter(function (x) { return statusLabel(x) === 'Engaged'; }).forEach(function (x) {
+            var cell = document.querySelector('.appt-cell[data-drop-date="' + state.date + '"][data-drop-time="' + String(x.time).slice(0,5) + '"]');
+            if (!cell) return;
+            var hint = cell.querySelector('.appt-book-hint'); if (hint) hint.remove();
+            var block = document.createElement('div');
+            block.className = 'appt-block prism-engaged-block';
+            block.setAttribute('data-prism-engaged-time', x.time);
+            block.title = 'Engaged slot - tap to release';
+            block.innerHTML = '<div class="font-black text-slate-800">Engaged</div><div class="appt-block-mid text-slate-500 font-bold">' + fmt(x.time) + ' &middot; Hidden from website</div>';
+            cell.appendChild(block);
+        });
+    }
+    function render() {
+        removePanel();
+        var cal = document.querySelector('#tab-appointments .a2-cal');
+        if (!cal) return;
+        var bar = document.getElementById('prism-cal-daybar');
+        if (!bar) {
+            bar = document.createElement('div');
+            bar.id = 'prism-cal-daybar';
+            bar.className = 'flex flex-wrap items-center justify-between gap-2';
+            bar.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px solid rgba(100,116,139,.18)';
+            var scroll = cal.querySelector('div[style*="overflow-x:auto"]');
+            if (scroll) cal.insertBefore(bar, scroll); else cal.appendChild(bar);
+        }
+        var engagedCount = state.slots.filter(function (x) { return statusLabel(x) === 'Engaged'; }).length;
+        bar.innerHTML = '<div><div class="a2-card-sub" style="margin-top:0">' + esc(fmtDate(state.date)) + ' &middot; ' + (state.dayClosed ? 'Day Closed' : 'Day Open') + (engagedCount ? ' &middot; ' + engagedCount + ' engaged slot(s)' : '') + ' &middot; Tap an empty time in the calendar to book or mark Engaged</div>' +
+            (state.error ? '<div class="a2-card-sub" style="color:#b91c1c;margin-top:4px">' + esc(state.error) + ' <button type="button" id="prism-slot-retry" class="appt-btn" style="padding:4px 10px;margin-left:6px">Retry</button></div>' : '') + '</div>' +
+            '<div class="flex gap-2" style="flex-wrap:wrap">' +
+            (state.affected.length ? '<button type="button" id="prism-slot-message-all" class="appt-btn" style="background:#22c55e;color:#fff;padding:9px 13px">Message All Patients</button>' : '') +
+            '<button type="button" id="prism-slot-day-toggle" class="appt-btn" style="padding:9px 13px;background:' + (state.dayClosed ? '#16a34a' : '#dc2626') + ';color:#fff">' + (state.dayClosed ? 'Open This Day' : 'Close This Day') + '</button></div>';
+        var dayBtn = document.getElementById('prism-slot-day-toggle');
+        if (dayBtn) dayBtn.onclick = toggleDay;
+        var retryBtn = document.getElementById('prism-slot-retry');
+        if (retryBtn) retryBtn.onclick = function () { load(true); };
+        var msgBtn = document.getElementById('prism-slot-message-all');
+        if (msgBtn) msgBtn.onclick = function () { showMessagePatients(state.dayClosed ? 'closed' : 'update'); };
+        injectEngaged();
+    }
+    function load(force) {
+        var date = selectedDate();
+        if (!force && state.loadedFor === date && state.slots.length) { state.date = date; render(); return; }
+        if (state.loading && state.date === date && !force) return;
+        if (state.date !== date || !state.slots.length) { state.slots = defaultSlots(); state.affected = []; state.dayClosed = false; }
+        state.date = date;
+        state.loading = true;
+        state.error = '';
+        render();
+        syncTimed({ action: 'fetchSlotControl', date: date, doctor: '' }).then(function (res) {
+            var data = res && res.data ? res.data : res;
+            if (!data || !Array.isArray(data.slots) || !data.slots.length) throw new Error('Slot server returned no slots. Showing default slots. Please deploy the latest backend and tap Retry.');
+            state.slots = data.slots;
+            state.affected = data.affected || [];
+            state.dayClosed = !!data.dayClosed;
+            state.loadedFor = date;
+            state.loading = false;
+            state.error = '';
+            render();
+        }).catch(function (e) {
+            if (!state.slots.length) state.slots = defaultSlots();
+            state.loadedFor = date;
+            state.loading = false;
+            state.error = plainError(e);
+            render();
+        });
+    }
+    function saveEntry(entry, done) {
+        if (entry.time === 'ALL') state.dayClosed = entry.status === 'closed';
+        else state.slots.forEach(function (x) { if (x.time === entry.time) { x.status = entry.status; x.open = entry.status === 'open'; x.available = x.open ? Math.max(0, (x.capacity || 3) - (x.booked || 0)) : 0; } });
+        render();
+        syncTimed({ action: 'saveSlotControl', date: state.date, doctor: '', entries: [entry] }).then(function () {
+            state.error = '';
+            state.loadedFor = '';
+            load(true);
+            if (done) done();
+        }).catch(function (e) {
+            state.error = plainError(e) + ' Change is shown here but may not be saved on the server.';
+            render();
+            toast(state.error, 'error');
+            if (done) done();
+        });
+    }
+    function closePopup() { var m = document.getElementById('prism-slot-options'); if (m) m.remove(); }
+    function popup(title, bodyHtml) {
+        closePopup();
+        var wrap = document.createElement('div');
+        wrap.id = 'prism-slot-options';
+        wrap.style.cssText = 'position:fixed;inset:0;z-index:450;background:rgba(2,6,23,.55);display:flex;align-items:center;justify-content:center;padding:14px';
+        wrap.innerHTML = '<div class="glass-card" style="background:#fff;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:24px;padding:20px">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:17px;font-weight:900">' + esc(title) + '</div>' +
+            '<button type="button" id="prism-slot-popup-close" class="appt-btn" style="padding:8px 12px">Close</button></div>' + bodyHtml + '</div>';
+        document.body.appendChild(wrap);
+        document.getElementById('prism-slot-popup-close').onclick = closePopup;
+        wrap.addEventListener('click', function (e) { if (e.target === wrap) closePopup(); });
+        return wrap;
+    }
+    function slotOptions(x) {
+        if (!x) return;
+        var label = statusLabel(x);
+        var affected = state.affected.filter(function (a) { return String(a.time).slice(0, 5) === String(x.time).slice(0, 5); });
+        var body = '<div style="font-size:12px;font-weight:700;opacity:.7;margin:8px 0 14px">' + esc(fmtDate(state.date)) + ' &middot; ' + label + ' &middot; Booked ' + x.booked + ' / ' + x.capacity + '</div>' +
+            '<div style="display:grid;gap:8px">';
+        if (label === 'Open') body += '<button type="button" id="prism-slot-book" class="appt-btn" style="padding:13px;background:#037fc0;color:#fff">Book Appointment</button>' +
+            '<button type="button" id="prism-slot-engage" class="appt-btn" style="padding:13px;background:#f59e0b;color:#fff">Mark Engaged / Hide Slot</button>';
+        if (label === 'Engaged' || label === 'Closed') body += '<button type="button" id="prism-slot-release" class="appt-btn" style="padding:13px;background:#16a34a;color:#fff">Release Slot / Make Available</button>';
+        if (label === 'Open' || label === 'Full') body += '<button type="button" id="prism-slot-close-one" class="appt-btn" style="padding:13px;background:#dc2626;color:#fff">Close This Slot</button>';
+        if (affected.length) body += '<button type="button" id="prism-slot-message-slot" class="appt-btn" style="padding:13px;background:#22c55e;color:#fff">Message Patients of This Slot (' + affected.length + ')</button>';
+        body += '</div><div style="font-size:11px;font-weight:700;opacity:.65;margin-top:12px">Engaged and closed slots are hidden from patients on the website.</div>';
+        var wrap = popup(fmt(x.time) + ' Slot', body);
+        var book = wrap.querySelector('#prism-slot-book');
+        if (book) book.onclick = function () { closePopup(); if (window.PrismAppt && PrismAppt.openQuickBook) PrismAppt.openQuickBook(null, state.date, x.time); };
+        var engage = wrap.querySelector('#prism-slot-engage');
+        if (engage) engage.onclick = function () {
+            saveEntry({ date: state.date, time: x.time, status: 'engaged', open: false, capacity: x.capacity || 3, doctor: '', branch: x.branch || '', note: 'Engaged / hidden from website' }, function () { closePopup(); toast('Slot marked Engaged. Patients will not see this slot.'); });
+        };
+        var release = wrap.querySelector('#prism-slot-release');
+        if (release) release.onclick = function () {
+            saveEntry({ date: state.date, time: x.time, status: 'open', open: true, capacity: x.capacity || 3, doctor: '', branch: x.branch || '', note: '' }, function () { closePopup(); toast('Slot is available for website booking.'); });
+        };
+        var closeOne = wrap.querySelector('#prism-slot-close-one');
+        if (closeOne) closeOne.onclick = function () {
+            saveEntry({ date: state.date, time: x.time, status: 'closed', open: false, capacity: x.capacity || 3, doctor: '', branch: x.branch || '', note: 'Slot closed' }, function () {
+                closePopup();
+                toast('Slot closed for website booking.');
+                if (affected.length) showMessagePatients('closed', affected);
+            });
+        };
+        var msg = wrap.querySelector('#prism-slot-message-slot');
+        if (msg) msg.onclick = function () { showMessagePatients('closed', affected); };
+    }
+    function messageText(a, kind) {
+        return 'Namaste ' + (a.patientName || '') + ', Prism Physiotherapy se suchna hai. ' + fmtDate(state.date) + ' ko ' + fmt(a.time) + ' par aapki appointment hai. ' +
+            (kind === 'closed' ? 'Kisi karan se clinic us samay band rahega. Kripya naye samay ke liye clinic ko call/WhatsApp karke appointment dobara confirm karein. Asuvidha ke liye kshama karein.' : 'Kripya apni appointment confirm karein. Dhanyavaad.');
+    }
+    function showMessagePatients(kind, list) {
+        var patients = list || state.affected;
+        if (!patients.length) { toast('No appointments on this day.', 'warning'); return; }
+        var body = '<div style="font-size:12px;font-weight:700;opacity:.7;margin:8px 0 14px">Message har patient ko alag WhatsApp par jayega. Button dabane par hi message khulega, apne aap send nahi hoga.</div><div style="display:grid;gap:8px">' +
+            patients.map(function (a, i) {
+                var phone = String(a.phone || '').replace(/\D/g, '').slice(-10);
+                var href = phone.length === 10 ? 'https://wa.me/91' + phone + '?text=' + encodeURIComponent(messageText(a, kind)) : '#';
+                return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border:1px solid rgba(100,116,139,.25);border-radius:14px">' +
+                    '<div><div style="font-size:13px;font-weight:900">' + esc(a.patientName || 'Patient') + '</div>' +
+                    '<div style="font-size:11px;font-weight:700;opacity:.65">' + fmt(a.time) + (a.doctor ? ' &middot; ' + esc(a.doctor) : '') + (phone ? ' &middot; ' + esc(phone) : ' &middot; No mobile number') + '</div></div>' +
+                    (phone.length === 10 ? '<a href="' + href + '" target="_blank" rel="noopener" class="appt-btn" style="padding:10px 13px;background:#22c55e;color:#fff;text-decoration:none">WhatsApp</a>' : '<span style="font-size:11px;font-weight:900;opacity:.6">No Number</span>') +
+                    '</div>';
+            }).join('') + '</div>' +
+            '<button type="button" id="prism-slot-copy-message" class="appt-btn" style="width:100%;padding:12px;margin-top:12px">Copy Message</button>';
+        var wrap = popup('Message Patients - ' + fmtDate(state.date), body);
+        var copy = wrap.querySelector('#prism-slot-copy-message');
+        if (copy) copy.onclick = function () {
+            var text = messageText(patients[0], kind);
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('Message copied'); });
+            else toast(text, 'info');
+        };
+    }
+    function toggleDay() {
+        if (state.dayClosed) {
+            saveEntry({ date: state.date, time: 'ALL', status: 'open', open: true, capacity: 3, doctor: '', branch: '', note: '' }, function () { toast('Day opened for website booking.'); });
+            return;
+        }
+        var proceed = function () {
+            saveEntry({ date: state.date, time: 'ALL', status: 'closed', open: false, capacity: 0, doctor: '', branch: '', note: 'Clinic closed / holiday' }, function () {
+                toast('Day closed for website booking.');
+                if (state.affected.length) showMessagePatients('closed');
+            });
+        };
+        if (state.affected.length) {
+            var body = '<div style="font-size:13px;font-weight:700;margin:10px 0 14px">Is din ' + state.affected.length + ' appointment(s) pehle se hain. Day close karne ke baad un sab patients ko message karne ka option milega.</div>' +
+                '<div style="display:grid;gap:8px"><button type="button" id="prism-day-close-confirm" class="appt-btn" style="padding:13px;background:#dc2626;color:#fff">Close Day and Message Patients</button>' +
+                '<button type="button" id="prism-day-close-only" class="appt-btn" style="padding:13px">Close Day Only</button></div>';
+            var wrap = popup('Close ' + fmtDate(state.date) + '?', body);
+            wrap.querySelector('#prism-day-close-confirm').onclick = function () { closePopup(); proceed(); };
+            wrap.querySelector('#prism-day-close-only').onclick = function () {
+                closePopup();
+                saveEntry({ date: state.date, time: 'ALL', status: 'closed', open: false, capacity: 0, doctor: '', branch: '', note: 'Clinic closed / holiday' }, function () { toast('Day closed for website booking.'); });
+            };
+        } else proceed();
+    }
+    function tick() {
+        var tab = document.getElementById('tab-appointments');
+        if (!tab || tab.classList.contains('section-hidden')) return;
+        removePanel();
+        var date = selectedDate();
+        if (date !== state.date || !state.slots.length) load(false);
+        else render();
+    }
+    document.addEventListener('click', function (e) {
+        var tab = document.getElementById('tab-appointments');
+        if (!tab || tab.classList.contains('section-hidden')) return;
+        var head = e.target.closest && e.target.closest('.appt-dayhead[data-drop-date]');
+        if (head) {
+            var hd = head.getAttribute('data-drop-date');
+            if (window.PrismAppt && PrismAppt.setSelectedDate) PrismAppt.setSelectedDate(hd);
+            state.date = hd; state.loadedFor = ''; setTimeout(function () { load(true); }, 30);
+            return;
+        }
+        var cell = e.target.closest && e.target.closest('.appt-cell[data-drop-date][data-drop-time]');
+        if (!cell || !tab.contains(cell)) return;
+        var block = e.target.closest('.appt-block');
+        if (block && !block.classList.contains('prism-engaged-block')) return;
+        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+        var date = cell.getAttribute('data-drop-date'), time = cell.getAttribute('data-drop-time');
+        if (date !== state.date) {
+            if (window.PrismAppt && PrismAppt.setSelectedDate) PrismAppt.setSelectedDate(date);
+            state.date = date; state.slots = defaultSlots(); state.loadedFor = '';
+            load(true);
+            setTimeout(function () { slotOptions(slotFor(time)); }, 60);
+        } else slotOptions(slotFor(time));
+    }, true);
+    window.openSlotControl = function () {
+        if (typeof switchTab === 'function') switchTab('appointments', document.getElementById('nav-btn-appointments'));
+        setTimeout(function () {
+            load(true);
+            var cal = document.querySelector('#tab-appointments .a2-cal');
+            if (cal) cal.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 250);
+    };
+    window.PrismSlotPanel = { load: load, messagePatients: showMessagePatients, state: state };
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(tick, 1200); setInterval(tick, 1500); });
+    setTimeout(tick, 1500);
+    setInterval(tick, 2000);
+})();
