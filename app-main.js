@@ -11513,7 +11513,7 @@ function openMidPackage() {
                     const usedAmt = (typeof p.usedValue === 'number') ? p.usedValue : (p._calcBilled !== undefined ? p._calcBilled : totalAmount); 
                     const billSub = `Used: ${(typeof p.usedSessions === 'number' ? p.usedSessions : sessionsCount)} sessions \u00B7 \u20B9${usedAmt.toLocaleString('en-IN')}` + (wallet > 0 ? ` \u00B7 Wallet \u20B9${wallet.toLocaleString('en-IN')}` : '') + (p.outstandingDue > 0 ? ` \u00B7 Due \u20B9${p.outstandingDue.toLocaleString('en-IN')}` : '');
                     billTotals.count++;
-                    billTotals.received += (typeof p.paidIn === 'number' ? p.paidIn : received.total);
+                    billTotals.received += Math.max(typeof p.paidIn === 'number' ? p.paidIn : 0, received.total || 0, p._calcPaid || 0);
                     billTotals.wallet += wallet;
                     billTotals.due += toNum(p.outstandingDue);
                     bHtml += `<tr class="hover:bg-slate-50/50" data-patient="${name}">
@@ -11523,7 +11523,7 @@ function openMidPackage() {
                                 </td>
                                 <td class="p-5 font-black text-xs prism-patient-id hidden lg:table-cell">${p.id}</td>
                                 <td class="p-5">
-                                    <div class="text-base sm:text-lg font-black text-indigo-600 dark:text-indigo-400 leading-tight">\u20B9${(typeof p.paidIn === 'number' ? p.paidIn : received.total).toLocaleString('en-IN')}</div>
+                                    <div class="text-base sm:text-lg font-black text-indigo-600 dark:text-indigo-400 leading-tight">\u20B9${Math.max(typeof p.paidIn === 'number' ? p.paidIn : 0, received.total || 0, p._calcPaid || 0).toLocaleString('en-IN')}</div>
                                     <div class="text-[10px] font-bold text-slate-400 dark:text-slate-500 mt-0.5">${billSub}</div>
                                 </td>
                                 <td class="p-5 text-center">
