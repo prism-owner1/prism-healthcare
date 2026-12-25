@@ -328,7 +328,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const isHidden = input.type === 'password';
     input.type = isHidden ? 'text' : 'password';
     icon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
-    lucide.createIcons();
+    if(window.lucide)lucide.createIcons();
 }
 
         function purgePlaintextCredentials() {
@@ -2927,85 +2927,88 @@ document.addEventListener('click', function(e) {
         function getCurrentUserProfile() {
             const user = getCurrentUser();
             const normUser = String(user || '').toLowerCase().trim();
-
-            
-            if (window.doctorsList && Array.isArray(window.doctorsList)) {
-                const doc = window.doctorsList.find(d => 
-                    d && String(d.username || '').toLowerCase().trim() === normUser
-                );
-                if (doc && (doc.displayName || doc.name)) {
-                    const profile = {
-                        username: doc.username || user,
-                        displayName: doc.displayName || doc.name,
-                        name: doc.displayName || doc.name,
-                        role: doc.role || (normUser === 'admin' ? 'Admin' : 'Doctor'),
-                        registrationNo: doc.registrationNo || ''
-                    };
-                    try {
-                        localStorage.setItem('prism_user_profile', JSON.stringify(profile));
-                        localStorage.setItem('prism_user_profile_' + normUser, JSON.stringify(profile));
-                    } catch (e) {}
-                    return profile;
+            const userKey = normUser.replace(/[^a-z0-9]/g, '');
+            let stored = null;
+            try {
+                const userRaw = localStorage.getItem('prism_user_profile_' + normUser);
+                if (userRaw) stored = JSON.parse(userRaw);
+                if (!stored || typeof stored !== 'object') {
+                    const raw = localStorage.getItem('prism_user_profile') || sessionStorage.getItem('prism_user_profile');
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === 'object' && (!parsed.username || String(parsed.username).toLowerCase().replace(/[^a-z0-9]/g, '') === userKey)) stored = parsed;
+                    }
                 }
-            }
-
-            
+            } catch (e) {}
+            const adminLike = function (p) {
+                if (!p || typeof p !== 'object') return false;
+                const f = p.isAdmin;
+                if (f === true || f === 1 || /^(true|yes|y|1|admin|administrator|owner)$/.test(String(f || '').toLowerCase().trim())) return true;
+                const r = String(p.role || '').toLowerCase().replace(/[_-]+/g, ' ').trim();
+                if (!/\b(non admin|not admin|no admin)\b/.test(r) && !( /\bassistant\b/.test(r) && !/\b(owner|director|proprietor|super admin)\b/.test(r)) && /\b(admin|administrator|superadmin|super admin|owner|proprietor|director|founder)\b/.test(r)) return true;
+                const perms = Array.isArray(p.permissions) ? p.permissions : (typeof p.permissions === 'string' ? p.permissions.split(/[,;|]/) : []);
+                return perms.some(x => /^(admin|administrator|owner|all|full access|all access|settings|finance)$/.test(String(x || '').toLowerCase().replace(/[_-]+/g, ' ').trim()));
+            };
+            const mergeProfile = function (found) {
+                const merged = Object.assign({}, stored || {}, found || {});
+                if (adminLike(stored) || adminLike(found)) {
+                    merged.isAdmin = true;
+                    if (adminLike(stored) && stored.role) merged.role = stored.role;
+                    if ((!merged.permissions || !merged.permissions.length) && stored && stored.permissions) merged.permissions = stored.permissions;
+                }
+                try {
+                    localStorage.setItem('prism_user_profile', JSON.stringify(merged));
+                    localStorage.setItem('prism_user_profile_' + normUser, JSON.stringify(merged));
+                } catch (e) {}
+                return merged;
+            };
             if (window.rawUsers && Array.isArray(window.rawUsers)) {
                 for (const u of window.rawUsers) {
                     if (Array.isArray(u)) {
-                        if (String(u[0] || '').toLowerCase().trim() === normUser) {
-                            const profile = {
+                        if (String(u[0] || '').toLowerCase().replace(/[^a-z0-9]/g, '') === userKey) {
+                            const rowAdmin = u.some(c => /^(admin|administrator|super admin|owner|proprietor|director|founder)$/.test(String(c || '').toLowerCase().replace(/[_-]+/g, ' ').trim()));
+                            return mergeProfile({
                                 username: u[0],
                                 displayName: u[3] || u[0],
                                 name: u[3] || u[0],
                                 role: u[2] || (normUser === 'admin' ? 'Admin' : 'Doctor'),
+                                isAdmin: rowAdmin,
+                                permissions: u[4] || [],
                                 registrationNo: u[8] || ''
-                            };
-                            try {
-                                localStorage.setItem('prism_user_profile', JSON.stringify(profile));
-                                localStorage.setItem('prism_user_profile_' + normUser, JSON.stringify(profile));
-                            } catch (e) {}
-                            return profile;
+                            });
                         }
                     } else if (u && typeof u === 'object') {
-                        if (String(u.username || '').toLowerCase().trim() === normUser) {
-                            const profile = {
+                        if (String(u.username || '').toLowerCase().replace(/[^a-z0-9]/g, '') === userKey) {
+                            return mergeProfile({
                                 username: u.username,
                                 displayName: u.displayName || u.name || u.username,
                                 name: u.name || u.displayName || u.username,
                                 role: u.role || (normUser === 'admin' ? 'Admin' : 'Doctor'),
+                                isAdmin: u.isAdmin,
+                                permissions: u.permissions || [],
                                 registrationNo: u.registrationNo || ''
-                            };
-                            try {
-                                localStorage.setItem('prism_user_profile', JSON.stringify(profile));
-                                localStorage.setItem('prism_user_profile_' + normUser, JSON.stringify(profile));
-                            } catch (e) {}
-                            return profile;
+                            });
                         }
                     }
                 }
             }
-
-            
-            try {
-                const userRaw = localStorage.getItem('prism_user_profile_' + normUser);
-                if (userRaw) {
-                    const parsed = JSON.parse(userRaw);
-                    if (parsed && typeof parsed === 'object') return parsed;
+            if (window.doctorsList && Array.isArray(window.doctorsList)) {
+                const doc = window.doctorsList.find(d =>
+                    d && String(d.username || '').toLowerCase().replace(/[^a-z0-9]/g, '') === userKey
+                );
+                if (doc && (doc.displayName || doc.name)) {
+                    return mergeProfile({
+                        username: doc.username || user,
+                        displayName: doc.displayName || doc.name,
+                        name: doc.displayName || doc.name,
+                        role: (stored && stored.role) || doc.role || (normUser === 'admin' ? 'Admin' : 'Doctor'),
+                        isAdmin: doc.isAdmin,
+                        permissions: doc.permissions || [],
+                        registrationNo: doc.registrationNo || ''
+                    });
                 }
-                const raw = localStorage.getItem('prism_user_profile') || sessionStorage.getItem('prism_user_profile');
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (parsed && typeof parsed === 'object') {
-                        
-                        if (!parsed.username || String(parsed.username).toLowerCase().trim() === normUser) {
-                            return parsed;
-                        }
-                    }
-                }
-            } catch (e) {}
-
-            
+            }
+            if (stored && typeof stored === 'object') return stored;
             return {
                 username: user,
                 displayName: user.charAt(0).toUpperCase() + user.slice(1),
@@ -3025,12 +3028,29 @@ document.addEventListener('click', function(e) {
                 if (!/(non admin|not admin|no admin)/.test(role) && !(/assistant/.test(role) && !/(owner|director|proprietor|super admin)/.test(role)) && /(admin|administrator|superadmin|super admin|owner|proprietor|director|founder)/.test(role)) return true;
                 const perms = profile && profile.permissions;
                 const permList = Array.isArray(perms) ? perms : (typeof perms === 'string' ? perms.split(/[,;|]/) : []);
-                if (permList.some(p => /^(admin|administrator|owner|slot management|manage slots|slot control)$/.test(String(p || '').toLowerCase().replace(/[_-]+/g, ' ').trim()))) return true;
+                if (permList.some(p => /^(admin|administrator|owner|all|full access|all access|settings|finance|slot management|manage slots|slot control)$/.test(String(p || '').toLowerCase().replace(/[_-]+/g, ' ').trim()))) return true;
+                try {
+                    const storedRaw = localStorage.getItem('prism_user_profile_' + user) || localStorage.getItem('prism_user_profile') || sessionStorage.getItem('prism_user_profile');
+                    if (storedRaw) {
+                        const sp = JSON.parse(storedRaw);
+                        if (sp && (!sp.username || String(sp.username).toLowerCase().replace(/[^a-z0-9]/g, '') === userKey)) {
+                            const sf = sp.isAdmin;
+                            if (sf === true || sf === 1 || /^(true|yes|y|1|admin|administrator|owner)$/.test(String(sf || '').toLowerCase().trim())) return true;
+                            const sr = String(sp.role || '').toLowerCase().replace(/[_-]+/g, ' ').trim();
+                            if (!/\b(non admin|not admin|no admin)\b/.test(sr) && !( /\bassistant\b/.test(sr) && !/\b(owner|director|proprietor|super admin)\b/.test(sr)) && /\b(admin|administrator|superadmin|super admin|owner|proprietor|director|founder)\b/.test(sr)) return true;
+                            const spPerms = Array.isArray(sp.permissions) ? sp.permissions : (typeof sp.permissions === 'string' ? sp.permissions.split(/[,;|]/) : []);
+                            if (spPerms.some(p => /^(admin|administrator|owner|all|full access|all access|settings|finance)$/.test(String(p || '').toLowerCase().replace(/[_-]+/g, ' ').trim()))) return true;
+                        }
+                    }
+                } catch (e2) {}
                 if (window.rawUsers && Array.isArray(window.rawUsers)) {
                     const matchedUser = window.rawUsers.find(u => String(u.username || u[0] || '').toLowerCase().replace(/[^a-z0-9]/g, '') === userKey);
                     if (matchedUser) {
+                        if (Array.isArray(matchedUser) && matchedUser.some(c => /^(admin|administrator|super admin|owner|proprietor|director|founder)$/.test(String(c || '').toLowerCase().replace(/[_-]+/g, ' ').trim()))) return true;
                         const uRole = String(matchedUser.role || matchedUser[2] || '').toLowerCase().replace(/[_-]+/g, ' ').trim();
                         const uFlag = matchedUser.isAdmin;
+                        const uPerms = Array.isArray(matchedUser.permissions) ? matchedUser.permissions : (typeof (matchedUser.permissions || matchedUser[4]) === 'string' ? String(matchedUser.permissions || matchedUser[4]).split(/[,;|]/) : []);
+                        if (uPerms.some(p => /^(admin|administrator|owner|all|full access|all access|settings|finance)$/.test(String(p || '').toLowerCase().replace(/[_-]+/g, ' ').trim()))) return true;
                         if (uFlag === true || uFlag === 1 || /^(true|yes|y|1|admin|administrator|owner)$/.test(String(uFlag || '').toLowerCase().trim())) return true;
                         if (!/(non admin|not admin|no admin)/.test(uRole) && !(/assistant/.test(uRole) && !/(owner|director|proprietor|super admin)/.test(uRole)) && /(admin|administrator|superadmin|super admin|owner|proprietor|director|founder)/.test(uRole)) return true;
                     }
@@ -7448,7 +7468,7 @@ renderTables();
             document.getElementById('bd-title').innerText = branchLabels[branch] || branch;
             document.getElementById('bd-total').innerText = `Total: ₹${total.toLocaleString()}`;
             document.getElementById('branch-detail-modal').classList.remove('hidden');
-            lucide.createIcons();
+            if(window.lucide)lucide.createIcons();
         }
 
         function closeBranchDetailModal() {
@@ -7759,7 +7779,7 @@ renderTables();
                 }).join('');
             }
             document.getElementById('case-modal').classList.remove('hidden');
-            lucide.createIcons();
+            if(window.lucide)lucide.createIcons();
         }
 
         function closeCaseModal() {
@@ -10015,7 +10035,8 @@ function openMidPackage() {
             
             if (id === 'finance' && typeof isAdmin === 'function' && !isAdmin()) {
                 if (typeof showToast === 'function') {
-                    showToast("Access Denied: Only administrators can view Finance.", "error");
+                    const _fp = (typeof getCurrentUserProfile === 'function') ? getCurrentUserProfile() : null;
+                    showToast("Access Denied: Only administrators can view Finance. Signed in as " + ((_fp && _fp.username) || getCurrentUser()) + " (role: " + ((_fp && _fp.role) || "not set") + ").", "error");
                 }
                 id = 'overview';
                 btn = null;
@@ -14081,7 +14102,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             btn.innerHTML = billEditMode ?
                 `<i data-lucide="check" class="w-4 h-4"></i> Done Editing` :
                 `<i data-lucide="pencil" class="w-4 h-4"></i> Edit Bill`;
-            lucide.createIcons();
+            if(window.lucide)lucide.createIcons();
         }
 
         let selectedBillPatientName = "";
@@ -14928,7 +14949,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             }
             requestAnimationFrame(() => adjustBillScale());
             setTimeout(() => {
-                lucide.createIcons();
+                if(window.lucide)lucide.createIcons();
                 adjustBillScale();
             }, 300);
             
@@ -15775,7 +15796,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family:Inter,sans-
                 if (typeof updateScreensaverIdleUI === 'function') updateScreensaverIdleUI();
                 menu.classList.remove('hidden');
                 if (window.lucide && typeof lucide.createIcons === 'function') {
-                    lucide.createIcons();
+                    if(window.lucide)lucide.createIcons();
                 }
             } else {
                 menu.classList.add('hidden');
@@ -15801,7 +15822,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family:Inter,sans-
                 localStorage.setItem('prism_sidebar_collapsed', isCollapsed ? 'true' : 'false');
             } catch(e) {}
             if (window.lucide && typeof lucide.createIcons === 'function') {
-                lucide.createIcons();
+                if(window.lucide)lucide.createIcons();
             }
         }
         window.toggleSidebarCollapse = toggleSidebarCollapse;
@@ -17332,7 +17353,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family:Inter,sans-
             const card = document.getElementById('reg-expenditure-card');
             if (!card) return;
             const hideFin = typeof window.shouldHideFinancialsForCurrentUser === 'function' && window.shouldHideFinancialsForCurrentUser();
-            if (!isAdmin() || hideFin) {
+            if (hideFin) {
                 card.classList.add('hidden');
                 return;
             }
@@ -19109,7 +19130,7 @@ Team *Prism Physiotherapy*`;
     if (document.getElementById('mp-split-upi')) document.getElementById('mp-split-upi').value = 0;
     if (document.getElementById('mp-split-row')) document.getElementById('mp-split-row').classList.add('hidden');
     document.getElementById('markpaid-modal').classList.remove('hidden');
-    lucide.createIcons();
+    if(window.lucide)lucide.createIcons();
 
     
     const isRecentlySettled = p._recentSettlementTime && (Date.now() - p._recentSettlementTime < 180000);
@@ -23174,7 +23195,7 @@ if (localStorage.getItem('prism_unlocked') === '1') {
         document.getElementById('wa-send-label').innerText = sendLabel || 'Send';
 
         overlay.classList.add('show');
-        lucide.createIcons();
+        if(window.lucide)lucide.createIcons();
     };
 
     window.closeWaPopup = function() { overlay.classList.remove('show'); };
