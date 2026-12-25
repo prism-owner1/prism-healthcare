@@ -343,25 +343,41 @@ document.addEventListener('DOMContentLoaded', function() {
                 localStorage.removeItem('prism_device_pin');
             } catch (e) {}
         }
+        function sessionTokenOwnerKey(user) {
+            return String(user || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        }
         function storeSessionToken(result, user) {
             try {
                 const token = result && result.sessionToken;
                 if (!token || !user) return;
                 const norm = String(user).toLowerCase().trim();
+                const key = sessionTokenOwnerKey(user);
                 localStorage.setItem('prism_session_token_' + norm, token);
+                if (key) localStorage.setItem('prism_session_token_' + key, token);
                 localStorage.setItem('prism_session_token', token);
                 localStorage.setItem('prism_session_token_user', norm);
-                if (result.sessionExpiresAt) localStorage.setItem('prism_session_exp_' + norm, String(result.sessionExpiresAt));
+                if (result.sessionExpiresAt) {
+                    localStorage.setItem('prism_session_exp_' + norm, String(result.sessionExpiresAt));
+                    if (key) localStorage.setItem('prism_session_exp_' + key, String(result.sessionExpiresAt));
+                }
             } catch (e) {}
         }
         function getStoredSessionTokenRaw(user, allowLegacyGlobal) {
             try {
                 const norm = String(user || '').toLowerCase().trim();
+                const key = sessionTokenOwnerKey(user);
                 if (norm) {
-                    const perUser = localStorage.getItem('prism_session_token_' + norm);
+                    const perUser = (key ? localStorage.getItem('prism_session_token_' + key) : '') || localStorage.getItem('prism_session_token_' + norm);
                     if (perUser) return perUser;
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const k = localStorage.key(i) || '';
+                        if (k.indexOf('prism_session_token_') === 0 && k !== 'prism_session_token_user' && sessionTokenOwnerKey(k.slice(20)) === key && key) {
+                            const found = localStorage.getItem(k);
+                            if (found) return found;
+                        }
+                    }
                     const owner = String(localStorage.getItem('prism_session_token_user') || '').toLowerCase().trim();
-                    if (owner === norm) return localStorage.getItem('prism_session_token') || '';
+                    if (owner === norm || (key && sessionTokenOwnerKey(owner) === key)) return localStorage.getItem('prism_session_token') || '';
                     return allowLegacyGlobal && !owner ? (localStorage.getItem('prism_session_token') || '') : '';
                 }
                 return localStorage.getItem('prism_session_token') || '';
@@ -376,11 +392,17 @@ document.addEventListener('DOMContentLoaded', function() {
         function clearSessionToken(user) {
             try {
                 const norm = String(user || '').toLowerCase().trim();
+                const key = sessionTokenOwnerKey(user);
                 if (norm) {
-                    localStorage.removeItem('prism_session_token_' + norm);
-                    localStorage.removeItem('prism_session_exp_' + norm);
+                    const keys = [];
+                    for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+                    keys.forEach(k => {
+                        if (!k) return;
+                        if ((k.indexOf('prism_session_token_') === 0 && k !== 'prism_session_token_user' && sessionTokenOwnerKey(k.slice(20)) === key) ||
+                            (k.indexOf('prism_session_exp_') === 0 && sessionTokenOwnerKey(k.slice(18)) === key)) localStorage.removeItem(k);
+                    });
                 }
-                if (!norm || String(localStorage.getItem('prism_session_token_user') || '').toLowerCase().trim() === norm) { localStorage.removeItem('prism_session_token'); localStorage.removeItem('prism_session_token_user'); }
+                if (!norm || sessionTokenOwnerKey(localStorage.getItem('prism_session_token_user')) === key) { localStorage.removeItem('prism_session_token'); localStorage.removeItem('prism_session_token_user'); }
             } catch (e) {}
         }
         let _refreshSessionInflight = null;
@@ -4585,7 +4607,7 @@ document.addEventListener('click', function(e) {
                     throw new Error('Server returned an invalid response (check deployment/access settings)');
                 }
                 if (json.status === 'error') throw new Error(json.message || 'Server action failed');
-                if (json.sessionToken && (_act === 'refreshSession' || _act === 'fetchCommissionRules')) storeSessionToken(json, activeUser);
+                if (json.sessionToken && (!json.username || sessionTokenOwnerKey(json.username) === sessionTokenOwnerKey(activeUser))) storeSessionToken(json, json.username || activeUser);
                 
                 
                 if (!_isRead) {

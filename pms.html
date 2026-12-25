@@ -3886,7 +3886,7 @@ autofocus
 <div id="live-date-text" class="text-[9px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mb-0.5"></div>
 
 <div id="live-time-text" class="text-base font-black text-slate-900 dark:text-slate-100 tracking-wider"></div>
-<div id="pms-version-marker" class="text-[8px] font-black uppercase tracking-widest text-slate-400 mt-1">v25Dec-FINAL64</div>
+<div id="pms-version-marker" class="text-[8px] font-black uppercase tracking-widest text-slate-400 mt-1">v25Dec-FINAL65</div>
 </div>
 
 <div class="sidebar-bottom-collapsed hidden flex-col items-center justify-center p-2.5 bg-gradient-to-br from-indigo-50/60 to-emerald-50/30 dark:from-slate-900 dark:to-indigo-950/30 rounded-2xl border border-indigo-100/70 dark:border-slate-800 shadow-sm cursor-pointer" onclick="toggleSidebarCollapse()" title="Clinical Cloud Active (Click to expand)">
@@ -8445,14 +8445,14 @@ style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));">
     window.openInsights = function () {
       if (window.PrismInsights && window.PrismInsights.open) { window.PrismInsights.open(); return; }
       var sc = document.createElement('script');
-      sc.src = 'insights.js?v=FINAL64';
+      sc.src = 'insights.js?v=FINAL65';
       sc.onload = function () { if (window.PrismInsights) window.PrismInsights.open(); };
       sc.onerror = function () { alert('Insights file is missing. Please upload insights.js with pms.html.'); };
       document.body.appendChild(sc);
     };
     </script>
-<script defer src="app-main.js?v=FINAL64"></script>
-<script defer src="notifications.js?v=FINAL64"></script>
+<script defer src="app-main.js?v=FINAL65"></script>
+<script defer src="notifications.js?v=FINAL65"></script>
 
 <script>
 
@@ -12268,7 +12268,7 @@ html.prism-boot-auth #lock-screen{display:none!important}
 #prism-screensaver .ss-logo-pill img{height:52px;width:auto;display:block}
 #prism-screensaver .ss-clock{margin-top:44px;font-size:clamp(72px,13vw,132px);font-weight:800;letter-spacing:-2px;line-height:1}
 #prism-screensaver .ss-ampm{font-size:.32em;font-weight:700;letter-spacing:1px;color:#1e40af;margin-left:10px}
-#prism-screensaver .ss-date{margin-top:14px;font-size:clamp(17px,2.6vw,23px);font-weight:600;color:#475569}
+#prism-screensaver .ss-date{margin-top:14px;font-size:clamp(14px,2vw,18px);font-weight:600;color:#64748b}
 #prism-screensaver .ss-tagline{margin-top:30px;font-size:clamp(19px,3vw,27px);font-weight:700;color:#334155}
 #prism-screensaver .ss-cards{margin-top:38px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
 #prism-screensaver .ss-card{background:rgba(255,255,255,.82);border:1px solid #e2e8f0;border-radius:20px;padding:18px 28px;min-width:220px;box-shadow:0 14px 34px rgba(15,23,42,.08)}
@@ -12287,12 +12287,6 @@ html.prism-boot-auth #lock-screen{display:none!important}
 <div class="ss-logo-pill"><img loading="lazy" decoding="async" src="https://prismhealthcare.in/prism1.png" alt="Prism Physiotherapy" onerror="this.onerror=null;this.src='prism1.png'"></div>
 <div class="ss-clock"><span id="ss-time">--:--</span><span class="ss-ampm" id="ss-ampm"></span></div>
 <div class="ss-date" id="ss-date"></div>
-<div class="ss-tagline">Transforming Pain into Power</div>
-<div class="ss-cards" id="ss-cards" style="display:none">
-<div class="ss-card"><div class="ss-label">Today's Appointments</div><div class="ss-value" id="ss-total">-</div><div class="ss-sub" id="ss-total-sub"></div></div>
-<div class="ss-card" id="ss-next-card"><div class="ss-label">Next Appointment</div><div class="ss-value" id="ss-next">-</div><div class="ss-sub" id="ss-next-sub"></div></div>
-</div>
-<div class="ss-tap">Tap anywhere to return</div>
 </main>
 </div>
 <script id="prism-screensaver-script">
@@ -12319,37 +12313,18 @@ html.prism-boot-auth #lock-screen{display:none!important}
     }
     return false;
   }
-  function fmtTime(t){
-    var m=String(t||'').match(/^(\d{1,2}):(\d{2})/); if(!m) return t||'-';
-    var h=+m[1], ap=h>=12?'PM':'AM', h12=h%12||12;
-    return h12+':'+m[2]+' '+ap;
-  }
   function tick(){
     var now=new Date(), h=now.getHours(), m=now.getMinutes();
     document.getElementById('ss-time').textContent=(h%12||12)+':'+(m<10?'0':'')+m;
     document.getElementById('ss-ampm').textContent=h>=12?'PM':'AM';
     document.getElementById('ss-date').textContent=now.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   }
-  function fillCards(){
-    var cards=document.getElementById('ss-cards');
-    try{
-      var s=(window.PrismAppt&&PrismAppt.getTodaySummary)?PrismAppt.getTodaySummary():null;
-      if(!s){ cards.style.display='none'; return; }
-      cards.style.display='flex';
-      document.getElementById('ss-total').textContent=s.total;
-      document.getElementById('ss-total-sub').textContent=s.completed+' completed \u00B7 '+s.remaining+' remaining';
-      var nc=document.getElementById('ss-next-card');
-      if(s.next){ nc.style.display=''; document.getElementById('ss-next').textContent=fmtTime(s.next.time);
-        document.getElementById('ss-next-sub').textContent=[s.next.type,s.next.doctor].filter(Boolean).join(' \u00B7 '); }
-      else { nc.style.display='none'; }
-    }catch(e){ cards.style.display='none'; }
-  }
   function show(){
     if(showing || !unlocked()){ arm(); return; }
     if(busy()){ arm(30000); return; }
-    showing=true; tick(); fillCards();
+    showing=true; tick();
     el.classList.add('show'); el.setAttribute('aria-hidden','false');
-    clockTimer=setInterval(function(){ tick(); fillCards(); },30000);
+    clockTimer=setInterval(tick,1000);
   }
   function hide(){
     if(!showing) return;
@@ -12360,8 +12335,11 @@ html.prism-boot-auth #lock-screen{display:none!important}
     clearTimeout(timer);
     timer=setTimeout(show, ms||IDLE_MS);
   }
-  function activity(){
-    if(showing){ hide(); return; }
+  function activity(ev){
+    if(showing){
+      if(ev && (ev.type==='pointerdown' || ev.type==='keydown' || ev.type==='touchstart')) hide();
+      return;
+    }
     arm();
   }
   ['pointerdown','pointermove','keydown','touchstart','wheel','scroll'].forEach(function(ev){
