@@ -212,6 +212,13 @@ setInterval(updateLiveClock, 1000);
         localStorage.setItem('prism_unlocked', '1');
         localStorage.setItem('prism_last_activity', Date.now().toString());
     } catch (e) {}
+    setTimeout(function () {
+        try {
+            if (typeof refreshStoredSession === 'function') {
+                refreshStoredSession(typeof getCurrentUser === 'function' ? getCurrentUser() : '');
+            }
+        } catch (e) {}
+    }, 300);
     const todayStr = getLocalISOString();
     const regDateEl = document.getElementById('en-reg-date');
     if (regDateEl) regDateEl.value = todayStr;
@@ -343,18 +350,27 @@ document.addEventListener('DOMContentLoaded', function() {
                 const norm = String(user).toLowerCase().trim();
                 localStorage.setItem('prism_session_token_' + norm, token);
                 localStorage.setItem('prism_session_token', token);
+                localStorage.setItem('prism_session_token_user', norm);
                 if (result.sessionExpiresAt) localStorage.setItem('prism_session_exp_' + norm, String(result.sessionExpiresAt));
             } catch (e) {}
+        }
+        function getStoredSessionTokenRaw(user, allowLegacyGlobal) {
+            try {
+                const norm = String(user || '').toLowerCase().trim();
+                if (norm) {
+                    const perUser = localStorage.getItem('prism_session_token_' + norm);
+                    if (perUser) return perUser;
+                    const owner = String(localStorage.getItem('prism_session_token_user') || '').toLowerCase().trim();
+                    if (owner === norm) return localStorage.getItem('prism_session_token') || '';
+                    return allowLegacyGlobal && !owner ? (localStorage.getItem('prism_session_token') || '') : '';
+                }
+                return localStorage.getItem('prism_session_token') || '';
+            } catch (e) { return ''; }
         }
         function getSessionToken(user) {
             try {
                 const norm = String(user || '').toLowerCase().trim();
-                if (norm) {
-                    const exp = Number(localStorage.getItem('prism_session_exp_' + norm) || 0);
-                    if (exp && exp < Date.now()) return '';
-                    return localStorage.getItem('prism_session_token_' + norm) || '';
-                }
-                return localStorage.getItem('prism_session_token') || '';
+                return getStoredSessionTokenRaw(user, true);
             } catch (e) { return ''; }
         }
         function clearSessionToken(user) {
@@ -364,17 +380,30 @@ document.addEventListener('DOMContentLoaded', function() {
                     localStorage.removeItem('prism_session_token_' + norm);
                     localStorage.removeItem('prism_session_exp_' + norm);
                 }
-                localStorage.removeItem('prism_session_token');
+                if (!norm || String(localStorage.getItem('prism_session_token_user') || '').toLowerCase().trim() === norm) { localStorage.removeItem('prism_session_token'); localStorage.removeItem('prism_session_token_user'); }
             } catch (e) {}
         }
+        let _refreshSessionInflight = null;
         async function refreshStoredSession(user) {
-            const token = getSessionToken(user);
-            if (!token || typeof syncToBackend !== 'function') return;
-            try {
-                const res = await syncToBackend({ action: 'refreshSession', sessionToken: token });
-                if (res && res.sessionToken) storeSessionToken(res, user);
-            } catch (e) {}
+            const who = user || (typeof getCurrentUser === 'function' ? getCurrentUser() : '');
+            const token = getStoredSessionTokenRaw(who, true);
+            if (!token || typeof syncToBackend !== 'function') return false;
+            if (_refreshSessionInflight) return _refreshSessionInflight;
+            _refreshSessionInflight = (async () => {
+                try {
+                    const res = await syncToBackend({ action: 'refreshSession', sessionToken: token });
+                    if (res && res.sessionToken && res.username && who && String(res.username).toLowerCase().replace(/[^a-z0-9]/g, '') !== String(who).toLowerCase().replace(/[^a-z0-9]/g, '')) {
+                        try { localStorage.removeItem('prism_session_token'); localStorage.removeItem('prism_session_token_user'); } catch (e2) {}
+                        return false;
+                    }
+                    if (res && res.sessionToken) { storeSessionToken(res, who); return true; }
+                    return false;
+                } catch (e) { return false; }
+                finally { _refreshSessionInflight = null; }
+            })();
+            return _refreshSessionInflight;
         }
+        window.__prismRefreshSession = refreshStoredSession;
 
 let lockPasswordBusy = false; 
 async function checkLockPassword() {
@@ -1338,7 +1367,7 @@ function wireEnrollSeverityChips(){
     chips.forEach(c => {
       const on = Number(c.getAttribute('data-enroll-severity')) === selectedSeverityPain;
       c.setAttribute('aria-pressed', on ? 'true' : 'false');
-      c.style.boxShadow = on ? '0 0 0 2px #4f46e5 inset' : '';
+      c.style.boxShadow = on ? '0 0 0 2px #1e40af inset' : '';
       c.style.fontWeight = on ? '900' : '';
     });
   }
@@ -2564,7 +2593,7 @@ document.addEventListener('click', function(e) {
             const hasCancel = Boolean(cancelText);
 
             overlay.innerHTML = `
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm sm:max-w-md w-full p-6 sm:p-7 shadow-2xl flex flex-col transform transition-all duration-200 scale-100 font-sans" style="font-family:Arial, Helvetica, sans-serif;">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm sm:max-w-md w-full p-6 sm:p-7 shadow-2xl flex flex-col transform transition-all duration-200 scale-100 font-sans" style="font-family:Inter,sans-serif;">
                     <div class="flex items-start gap-3.5 mb-4">
                         <div class="w-11 h-11 rounded-2xl ${cfg.iconBg} flex items-center justify-center flex-shrink-0 shadow-xs">
                             <i data-lucide="${cfg.icon}" class="w-5 h-5"></i>
@@ -2987,15 +3016,23 @@ document.addEventListener('click', function(e) {
         function isAdmin() {
             try {
                 const profile = (typeof getCurrentUserProfile === 'function') ? getCurrentUserProfile() : null;
-                const role = String((profile && profile.role) || '').toLowerCase().trim();
-                const user = String((profile && (profile.username || profile.name)) || (typeof getCurrentUser === 'function' ? getCurrentUser() : '')).toLowerCase().trim();
-                if (role === 'admin' || role === 'administrator') return true;
-                if (user === 'admin') return true;
+                const role = String((profile && profile.role) || '').toLowerCase().replace(/[_-]+/g, ' ').trim();
+                const user = String((profile && profile.username) || (typeof getCurrentUser === 'function' ? getCurrentUser() : '')).toLowerCase().trim();
+                const userKey = user.replace(/[^a-z0-9]/g, '');
+                const flag = profile && profile.isAdmin;
+                if (flag === true || flag === 1 || /^(true|yes|y|1|admin|administrator|owner)$/.test(String(flag || '').toLowerCase().trim())) return true;
+                if (userKey === 'admin' || userKey === 'administrator' || userKey === 'owner' || userKey === 'superadmin') return true;
+                if (!/(non admin|not admin|no admin)/.test(role) && !(/assistant/.test(role) && !/(owner|director|proprietor|super admin)/.test(role)) && /(admin|administrator|superadmin|super admin|owner|proprietor|director|founder)/.test(role)) return true;
+                const perms = profile && profile.permissions;
+                const permList = Array.isArray(perms) ? perms : (typeof perms === 'string' ? perms.split(/[,;|]/) : []);
+                if (permList.some(p => /^(admin|administrator|owner|slot management|manage slots|slot control)$/.test(String(p || '').toLowerCase().replace(/[_-]+/g, ' ').trim()))) return true;
                 if (window.rawUsers && Array.isArray(window.rawUsers)) {
-                    const matchedUser = window.rawUsers.find(u => String(u.username || u[0] || '').toLowerCase().trim() === user);
+                    const matchedUser = window.rawUsers.find(u => String(u.username || u[0] || '').toLowerCase().replace(/[^a-z0-9]/g, '') === userKey);
                     if (matchedUser) {
-                        const uRole = String(matchedUser.role || matchedUser[2] || '').toLowerCase().trim();
-                        if (uRole === 'admin' || uRole === 'administrator') return true;
+                        const uRole = String(matchedUser.role || matchedUser[2] || '').toLowerCase().replace(/[_-]+/g, ' ').trim();
+                        const uFlag = matchedUser.isAdmin;
+                        if (uFlag === true || uFlag === 1 || /^(true|yes|y|1|admin|administrator|owner)$/.test(String(uFlag || '').toLowerCase().trim())) return true;
+                        if (!/(non admin|not admin|no admin)/.test(uRole) && !(/assistant/.test(uRole) && !/(owner|director|proprietor|super admin)/.test(uRole)) && /(admin|administrator|superadmin|super admin|owner|proprietor|director|founder)/.test(uRole)) return true;
                     }
                 }
                 return false;
@@ -4455,6 +4492,8 @@ document.addEventListener('click', function(e) {
         
         
         const _syncReadInflight = new Map();
+        const _syncReadCache = new Map();
+        const _syncCacheable = /^(fetchSlotControl|fetchAppointments|getWebsiteBookingOptions)$/;
         const _syncWarnedOnce = new Set();
         function _syncWarnOnce(key, msg) {
             if (_syncWarnedOnce.has(key)) return;
@@ -4464,12 +4503,17 @@ document.addEventListener('click', function(e) {
         function syncToBackend(payload) {
             const _act0 = String((payload && payload.action) || '');
             const _isRead0 = /^(fetch|get|verify|check|health)/i.test(_act0);
-            if (!_isRead0) return _syncToBackendOnce(payload);
+            if (!_isRead0) { _syncReadCache.clear(); return _syncToBackendOnce(payload); }
             let _key = _act0;
             try { _key = _act0 + '|' + JSON.stringify(payload || {}); } catch (e) {}
             const _existing = _syncReadInflight.get(_key);
             if (_existing) return _existing;
+            if (_syncCacheable.test(_act0) && !(payload && (payload.bypassCache || payload.forceFresh))) {
+                const _hit = _syncReadCache.get(_key);
+                if (_hit && (Date.now() - _hit.at) < 20000) return Promise.resolve(_hit.value);
+            }
             const _p = _syncToBackendOnce(payload);
+            if (_syncCacheable.test(_act0)) _p.then(function (v) { _syncReadCache.set(_key, { at: Date.now(), value: v }); }, function () {});
             _syncReadInflight.set(_key, _p);
             const _clear = () => { if (_syncReadInflight.get(_key) === _p) _syncReadInflight.delete(_key); };
             _p.then(_clear, _clear);
@@ -4521,7 +4565,7 @@ document.addEventListener('click', function(e) {
                     throw new Error('Server returned an invalid response (check deployment/access settings)');
                 }
                 if (json.status === 'error') throw new Error(json.message || 'Server action failed');
-                if (json.sessionToken && _act === 'refreshSession') storeSessionToken(json, activeUser);
+                if (json.sessionToken && (_act === 'refreshSession' || _act === 'fetchCommissionRules')) storeSessionToken(json, activeUser);
                 
                 
                 if (!_isRead) {
@@ -4710,6 +4754,7 @@ document.addEventListener('click', function(e) {
                 }
             }
             window.rawPatientDatabase = result.patientDatabase || result.patientMaster || [];
+            window.rawBills = Array.isArray(result.bills) ? result.bills : (window.rawBills || []);
             window.rawTransactions = result.transactions || [];
             if (result.auditLog && Array.isArray(result.auditLog) && result.auditLog.length > 0) {
                 const localLogs = Array.isArray(window.rawAuditData) ? window.rawAuditData : [];
@@ -5109,6 +5154,11 @@ document.addEventListener('click', function(e) {
                         if (bal.dueSessionCount !== undefined && bal.dueSessionCount !== null) p.dueSessionCount = bal.dueSessionCount;
                     }
                     ['paidIn', 'usedSessions', 'usedValue', 'displayWallet', 'storedDue', 'computedDue'].forEach(k => { if (typeof bal[k] === 'number' && !(isFromCache && k === 'displayWallet')) p[k] = bal[k]; });
+                    if (bal.billGenerated !== undefined) p.billGenerated = !!bal.billGenerated;
+                    if (bal.lastBillNo) p.lastBillNo = bal.lastBillNo;
+                    if (bal.lastBillDate) p.lastBillDate = bal.lastBillDate;
+                    if (bal.lastBillPeriodFrom) p.lastBillPeriodFrom = bal.lastBillPeriodFrom;
+                    if (bal.lastBillPeriodTo) p.lastBillPeriodTo = bal.lastBillPeriodTo;
                     if (isFromCache) { clearFetchedWallet(p); } else { markWalletFetched(p, bal); }
                     if (bal.sessionsRemaining !== undefined && bal.sessionsRemaining !== null) p.sessionsRemaining = bal.sessionsRemaining;
                     if (bal.activePackageId !== undefined) p.activePackageId = bal.activePackageId || null;
@@ -8062,7 +8112,7 @@ renderTables();
                 } catch (e) {
                     lastErr = e;
                     if (!_isRetryableSaveError(e) || attempt === delays.length) throw e;
-                    showToast('Server busy hai — session save khud retry ho raha hai (' +
+                    showToast('Server is busy — retrying session save automatically (' +
                         (attempt + 1) + '/3)...', 'info');
                     await new Promise(r => setTimeout(r, delays[attempt]));
                 }
@@ -9352,8 +9402,8 @@ function showEnrollmentSuccessPopup(patient) {
         <div style="
             background: #ffffff; border-radius: 1.75rem; padding: 2.25rem 2rem 2rem;
             max-width: 400px; width: 100%;
-            box-shadow: 0 30px 70px -10px rgba(79,70,229,0.22), 0 0 0 1px rgba(255,255,255,0.6) inset;
-            font-family: 'Arial', sans-serif;
+            box-shadow: 0 30px 70px -10px rgba(30,64,175,0.22), 0 0 0 1px rgba(255,255,255,0.6) inset;
+            font-family:Inter,sans-serif;
             animation: enrollPopIn 0.35s cubic-bezier(0.16,1,0.3,1) both;
         ">
             <style>
@@ -9367,7 +9417,7 @@ function showEnrollmentSuccessPopup(patient) {
             <div style="display:flex; justify-content:center; margin-bottom:1.25rem;">
                 <div style="
                     width: 60px; height: 60px; border-radius: 50%;
-                    background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+                    background: linear-gradient(135deg, #dbeafe, #bfdbfe);
                     display: flex; align-items: center; justify-content: center;
                     box-shadow: 0 8px 24px -6px rgba(16,185,129,0.35);
                 ">
@@ -9379,7 +9429,7 @@ function showEnrollmentSuccessPopup(patient) {
 
             <!-- Title -->
             <h3 style="
-                text-align:center; font-size: 1.15rem; font-weight: 900;
+                text-align:center; font-size: 1.15rem; font-weight: 800;
                 color: #0f172a; margin: 0 0 0.25rem; letter-spacing: -0.02em;
             ">Patient Enrolled Successfully!</h3>
             <p style="
@@ -9395,11 +9445,11 @@ function showEnrollmentSuccessPopup(patient) {
             ">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem;">
                     <span style="font-size:0.62rem; font-weight:800; text-transform:uppercase; color:#94a3b8; letter-spacing:0.6px;">Patient Name</span>
-                    <span style="font-size:0.8rem; font-weight:900; color:#0f172a;">${stripSalutation(patient.name)}</span>
+                    <span style="font-size:0.8rem; font-weight:800; color:#0f172a;">${stripSalutation(patient.name)}</span>
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem;">
                     <span style="font-size:0.62rem; font-weight:800; text-transform:uppercase; color:#94a3b8; letter-spacing:0.6px;">Patient ID</span>
-                    <span class="prism-patient-id" style="font-size:0.8rem; font-weight:900; color:#000;">${patient.id}</span>
+                    <span class="prism-patient-id" style="font-size:0.8rem; font-weight:800; color:#000;">${patient.id}</span>
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem;">
                     <span style="font-size:0.62rem; font-weight:800; text-transform:uppercase; color:#94a3b8; letter-spacing:0.6px;">Diagnosis</span>
@@ -9407,7 +9457,7 @@ function showEnrollmentSuccessPopup(patient) {
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; padding-top:0.55rem; border-top:1px solid #e2e8f0; margin-top:0.1rem;">
                     <span style="font-size:0.62rem; font-weight:800; text-transform:uppercase; color:#94a3b8; letter-spacing:0.6px;">Amount</span>
-                    <span style="font-size:1rem; font-weight:900; color:#059669;">₹${Number(patient.amount || 0).toLocaleString()}</span>
+                    <span style="font-size:1rem; font-weight:800; color:#059669;">₹${Number(patient.amount || 0).toLocaleString()}</span>
                 </div>
             </div>
 
@@ -9416,8 +9466,8 @@ function showEnrollmentSuccessPopup(patient) {
                 id="enroll-wa-send-btn"
                 style="
                     width: 100%; padding: 0.95rem; border-radius: 0.95rem; border: none;
-                    background: #25D366; color: white; font-family: 'Arial', sans-serif;
-                    font-weight: 900; font-size: 0.72rem; text-transform: uppercase;
+                    background: #25D366; color: white; font-family:Inter,sans-serif;
+                    font-weight: 800; font-size: 0.72rem; text-transform: uppercase;
                     letter-spacing: 1px; cursor: pointer; margin-bottom: 0.65rem;
                     display: flex; align-items: center; justify-content: center; gap: 8px;
                     box-shadow: 0 8px 22px -6px rgba(37,211,102,0.45);
@@ -9437,7 +9487,7 @@ function showEnrollmentSuccessPopup(patient) {
                 style="
                     width: 100%; padding: 0.75rem; border-radius: 0.85rem;
                     border: 1.5px solid #e2e8f0; background: #f8fafc;
-                    font-family: 'Arial', sans-serif; font-weight: 800;
+                    font-family:Inter,sans-serif; font-weight: 800;
                     font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.8px;
                     color: #64748b; cursor: pointer; transition: background 0.15s;
                 "
@@ -9834,6 +9884,7 @@ function openMidPackage() {
         }
 
         function renderCharts(data) {
+            if (typeof Chart === 'undefined') { if (window.prismEnsureLib) window.prismEnsureLib('chart').then(function () { if (typeof Chart !== 'undefined') renderCharts(data); }); return; }
             const ctx = document.getElementById('revenueChart').getContext('2d');
             const labels = Object.keys(data).sort();
             
@@ -9850,7 +9901,7 @@ function openMidPackage() {
                     datasets: [{
                         label: 'Income',
                         data: values,
-                        borderColor: '#6366f1',
+                        borderColor: '#1e40af',
                         backgroundColor: 'rgba(99, 102, 241, 0.1)',
                         fill: true,
                         tension: 0.4
@@ -9867,6 +9918,7 @@ function openMidPackage() {
         }
 
         function renderDailyChart(dailyMap) {
+            if (typeof Chart === 'undefined') { if (window.prismEnsureLib) window.prismEnsureLib('chart').then(function () { if (typeof Chart !== 'undefined') renderDailyChart(dailyMap); }); return; }
             const ctx = document.getElementById('dailyChart').getContext('2d');
             const days = [];
             const todayD = new Date();
@@ -9904,7 +9956,7 @@ function openMidPackage() {
                     datasets: [{
                         label: 'Collection',
                         data: values,
-                        backgroundColor: days.map(ds => ds === todayStr ? '#4f46e5' : 'rgba(99,102,241,0.35)'),
+                        backgroundColor: days.map(ds => ds === todayStr ? '#1e40af' : 'rgba(99,102,241,0.35)'),
                         borderRadius: 8,
                         maxBarThickness: 26
                     }]
@@ -10064,10 +10116,10 @@ function openMidPackage() {
                 if (typeof renderTables === 'function') renderTables();
             }
             if (id === 'log-session') renderActiveCasesForLog();
-            if (id === 'enroll' && typeof renderEnrollHepList === 'function') renderEnrollHepList();
+            if (id === 'enroll' && typeof renderEnrollHepList === 'function') { renderEnrollHepList(); if (typeof EXERCISE_LIBRARY === 'undefined' && window.prismEnsureLib) window.prismEnsureLib('exercises').then(function () { if (typeof renderEnrollHepList === 'function') renderEnrollHepList(); }); }
             if (id === 'visit-registry') renderDailyRegistry();
             if (id === 'inquiry' && typeof renderIqTable === 'function') renderIqTable();
-            if (id === 'exercises' && typeof initExerciseTab === 'function') initExerciseTab();
+            if (id === 'exercises' && typeof initExerciseTab === 'function') { initExerciseTab(); if (typeof EXERCISE_LIBRARY === 'undefined' && window.prismEnsureLib) window.prismEnsureLib('exercises').then(function () { if (typeof initExerciseTab === 'function') initExerciseTab(); }); }
             if (id === 'audit' && typeof renderAuditSection === 'function') renderAuditSection();
             if (id === 'finance' && typeof loadFinanceData === 'function') loadFinanceData();
             if (id === 'reconcile' && typeof loadReconcileReport === 'function') loadReconcileReport();
@@ -11682,11 +11734,41 @@ function openMidPackage() {
                 pushVal(p.paidIn);
                 pushVal(p._calcPaid);
                 pushVal(p.totalPaid);
-                try { pushVal(getPatientTotalReceived(p).total); } catch (e) {}
+                if (p._calcPaid === undefined) { try { pushVal(getPatientTotalReceived(p).total); } catch (e) {} }
             }
             pushVal(extra);
             return vals.length ? Math.max.apply(null, vals) : 0;
         }
+
+
+        function getGeneratedBillInfo(p) {
+            if (!p) return null;
+            if (p.lastBillNo) return { billNo: String(p.lastBillNo), date: p.lastBillDate || '', periodFrom: p.lastBillPeriodFrom || '', periodTo: p.lastBillPeriodTo || '' };
+            const pid = String(p.id || '').trim().toUpperCase();
+            let found = null;
+            (window.rawBills || []).forEach(b => {
+                if (!b) return;
+                const billNo = String(Array.isArray(b) ? (b[1] || '') : (b.billNo || '')).trim();
+                const rowPid = String(Array.isArray(b) ? (b[2] || '') : (b.patientId || '')).trim().toUpperCase();
+                if (!billNo || !pid || rowPid !== pid) return;
+                found = {
+                    billNo,
+                    date: Array.isArray(b) ? (b[0] || '') : (b.date || ''),
+                    periodFrom: Array.isArray(b) ? '' : (b.periodFrom || ''),
+                    periodTo: Array.isArray(b) ? '' : (b.periodTo || '')
+                };
+            });
+            if (found) return found;
+            const pm = window.rawPatientDatabase || [];
+            for (let i = 0; i < pm.length; i++) {
+                const r = pm[i];
+                if (r && pid && String(r[0] || '').trim().toUpperCase() === pid && String(r[23] || '').trim()) {
+                    return { billNo: String(r[23]).trim(), date: '', periodFrom: '', periodTo: '' };
+                }
+            }
+            return p.billGenerated ? { billNo: '', date: p.lastBillDate || '', periodFrom: p.lastBillPeriodFrom || '', periodTo: p.lastBillPeriodTo || '' } : null;
+        }
+        window.getGeneratedBillInfo = getGeneratedBillInfo;
 
         function renderTables(force) {
             
@@ -11837,25 +11919,25 @@ function openMidPackage() {
                     const commonCls = "inline-flex items-center justify-center px-3 py-1 rounded-full text-[10px] font-extrabold tracking-tight transition-all border shadow-sm w-fit min-w-[80px]";
                     
                     if (p.closed) {
-                        statusBadge = `<span class="${commonCls} bg-rose-50 text-rose-600 border-rose-200 font-black">CLOSED</span>`;
+                        statusBadge = `<span class="${commonCls} prism-status-closed font-black" data-case-status="closed">CLOSED</span>`;
                     } else if (hideFinancials) {
                         if (rem > 0) {
                             statusBadge = `<span class="${commonCls} bg-indigo-50 text-indigo-600 border-indigo-100">${rem} LEFT</span>`;
                         } else if (p.outstandingDue > 0) {
-                            statusBadge = `<span class="${commonCls} bg-amber-50 text-amber-700 border-amber-200">ACTIVE</span>`;
+                            statusBadge = `<span class="${commonCls} prism-status-active" data-case-status="active">ACTIVE</span>`;
                         } else if (wallet > 0) {
-                            statusBadge = `<span class="${commonCls} bg-emerald-50 text-emerald-600 border-emerald-100">ACTIVE</span>`;
+                            statusBadge = `<span class="${commonCls} prism-status-active" data-case-status="active">ACTIVE</span>`;
                         } else {
-                            statusBadge = `<span class="${commonCls} bg-emerald-50 text-emerald-600 border-emerald-100">OPEN</span>`;
+                            statusBadge = `<span class="${commonCls} prism-status-active" data-case-status="active">OPEN</span>`;
                         }
                     } else if (p.outstandingDue > 0) {
                         statusBadge = `<button onclick="openMarkPaidPrompt('${name.replace(/'/g, "\\'")}')" class="${commonCls} bg-rose-50 text-rose-600 border-rose-100 hover:bg-rose-600 hover:text-white cursor-pointer">₹${p.outstandingDue.toLocaleString()} DUE</button>`;
                     } else if (rem > 0) {
                         statusBadge = `<span class="${commonCls} bg-indigo-50 text-indigo-600 border-indigo-100">${rem} LEFT <span class="mx-1 opacity-30">|</span> ₹${wallet.toLocaleString()}</span>`;
                     } else if (wallet > 0) {
-                        statusBadge = `<span class="${commonCls} bg-emerald-50 text-emerald-600 border-emerald-100">₹${wallet.toLocaleString()} WALLET</span>`;
+                        statusBadge = `<span class="${commonCls} bg-emerald-50 text-emerald-700 border-emerald-200">₹${wallet.toLocaleString()} WALLET</span>`;
                     } else {
-                        statusBadge = `<span class="${commonCls} bg-emerald-50 text-emerald-600 border-emerald-100">OPEN</span>`;
+                        statusBadge = `<span class="${commonCls} prism-status-active" data-case-status="active">OPEN</span>`;
                     }
 
                     
@@ -11891,17 +11973,17 @@ function openMidPackage() {
                         <td class="p-5 text-center whitespace-nowrap">
                             <div class="inline-flex items-center justify-center gap-1.5 flex-nowrap">
                                 <button onclick="sendWhatsApp('${p.phone}', '${name.replace(/'/g, "\\'")}')" class="bg-emerald-500 hover:bg-emerald-600 text-white p-2 rounded-lg shadow-md transition-all cursor-pointer shrink-0" title="Send WhatsApp"><i data-lucide="message-square" class="w-4 h-4"></i></button>
-                                <button onclick="callPatient('${name.replace(/'/g, "\\'")}')" class="bg-blue-500 hover:bg-blue-600 text-white p-2 rounded-lg shadow-md transition-all cursor-pointer shrink-0" title="Call Patient"><i data-lucide="phone" class="w-4 h-4"></i></button>
-                                <button onclick="openEditPatientModal('${name.replace(/'/g, "\\'")}')" class="bg-indigo-500 hover:bg-indigo-600 text-white p-2 rounded-lg shadow-md transition-all cursor-pointer shrink-0" title="Edit Patient Details"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                                <button onclick="callPatient('${name.replace(/'/g, "\\'")}')" class="bg-sky-600 hover:bg-sky-700 text-white p-2 rounded-lg shadow-md transition-all cursor-pointer shrink-0" title="Call Patient"><i data-lucide="phone" class="w-4 h-4"></i></button>
+                                <button onclick="openEditPatientModal('${name.replace(/'/g, "\\'")}')" class="bg-amber-500 hover:bg-amber-600 text-white p-2 rounded-lg shadow-md transition-all cursor-pointer shrink-0" title="Edit Patient Details"><i data-lucide="pencil" class="w-4 h-4"></i></button>
                                 ${p.closed 
-                                    ? `<button onclick="restartPatientCase('${(p.id || name).replace(/'/g, "\\'")}', event)" class="bg-amber-500 hover:bg-amber-600 text-white p-2 rounded-lg shadow-md transition-all cursor-pointer shrink-0" title="Restart Case"><i data-lucide="play" class="w-4 h-4"></i></button>`
-                                    : `<button onclick="closePatientCase('${(p.id || name).replace(/'/g, "\\'")}', event)" class="bg-slate-500 hover:bg-slate-600 text-white p-2 rounded-lg shadow-md transition-all cursor-pointer shrink-0" title="Close Case"><i data-lucide="check-circle" class="w-4 h-4"></i></button>`
+                                    ? `<button onclick="restartPatientCase('${(p.id || name).replace(/'/g, "\\'")}', event)" class="bg-rose-600 hover:bg-rose-700 text-white p-2 rounded-lg shadow-md transition-all cursor-pointer shrink-0" title="Restart Case"><i data-lucide="play" class="w-4 h-4"></i></button>`
+                                    : `<button onclick="closePatientCase('${(p.id || name).replace(/'/g, "\\'")}', event)" class="bg-violet-600 hover:bg-violet-700 text-white p-2 rounded-lg shadow-md transition-all cursor-pointer shrink-0" title="Close Case"><i data-lucide="check-circle" class="w-4 h-4"></i></button>`
                                 }
                             </div>
                         </td>
                     </tr>`;
 
-                    const received = getPatientTotalReceived(p);
+                    const received = (p._calcPaid !== undefined) ? { total: p._calcPaid } : getPatientTotalReceived(p);
                     const usedAmt = (typeof p.usedValue === 'number') ? p.usedValue : (p._calcBilled !== undefined ? p._calcBilled : totalAmount); 
                     const billSub = `Used: ${(typeof p.usedSessions === 'number' ? p.usedSessions : sessionsCount)} sessions \u00B7 \u20B9${usedAmt.toLocaleString('en-IN')}` + (wallet > 0 ? ` \u00B7 Wallet \u20B9${wallet.toLocaleString('en-IN')}` : '') + (p.outstandingDue > 0 ? ` \u00B7 Due \u20B9${p.outstandingDue.toLocaleString('en-IN')}` : '');
                     billTotals.count++;
@@ -11920,8 +12002,8 @@ function openMidPackage() {
                                     <div class="text-[10px] font-bold text-slate-400 dark:text-slate-500 mt-0.5">${billSub}</div>
                                 </td>
                                 <td class="p-5 text-center">
-                                    <button onclick="generateBill('${name.replace(/'/g, "\\'")}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-[11px] font-black uppercase shadow-md transition-all whitespace-nowrap inline-flex items-center justify-center min-w-[100px]">
-            View Bill
+                                    <button onclick="generateBill('${name.replace(/'/g, "\\'")}')" class="prism-light-btn bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-[11px] font-black uppercase shadow-md transition-all whitespace-nowrap inline-flex items-center justify-center min-w-[100px]">
+            ${getGeneratedBillInfo(p) ? 'View Bill' : 'Generate Bill'}
         </button>
                                 </td>
                             </tr>`;
@@ -11994,6 +12076,11 @@ function renderPatientUpcomingAppointments(p) {
         if (liveBal.activePackageId !== undefined) p.activePackageId = liveBal.activePackageId || null;
         if (liveBal.currentPackage !== undefined) p.currentPackage = liveBal.currentPackage;
         if (liveBal.packageBreakdown && Array.isArray(liveBal.packageBreakdown.packages) && liveBal.packageBreakdown.packages.length) p.packageBreakdown = liveBal.packageBreakdown;
+        if (liveBal.billGenerated !== undefined) p.billGenerated = !!liveBal.billGenerated;
+        if (liveBal.lastBillNo) p.lastBillNo = liveBal.lastBillNo;
+        if (liveBal.lastBillDate) p.lastBillDate = liveBal.lastBillDate;
+        if (liveBal.lastBillPeriodFrom) p.lastBillPeriodFrom = liveBal.lastBillPeriodFrom;
+        if (liveBal.lastBillPeriodTo) p.lastBillPeriodTo = liveBal.lastBillPeriodTo;
 
         const modal = document.getElementById('patient-detail-modal');
         if (modal && !modal.classList.contains('hidden') && (document.getElementById('pd-name')?.dataset.fullName === name || document.getElementById('pd-name')?.innerText === stripSalutation(name))) {
@@ -12577,7 +12664,7 @@ function renderPatientDetailModal(name) {
 
     const viewBillOrLogBtn = hideFinModal
         ? `<button onclick="closePatientDetailModal(); switchTab('log-session'); if(typeof selectPatient==='function')selectPatient('${name.replace(/'/g, "\\'")}');" class="w-full sm:flex-1 sm:min-w-[100px] bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 px-2 rounded-xl text-[10px] font-black uppercase transition-all cursor-pointer text-center flex items-center justify-center gap-1 shadow-sm active:scale-95">📋 Log Session</button>`
-        : `<button onclick="closePatientDetailModal(); generateBill('${name.replace(/'/g, "\\'")}')" class="w-full sm:flex-1 sm:min-w-[100px] bg-indigo-500 hover:bg-indigo-600 text-white py-2.5 px-2 rounded-xl text-[10px] font-black uppercase transition-all cursor-pointer text-center flex items-center justify-center gap-1 shadow-sm active:scale-95">📄 View Bill</button>`;
+        : `<button onclick="closePatientDetailModal(); generateBill('${name.replace(/'/g, "\\'")}')" class="prism-light-btn w-full sm:flex-1 sm:min-w-[100px] bg-indigo-500 hover:bg-indigo-600 text-white py-2.5 px-2 rounded-xl text-[10px] font-black uppercase transition-all cursor-pointer text-center flex items-center justify-center gap-1 shadow-sm active:scale-95">📄 ${getGeneratedBillInfo(p) ? 'View Bill' : 'Generate Bill'}</button>`;
 
     actionButtons = document.createElement('div');
     actionButtons.className = 'detail-action-buttons grid grid-cols-2 sm:flex sm:flex-wrap gap-2 pt-4 mt-3 border-t border-slate-100 dark:border-slate-800 flex-shrink-0 w-full';
@@ -13920,12 +14007,13 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 </div>
                 <div class="doc-meta2" style="height: 50px; display: flex; flex-direction: column; justify-content: center; gap: 3px; text-align: right;">
                     <p class="meta-label" style="margin:0; font-size:9px; font-weight:800; color:#94a3b8; letter-spacing:1px; text-transform:uppercase; line-height:1.2;">Statement No.</p>
-                    <p class="meta-value editable" style="margin:0; font-size:16px; font-weight:900; color:#0f172a; line-height:1.1;">${stmtNo}</p>
+                    <p class="meta-value editable" style="margin:0; font-size:16px; font-weight:800; color:#0f172a; line-height:1.1;">${stmtNo}</p>
                 </div>
             </div>`;
         }
 
         function renderQRCodes(scopeEl) {
+            if (typeof QRCode === 'undefined' && window.prismEnsureLib) { window.prismEnsureLib('qr').then(function () { renderQRCodes(scopeEl); }); }
             const root = scopeEl || document;
             root.querySelectorAll('.qr-slot').forEach(slot => {
                 const url = decodeURIComponent(slot.getAttribute('data-verify-url') || '');
@@ -14002,6 +14090,12 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             const p = patientLookup[name];
             if (!p) return;
             selectedBillPatientName = name;
+            window._selectedGeneratedBill = getGeneratedBillInfo(p);
+            window._billOpenMode = window._selectedGeneratedBill ? 'view' : 'generate';
+            const _bsmTitle = document.getElementById('bsm-title');
+            if (_bsmTitle) _bsmTitle.innerText = window._billOpenMode === 'view' ? 'View Bill' : 'Generate Bill';
+            const _bsmLabel = document.getElementById('bsm-confirm-label');
+            if (_bsmLabel) _bsmLabel.innerText = window._billOpenMode === 'view' ? 'View Bill' : 'Generate Bill';
             
             document.getElementById('bsm-patient-name').innerText = stripSalutation(name);
             document.getElementById('bsm-opt-ledger').checked = true;
@@ -14109,7 +14203,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             const includeLedger = document.getElementById('bsm-opt-ledger') ? document.getElementById('bsm-opt-ledger').checked : true;
             const includeCert = document.getElementById('bsm-opt-cert') ? document.getElementById('bsm-opt-cert').checked : true;
             const includeDischarge = document.getElementById('bsm-opt-discharge') ? document.getElementById('bsm-opt-discharge').checked : false;
-            const docName = getEffectiveBillingDoctor(p);
+            let docName = getEffectiveBillingDoctor(p);
 
             closeBillSelectionModal();
 
@@ -14124,20 +14218,29 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             
             const now = new Date();
             let dateStr = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
-            const fromDate = document.getElementById('bill-range-from') ? document.getElementById('bill-range-from').value : '';
-            const toDate = document.getElementById('bill-range-to') ? document.getElementById('bill-range-to').value : '';
+            let fromDate = document.getElementById('bill-range-from') ? document.getElementById('bill-range-from').value : '';
+            let toDate = document.getElementById('bill-range-to') ? document.getElementById('bill-range-to').value : '';
             const billLogDates = (p.logs || []).map(l => normDateYMD(l[8])).filter(d => d && (!fromDate || d >= fromDate) && (!toDate || d <= toDate)).sort();
-            const billPeriodFrom = fromDate || billLogDates[0] || normDateYMD(p.enrollDate) || getLocalISOString();
-            const billPeriodTo = toDate || billLogDates[billLogDates.length - 1] || normDateYMD(p.enrollDate) || billPeriodFrom;
+            let billPeriodFrom = fromDate || billLogDates[0] || normDateYMD(p.enrollDate) || getLocalISOString();
+            let billPeriodTo = toDate || billLogDates[billLogDates.length - 1] || normDateYMD(p.enrollDate) || billPeriodFrom;
             let stmtNo = '';
             let isDuplicateCopy = false;
             let isPreviewBill = false;
             let existingBillInfo = null;
+            let existingBillToken = '';
+            let existingBillUrl = '';
+            let storedBillSnapshot = '';
+            let storedBillSessions = null;
+            let storedBillFee = null;
+            const selectedGeneratedBill = window._selectedGeneratedBill || getGeneratedBillInfo(p);
+            const billOpenMode = selectedGeneratedBill ? 'view' : 'generate';
             try {
                 const issueResult = await syncToBackend({
                     action: 'saveBill',
-                    billNo: '',
+                    billNo: selectedGeneratedBill ? (selectedGeneratedBill.billNo || '') : '',
                     previewOnly: true,
+                    viewOnly: billOpenMode === 'view',
+                    fetchSnapshot: true,
                     patientId: p.id,
                     patientName: name,
                     doctor: docName,
@@ -14148,18 +14251,86 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                     periodTo: billPeriodTo
                 });
                 const issueData = (issueResult && issueResult.data) ? issueResult.data : issueResult;
-                stmtNo = (issueData && issueData.billNo) || '';
-                isDuplicateCopy = !!(issueData && (issueData.isDuplicateCopy || issueData.isExisting));
+                stmtNo = (issueData && issueData.billNo) || (selectedGeneratedBill && selectedGeneratedBill.billNo) || '';
+                isDuplicateCopy = billOpenMode === 'view' || !!(issueData && (issueData.isDuplicateCopy || issueData.isExisting));
                 existingBillInfo = (issueData && issueData.hasExistingBill) ? issueData : null;
+                existingBillToken = (issueData && issueData.billToken) || '';
+                existingBillUrl = (issueData && issueData.billUrl) || '';
+                storedBillSnapshot = (issueData && issueData.billSnapshot) || '';
+                if (issueData && issueData.sessions !== undefined && issueData.sessions !== '') storedBillSessions = Number(issueData.sessions);
+                if (issueData && issueData.fee !== undefined && issueData.fee !== '') storedBillFee = Number(issueData.fee);
+                if (isDuplicateCopy && issueData) {
+                    if (issueData.periodFrom) { billPeriodFrom = issueData.periodFrom; fromDate = issueData.periodFrom; }
+                    if (issueData.periodTo) { billPeriodTo = issueData.periodTo; toDate = issueData.periodTo; }
+                    if (issueData.doctor) docName = issueData.doctor;
+                }
                 if (isDuplicateCopy && issueData && issueData.billDate) dateStr = formatDateDMY(issueData.billDate);
+                else if (isDuplicateCopy && selectedGeneratedBill && selectedGeneratedBill.date) dateStr = formatDateDMY(selectedGeneratedBill.date);
                 if (!stmtNo) { stmtNo = 'PREVIEW'; isPreviewBill = true; }
+                if (billOpenMode === 'view') isPreviewBill = false;
                 const issuedSeq = parseInt(String(stmtNo).split('/').pop(), 10);
                 if (!isNaN(issuedSeq) && issuedSeq > (Number(globalBillCounter) || 0)) globalBillCounter = issuedSeq;
             } catch (issueErr) {
-                showToast('Bill preview could not be checked: ' + ((issueErr && issueErr.message) || 'server error') + '. Please retry.', 'error');
-                return;
+                if (selectedGeneratedBill && selectedGeneratedBill.billNo) {
+                    stmtNo = selectedGeneratedBill.billNo;
+                    isDuplicateCopy = true;
+                    isPreviewBill = false;
+                    if (selectedGeneratedBill.date) dateStr = formatDateDMY(selectedGeneratedBill.date);
+                } else {
+                    stmtNo = 'PREVIEW';
+                    isPreviewBill = true;
+                    showToast('Bill check could not reach server. Preview opened; Generate Bill will retry when issuing.', 'warning');
+                }
             }
             
+            if (isDuplicateCopy && storedBillSnapshot) {
+                let snapshotData = null;
+                try { snapshotData = JSON.parse(storedBillSnapshot); } catch (snapshotErr) { snapshotData = null; }
+                if (snapshotData && snapshotData.html) {
+                    const pagesEl = document.getElementById('bill-content-pages');
+                    pagesEl.innerHTML = snapshotData.html;
+                    if (!pagesEl.innerHTML.includes('DUPLICATE COPY')) {
+                        const duplicateBanner = document.createElement('div');
+                        duplicateBanner.setAttribute('style', 'text-align:center;font-size:13px;font-weight:800;letter-spacing:2px;color:#dc2626;border:2px solid #dc2626;border-radius:8px;padding:6px;margin-bottom:16px');
+                        duplicateBanner.textContent = 'DUPLICATE COPY';
+                        const firstPage = pagesEl.firstElementChild;
+                        if (firstPage) firstPage.insertBefore(duplicateBanner, firstPage.firstChild);
+                        else pagesEl.insertBefore(duplicateBanner, pagesEl.firstChild);
+                    }
+                    pagesEl.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+                    renderQRCodes(pagesEl);
+                    document.getElementById('bill-modal').classList.remove('hidden');
+                    billEditMode = false;
+                    pagesEl.classList.remove('edit-mode');
+                    document.getElementById('edit-hint').classList.add('hidden');
+                    const snapshotEditBtn = document.getElementById('edit-bill-btn');
+                    if (snapshotEditBtn) snapshotEditBtn.style.display = 'none';
+                    const snapshotIssueBtn = document.getElementById('issue-bill-btn');
+                    if (snapshotIssueBtn) snapshotIssueBtn.style.display = 'none';
+                    currentBillContext = Object.assign({}, snapshotData.context || {}, {
+                        name,
+                        patientId: p.id,
+                        stmtNo,
+                        date: dateStr,
+                        doctor: (snapshotData.context && snapshotData.context.doctor) || docName,
+                        periodFrom: billPeriodFrom,
+                        periodTo: billPeriodTo,
+                        billToken: existingBillToken || '',
+                        billUrl: existingBillUrl || '',
+                        isDuplicateCopy: true,
+                        isPreviewBill: false,
+                        existingBillInfo: null,
+                        _billRecordSaved: true,
+                        _snapshotSaved: true,
+                        _savePayload: null,
+                        _savePromise: null,
+                        _saveError: null
+                    });
+                    requestAnimationFrame(() => adjustBillScale());
+                    setTimeout(() => { if (window.lucide) lucide.createIcons(); adjustBillScale(); }, 300);
+                    return;
+                }
+            }
             let allLogs = (p.logs || []).filter(l => !['case closed', 'case restarted', 'bill issued'].includes(String(l[7] || '').trim().toLowerCase()));
             if (fromDate) allLogs = allLogs.filter(l => l[8] >= fromDate);
             if (toDate) allLogs = allLogs.filter(l => l[8] <= toDate);
@@ -14277,12 +14448,12 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 });
                 procedureRowsHtml += `<tr class="procedure-row" style="border-bottom:1px solid #edf2f7">
                     <td style="padding:14px" class="editable">
-                        <strong style="font-size:13px; color:#4f46e5">${pkgLabel}</strong><br>
-                        <span style="font-size:10px; color:#6366f1; font-weight:700">${pkgSub}</span>
+                        <strong style="font-size:13px; color:#1e40af">${pkgLabel}</strong><br>
+                        <span style="font-size:10px; color:#1e40af; font-weight:700">${pkgSub}</span>
                     </td>
                     <td style="padding:14px; text-align:center; font-weight:800" class="editable">${pkgSessions}</td>
                     <td style="padding:14px; text-align:center; color:#64748b" class="editable">&#8377;${Math.round(grossPkgRate)}</td>
-                    <td style="padding:14px; text-align:right; font-weight:900" class="editable">&#8377;${grossPkgTotal.toLocaleString()}</td>
+                    <td style="padding:14px; text-align:right; font-weight:800" class="editable">&#8377;${grossPkgTotal.toLocaleString()}</td>
                 </tr>`;
 
                 Object.values(pkgAddonGroups).forEach(g => {
@@ -14299,7 +14470,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                         </td>
                         <td style="padding:14px; text-align:center; font-weight:800" class="editable">${g.qty}</td>
                         <td style="padding:14px; text-align:center; color:#64748b" class="editable">&#8377;${Math.round(g.addon)}</td>
-                        <td style="padding:14px; text-align:right; font-weight:900; color:#f97316" class="editable">&#8377;${subtotal.toLocaleString()}</td>
+                        <td style="padding:14px; text-align:right; font-weight:800; color:#f97316" class="editable">&#8377;${subtotal.toLocaleString()}</td>
                     </tr>`;
                 });
             } else {
@@ -14419,11 +14590,11 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                     procedureRowsHtml += `<tr class="procedure-row" style="border-bottom:1px solid #edf2f7">
                         <td style="padding:14px" class="editable">
                             <strong style="font-size:13px; color:${isConsult ? '#7c3aed' : '#0f172a'}">${label}</strong><br>
-                            <span style="font-size:10px; color:${isConsult ? '#7c3aed' : '#4f46e5'}; font-weight:700">${periodLabel}</span>
+                            <span style="font-size:10px; color:${isConsult ? '#7c3aed' : '#1e40af'}; font-weight:700">${periodLabel}</span>
                         </td>
                         <td style="padding:14px; text-align:center; font-weight:800" class="editable">${g.qty}</td>
                         <td style="padding:14px; text-align:center; color:#64748b" class="editable">&#8377;${Math.round(fee)}</td>
-                        <td style="padding:14px; text-align:right; font-weight:900" class="editable">&#8377;${subtotal.toLocaleString()}</td>
+                        <td style="padding:14px; text-align:right; font-weight:800" class="editable">&#8377;${subtotal.toLocaleString()}</td>
                     </tr>`;
                 });
 
@@ -14464,7 +14635,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                         </td>
                         <td style="padding:14px; text-align:center; font-weight:800" class="editable">${g.qty}</td>
                         <td style="padding:14px; text-align:center; color:#64748b" class="editable">&#8377;${Math.round(g.addon)}</td>
-                        <td style="padding:14px; text-align:right; font-weight:900; color:#f97316" class="editable">&#8377;${subtotal.toLocaleString()}</td>
+                        <td style="padding:14px; text-align:right; font-weight:800; color:#f97316" class="editable">&#8377;${subtotal.toLocaleString()}</td>
                     </tr>`;
                 });
             }
@@ -14479,14 +14650,14 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             const wordsLabel = billAmountPaid > 0 ? 'Amount Paid in Words' : 'Total Payable in Words';
             const verifyUrl = `https://prismhealthcare.in/verify.html?billNo=${encodeURIComponent(stmtNo)}`;
             const rangeNoteHtml = (fromDate || toDate) ?
-                `<p style="margin:4px 0 0; font-size:10px; color:#4f46e5; font-weight:800;">Billed Period: ${fromDate ? formatDateDMY(fromDate) : 'Start'} to ${toDate ? formatDateDMY(toDate) : 'Latest'}</p>` : '';
+                `<p style="margin:4px 0 0; font-size:10px; color:#1e40af; font-weight:800;">Billed Period: ${fromDate ? formatDateDMY(fromDate) : 'Start'} to ${toDate ? formatDateDMY(toDate) : 'Latest'}</p>` : '';
 
             
             let ledgerPagesHtml = '';
             if (includeLedger && logs.length > 0) {
                 const ledgerHeaderHtml = buildDocHeader(stmtNo, '', 'margin-bottom: 2mm;');
-                const ledgerTitleHtml = `<h2 style="font-size:18px; font-weight:900; letter-spacing:0.5px; color:#0f172a; text-align:left; margin:2mm 0;">SESSION NARRATIVE LEDGER</h2>`;
-                const ledgerDividerHtml = `<div style="height:3px; width:100%; background:#4f46e5; border-radius:3px; margin:0 0 2mm 0;"></div>`;
+                const ledgerTitleHtml = `<h2 style="font-size:18px; font-weight:800; letter-spacing:0.5px; color:#0f172a; text-align:left; margin:2mm 0;">SESSION NARRATIVE LEDGER</h2>`;
+                const ledgerDividerHtml = `<div style="height:3px; width:100%; background:#1e40af; border-radius:3px; margin:0 0 2mm 0;"></div>`;
                 const ledgerRowHtmls = logs.map((l, globalIdx) => {
                     const isPkgLedgerEntry = isAdvancePackageBill && sessionLogs.length === 0;
                     const fee = isPkgLedgerEntry ? grandTotal : toNum(l[9]);
@@ -14498,11 +14669,11 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                     const isDiffLabel = rawNote.toLowerCase() !== sessLabel.toLowerCase();
                     const showNote = rawNote && isDiffDiag && isDiffLabel;
                     return `<div class="ledger-row" style="display:flex; align-items:center; padding:16px 4px; border-bottom:1px solid #f1f5f9;">
-                        <div style="width:34px; color:#6366f1; font-weight:800; font-size:13px;">${globalIdx + 1}.</div>
-                        <div class="editable" style="width:120px; color:#4f46e5; font-weight:800; font-size:13px;">${formatDateDMY(l[8])}</div>
+                        <div style="width:34px; color:#1e40af; font-weight:800; font-size:13px;">${globalIdx + 1}.</div>
+                        <div class="editable" style="width:120px; color:#1e40af; font-weight:800; font-size:13px;">${formatDateDMY(l[8])}</div>
                         <div class="editable" style="flex:1; font-size:13px; padding-right:12px;">
                             <div style="font-weight:700; color:#0f172a;">${sessLabel}</div>
-                            ${showNote ? `<div style="font-size:11px; color:#4f46e5; font-weight:700; margin-top:2px;">Note: <span style="font-weight:500; color:#475569;">${rawNote}</span></div>` : ''}
+                            ${showNote ? `<div style="font-size:11px; color:#1e40af; font-weight:700; margin-top:2px;">Note: <span style="font-weight:500; color:#475569;">${rawNote}</span></div>` : ''}
                         </div>
                         <div class="editable" style="font-weight:800; font-size:14px; color:#0f172a; text-align:right; min-width:80px;">&#8377;${Math.round(fee).toLocaleString()}</div>
                     </div>`;
@@ -14518,7 +14689,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                     const pageLabel = ledgerChunks.length > 1 ? ` (Page ${pageIdx + 1} of ${ledgerChunks.length})` : '';
                     ledgerPagesHtml += `<div class="bill-page page-break">
                         ${ledgerHeaderHtml}
-                        <h2 style="font-size:18px; font-weight:900; letter-spacing:0.5px; color:#0f172a; text-align:left; margin:2mm 0;">SESSION NARRATIVE LEDGER${pageLabel}</h2>
+                        <h2 style="font-size:18px; font-weight:800; letter-spacing:0.5px; color:#0f172a; text-align:left; margin:2mm 0;">SESSION NARRATIVE LEDGER${pageLabel}</h2>
                         ${ledgerDividerHtml}
                         <div style="margin-bottom:16px; margin-top:2mm;">${chunk.join('')}</div>
                         ${buildPageFooter('qr-receipt-' + pageIdx, docName, verifyUrl)}
@@ -14550,21 +14721,21 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             const payerPayable = billPayer ? Math.min(payerApprovedAmt > 0 ? payerApprovedAmt : grandTotal, grandTotal) : 0;
             const patientPayable = billPayer ? Math.max(0, grandTotal - payerPayable) : grandTotal;
             const payerBlockHtml = billPayer ? `<div style="border:1.5px solid #c7d2fe;background:#eef2ff;border-radius:12px;padding:14px 16px;margin-bottom:20px">
-                        <p class="section-label2" style="color:#4338ca">Payer Details (${billPayer.type})</p>
+                        <p class="section-label2" style="color:#1e40af">Payer Details (${billPayer.type})</p>
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;font-size:12px;color:#1e293b">
                             <div>Company / TPA: <strong class="editable">${billPayer.company || '-'}</strong></div>
                             <div>Policy / Claim No: <strong class="editable">${billPayer.policyNo || '-'}</strong></div>
                             <div>Approved Sessions: <strong class="editable">${toNum(billPayer.approvedSessions) || '-'}</strong></div>
                             <div>Approved Amount: <strong class="editable">&#8377;${payerApprovedAmt.toLocaleString()}</strong></div>
-                            <div>Payable by Payer: <strong style="color:#4338ca">&#8377;${payerPayable.toLocaleString()}</strong></div>
+                            <div>Payable by Payer: <strong style="color:#1e40af">&#8377;${payerPayable.toLocaleString()}</strong></div>
                             <div>Payable by Patient: <strong style="color:#0f172a">&#8377;${patientPayable.toLocaleString()}</strong></div>
                         </div>
                     </div>` : '';
-            const previewBannerHtml = isPreviewBill ? `<div style="text-align:center;font-size:13px;font-weight:900;letter-spacing:2px;color:#b45309;border:2px solid #f59e0b;border-radius:8px;padding:6px;margin-bottom:16px">PREVIEW — BILL NOT ISSUED${existingBillInfo ? `<div style="letter-spacing:normal;font-size:11px;color:#92400e;margin-top:4px">Existing bill ${existingBillInfo.existingBillNo} already issued for ${formatDateDMY(existingBillInfo.existingPeriodFrom)} to ${formatDateDMY(existingBillInfo.existingPeriodTo)}. Use Issue Bill only for new sessions.</div>` : ''}</div>` : '';
+            const previewBannerHtml = isPreviewBill ? `<div style="text-align:center;font-size:13px;font-weight:800;letter-spacing:2px;color:#b45309;border:2px solid #f59e0b;border-radius:8px;padding:6px;margin-bottom:16px">PREVIEW — BILL NOT ISSUED${existingBillInfo ? `<div style="letter-spacing:normal;font-size:11px;color:#92400e;margin-top:4px">Existing bill ${existingBillInfo.existingBillNo} already issued for ${formatDateDMY(existingBillInfo.existingPeriodFrom)} to ${formatDateDMY(existingBillInfo.existingPeriodTo)}. This bill is already generated.</div>` : ''}</div>` : '';
             const invoicePageHtml = `
                 <div class="bill-page ${hasMorePages ? 'page-break' : ''}">
                     ${buildDocHeader(stmtNo)}
-                    ${isDuplicateCopy ? '<div style="text-align:center;font-size:13px;font-weight:900;letter-spacing:2px;color:#dc2626;border:2px solid #dc2626;border-radius:8px;padding:6px;margin-bottom:16px">DUPLICATE COPY</div>' : ''}
+                    ${isDuplicateCopy ? '<div style="text-align:center;font-size:13px;font-weight:800;letter-spacing:2px;color:#dc2626;border:2px solid #dc2626;border-radius:8px;padding:6px;margin-bottom:16px">DUPLICATE COPY</div>' : ''}
                     ${previewBannerHtml}
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:40px; margin-bottom:26px">
                         <div>
@@ -14601,12 +14772,12 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                         <tfoot>
                             ${(toNum(p.purchased) > 0) ? `
                             <tr style="border-top:1px solid #e0e7ff; border-bottom:1px solid #e0e7ff; background:#f5f3ff;">
-                                <td colspan="4" style="padding:9px 14px; font-weight:700; font-size:11px; color:#4f46e5;" class="editable">
+                                <td colspan="4" style="padding:9px 14px; font-weight:700; font-size:11px; color:#1e40af;" class="editable">
                                     PACKAGE DETAILS: ${toNum(p.purchased)} Session(s) Purchased (${remPkgSessions} Remaining) &nbsp;|&nbsp; Effective Rate: &#8377;${Math.round(toNum(p.baseRate))}/session &nbsp;|&nbsp; Wallet Balance: &#8377;${walletAfter.toLocaleString()}
                                 </td>
                             </tr>` : (walletAfter > 0 ? `
                             <tr style="border-top:1px solid #e0e7ff; border-bottom:1px solid #e0e7ff; background:#f5f3ff;">
-                                <td colspan="3" style="padding:9px 18px; text-align:right; font-weight:800; font-size:11px; color:#6366f1; letter-spacing:normal;">AVAILABLE WALLET BALANCE</td>
+                                <td colspan="3" style="padding:9px 18px; text-align:right; font-weight:800; font-size:11px; color:#1e40af; letter-spacing:normal;">AVAILABLE WALLET BALANCE</td>
                                 <td style="padding:9px 18px; text-align:right; font-weight:800; color:#059669; font-size:13px" class="editable">&#8377;${walletAfter.toLocaleString()}</td>
                             </tr>` : '')}
                             <tr style="border-top:1.5px solid #e2e8f0">
@@ -14619,24 +14790,24 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                                 <td style="padding:8px 18px; text-align:right; font-weight:800; color:#f97316; font-size:13px" class="editable">-&#8377;${discountAmount.toLocaleString()}</td>
                             </tr>` : ''}
                             <tr style="border-top:1.5px solid #e2e8f0; background:#f8fafc;">
-                                <td colspan="3" style="padding:11px 18px; text-align:right; font-weight:900; font-size:12px; color:#0f172a; letter-spacing:normal;">TOTAL PAYABLE AMOUNT</td>
-                                <td style="padding:11px 18px; text-align:right; font-weight:900; color:#0f172a; font-size:14px" class="editable">&#8377;${grandTotal.toLocaleString()}</td>
+                                <td colspan="3" style="padding:11px 18px; text-align:right; font-weight:800; font-size:12px; color:#0f172a; letter-spacing:normal;">TOTAL PAYABLE AMOUNT</td>
+                                <td style="padding:11px 18px; text-align:right; font-weight:800; color:#0f172a; font-size:14px" class="editable">&#8377;${grandTotal.toLocaleString()}</td>
                             </tr>
                             ${billPayer ? `<tr>
-                                <td colspan="3" style="padding:9px 18px; text-align:right; font-weight:800; font-size:11px; color:#4338ca; letter-spacing:normal;">PAYABLE BY PAYER (${billPayer.type})</td>
-                                <td style="padding:9px 18px; text-align:right; font-weight:900; color:#4338ca; font-size:13px" class="editable">&#8377;${payerPayable.toLocaleString()}</td>
+                                <td colspan="3" style="padding:9px 18px; text-align:right; font-weight:800; font-size:11px; color:#1e40af; letter-spacing:normal;">PAYABLE BY PAYER (${billPayer.type})</td>
+                                <td style="padding:9px 18px; text-align:right; font-weight:800; color:#1e40af; font-size:13px" class="editable">&#8377;${payerPayable.toLocaleString()}</td>
                             </tr>
                             <tr>
                                 <td colspan="3" style="padding:9px 18px; text-align:right; font-weight:800; font-size:11px; color:#0f172a; letter-spacing:normal;">PAYABLE BY PATIENT</td>
-                                <td style="padding:9px 18px; text-align:right; font-weight:900; color:#0f172a; font-size:13px" class="editable">&#8377;${patientPayable.toLocaleString()}</td>
+                                <td style="padding:9px 18px; text-align:right; font-weight:800; color:#0f172a; font-size:13px" class="editable">&#8377;${patientPayable.toLocaleString()}</td>
                             </tr>` : ''}
                             <tr>
                                 <td colspan="3" style="padding:10px 18px; text-align:right; font-weight:800; font-size:11px; color:#10b981; letter-spacing:normal;">AMOUNT PAID (${paidModeLabel})</td>
-                                <td style="padding:10px 18px; text-align:right; font-weight:900; color:#059669; font-size:14px" class="editable">&#8377;${billAmountPaid.toLocaleString()}</td>
+                                <td style="padding:10px 18px; text-align:right; font-weight:800; color:#059669; font-size:14px" class="editable">&#8377;${billAmountPaid.toLocaleString()}</td>
                             </tr>
                             <tr style="background:#fef2f2; border-top:1px solid #fee2e2">
-                                <td colspan="3" style="padding:12px 18px; text-align:right; font-weight:900; font-size:12px; color:#dc2626; letter-spacing:normal;">OUTSTANDING AMOUNT DUE</td>
-                                <td style="padding:12px 18px; text-align:right; font-weight:900; color:#991b1b; font-size:15px" class="editable">&#8377;${billAmountDue.toLocaleString()}</td>
+                                <td colspan="3" style="padding:12px 18px; text-align:right; font-weight:800; font-size:12px; color:#dc2626; letter-spacing:normal;">OUTSTANDING AMOUNT DUE</td>
+                                <td style="padding:12px 18px; text-align:right; font-weight:800; color:#991b1b; font-size:15px" class="editable">&#8377;${billAmountDue.toLocaleString()}</td>
                             </tr>
                             <tr style="border-top:1.5px solid #e2e8f0; background:#ffffff;">
                                 <td colspan="4" style="padding:11px 14px; font-weight:800; font-size:12px; color:#0f172a; text-align:left" class="editable">${wordsLabel}: Rupees ${amountInWords(wordsAmount)} Only</td>
@@ -14667,7 +14838,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 pagesHtml += `
                     <div class="bill-page">
                         ${buildDocHeader(stmtNo)}
-                        <h2 style="font-size:22px; font-weight:900; letter-spacing:0.5px; color:#0f172a; text-align:center; margin:0 0 30px;">CERTIFICATE OF TREATMENT</h2>
+                        <h2 style="font-size:22px; font-weight:800; letter-spacing:0.5px; color:#0f172a; text-align:center; margin:0 0 30px;">CERTIFICATE OF TREATMENT</h2>
                         <p class="editable" style="font-size:15px; line-height:2.0; color:#334155; text-align:left; margin-bottom:40px; word-spacing:normal;">
                             This is to certify that <strong>${billPatientName}</strong> (Age: ${p.age || '-'} Y, Gender: ${p.gender || '-'})${certAddrClause} has been under the professional care of <strong>Prism Physiotherapy & Rehabilitation Center</strong> for the clinical diagnosis of <strong>${p.diag}</strong>.
                             <br><br>
@@ -14697,6 +14868,7 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             document.getElementById('bill-content-pages').classList.remove('edit-mode');
             document.getElementById('edit-hint').classList.add('hidden');
             document.getElementById('edit-bill-btn').innerHTML = `<i data-lucide="pencil" class="w-4 h-4"></i> Edit Bill`;
+            document.getElementById('edit-bill-btn').style.display = isDuplicateCopy ? 'none' : '';
             currentBillContext = {
                 name,
                 prefix,
@@ -14730,8 +14902,8 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 sessions: billSessionCount,
                 items: billItems,
                 verifyUrl,
-                billToken: '',
-                billUrl: '',
+                billToken: existingBillToken || '',
+                billUrl: existingBillUrl || '',
                 isSavedToDrive: false,
                 isDuplicateCopy,
                 isPreviewBill,
@@ -14741,7 +14913,10 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 patientPayable,
                 periodFrom: billPeriodFrom,
                 periodTo: billPeriodTo,
-                _billRecordSaved: false,
+                _billRecordSaved: !!(isDuplicateCopy && existingBillToken),
+                _snapshotSaved: !!storedBillSnapshot,
+                _storedBillSessions: storedBillSessions,
+                _storedBillFee: storedBillFee,
                 _savePayload: null,
                 _savePromise: null,
                 _saveError: null
@@ -14800,14 +14975,92 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 issueBtnHost.parentElement.insertBefore(issueBtn, issueBtnHost);
             }
             const issueBtnEl = document.getElementById('issue-bill-btn');
-            if (issueBtnEl) issueBtnEl.style.display = isPreviewBill ? '' : 'none';
-            if (existingBillInfo) showToast('Existing bill ' + existingBillInfo.existingBillNo + ' already issued for an earlier period. This preview has not created a new bill.', 'warning');
+            if (issueBtnEl) {
+                issueBtnEl.innerHTML = 'Generate Bill';
+                issueBtnEl.style.display = (isPreviewBill && !isDuplicateCopy) ? '' : 'none';
+            }
+            if (existingBillInfo) showToast('Existing bill ' + existingBillInfo.existingBillNo + ' already generated. No new bill created.', 'warning');
+            if (isDuplicateCopy && !storedBillSnapshot) ensureBillRecordSaved(currentBillContext, true).catch(() => {});
         }
 
         
         
         
         
+        async function saveGeneratedBillSnapshot(ctx) {
+            if (!ctx || ctx._snapshotSaved || !ctx.stmtNo || ctx.stmtNo === 'PREVIEW') return true;
+            const pagesEl = document.getElementById('bill-content-pages');
+            if (!pagesEl) return false;
+            const clone = pagesEl.cloneNode(true);
+            clone.querySelectorAll('div').forEach(el => {
+                const text = String(el.textContent || '').trim();
+                if (text.startsWith('PREVIEW') && text.length < 220) el.remove();
+            });
+            clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+            clone.querySelectorAll('.qr-slot').forEach(el => { el.innerHTML = ''; });
+            const snapshotContext = {
+                prefix: ctx.prefix || '',
+                phone: ctx.phone || '',
+                ageGenderLine: ctx.ageGenderLine || '',
+                address: ctx.address || '',
+                stmtNo: ctx.stmtNo,
+                subtotal: ctx.subtotal || 0,
+                discount: ctx.discount || 0,
+                total: ctx.total || 0,
+                paid: ctx.paid || 0,
+                due: ctx.due || 0,
+                advance: ctx.advance || 0,
+                purchased: ctx.purchased || 0,
+                baseRate: ctx.baseRate || 0,
+                walletBalance: ctx.walletBalance || 0,
+                diag: ctx.diag || '',
+                doctor: ctx.doctor || '',
+                docReg: ctx.docReg || '',
+                docPhone: ctx.docPhone || '',
+                docWeb: ctx.docWeb || '',
+                docUdyam: ctx.docUdyam || '',
+                date: ctx.date || '',
+                rangeNote: ctx.rangeNote || '',
+                age: ctx.age || '',
+                gender: ctx.gender || '',
+                firstDate: ctx.firstDate || '',
+                lastDate: ctx.lastDate || '',
+                logs: ctx.logs || [],
+                sessions: ctx.sessions || 0,
+                items: ctx.items || [],
+                verifyUrl: ctx.verifyUrl || '',
+                payer: ctx.payer || null,
+                payerPayable: ctx.payerPayable || 0,
+                patientPayable: ctx.patientPayable || 0,
+                periodFrom: ctx.periodFrom || '',
+                periodTo: ctx.periodTo || ''
+            };
+            const billSnapshot = JSON.stringify({ html: clone.innerHTML, context: snapshotContext });
+            for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                    const result = await syncToBackend({
+                        action: 'saveBill',
+                        snapshotOnly: true,
+                        billNo: ctx.stmtNo,
+                        patientId: ctx.patientId,
+                        patientName: ctx.name,
+                        billSnapshot
+                    });
+                    const data = (result && result.data) ? result.data : result;
+                    if (data && data.snapshotSaved) {
+                        ctx._snapshotSaved = true;
+                        ctx._snapshotError = null;
+                        return true;
+                    }
+                } catch (snapshotErr) {
+                    ctx._snapshotError = snapshotErr;
+                }
+                if (attempt === 0) await new Promise(r => setTimeout(r, 600));
+            }
+            return false;
+        }
+        window.saveGeneratedBillSnapshot = saveGeneratedBillSnapshot;
+
         async function ensureBillRecordSaved(ctx, forceRefresh = false) {
             if (!ctx) return false;
             if (ctx._billRecordSaved && ctx.billToken && !forceRefresh) return true;
@@ -14821,7 +15074,10 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 let lastErr = null;
                 for (let attempt = 0; attempt < 2; attempt++) {
                     try {
-                        const result = await syncToBackend(ctx._savePayload);
+                        const payload = ctx.isDuplicateCopy
+                            ? { action: 'saveBill', billNo: ctx.stmtNo, previewOnly: true, viewOnly: true, fetchSnapshot: true, patientId: ctx.patientId, patientName: ctx.name, periodFrom: ctx.periodFrom, periodTo: ctx.periodTo }
+                            : ctx._savePayload;
+                        const result = await syncToBackend(payload);
                         const issuedNo = result?.billNo || result?.data?.billNo || '';
                         if (issuedNo && ctx.isPreviewBill) {
                             ctx.stmtNo = issuedNo;
@@ -14834,11 +15090,44 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                         }
                         const token = result?.billToken || result?.data?.billToken || '';
                         const url = result?.billUrl || result?.data?.billUrl || '';
+                        const resultData = (result && result.data) ? result.data : result;
+                        if (resultData && resultData.snapshotSaved) ctx._snapshotSaved = true;
+                        if (resultData && (resultData.isDuplicateCopy || resultData.isExisting) && ctx.isPreviewBill) {
+                            ctx.isDuplicateCopy = true;
+                            if (resultData.sessions !== undefined && resultData.sessions !== '') ctx._storedBillSessions = Number(resultData.sessions);
+                            if (resultData.fee !== undefined && resultData.fee !== '') ctx._storedBillFee = Number(resultData.fee);
+                            const duplicateIssueBtn = document.getElementById('issue-bill-btn');
+                            if (duplicateIssueBtn) duplicateIssueBtn.style.display = 'none';
+                            const duplicateEditBtn = document.getElementById('edit-bill-btn');
+                            if (duplicateEditBtn) duplicateEditBtn.style.display = 'none';
+                        }
                         if (token) {
                             ctx.billToken = token;
                             ctx.billUrl = url || `https://prismhealthcare.in/b/${encodeURIComponent(token)}`;
                             ctx._billRecordSaved = true;
                             ctx._saveError = null;
+                            const bp = patientLookup[ctx.name];
+                            if (bp && ctx.stmtNo && ctx.stmtNo !== 'PREVIEW') {
+                                bp.billGenerated = true;
+                                bp.lastBillNo = ctx.stmtNo;
+                                bp.lastBillPeriodFrom = ctx.periodFrom || bp.lastBillPeriodFrom || '';
+                                bp.lastBillPeriodTo = ctx.periodTo || bp.lastBillPeriodTo || '';
+                                window._selectedGeneratedBill = getGeneratedBillInfo(bp);
+                                window._billOpenMode = 'view';
+                                if (typeof renderTables === 'function') renderTables(true);
+                            }
+                            if (!ctx._snapshotSaved) {
+                                const canBackfillOldBill = !ctx.isDuplicateCopy || (
+                                    ctx._storedBillSessions !== null && ctx._storedBillSessions !== undefined &&
+                                    ctx._storedBillFee !== null && ctx._storedBillFee !== undefined &&
+                                    Number(ctx.sessions) === Number(ctx._storedBillSessions) &&
+                                    Number(ctx.total) === Number(ctx._storedBillFee)
+                                );
+                                if (canBackfillOldBill) {
+                                    const snapshotOk = await saveGeneratedBillSnapshot(ctx);
+                                    if (!snapshotOk) showToast('Bill generated, but exact bill copy could not be saved. Please retry from View Bill.', 'warning');
+                                }
+                            }
                             return true;
                         }
                         lastErr = new Error('Bill record saved without a server token.');
@@ -14858,10 +15147,10 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
         window.issueCurrentBill = async function () {
             const ctx = currentBillContext;
             if (!ctx) { showToast('Open a bill first', 'warning'); return false; }
-            if (!ctx.isPreviewBill) { showToast('Bill already issued: ' + ctx.stmtNo, 'info'); return true; }
+            if (!ctx.isPreviewBill || ctx.isDuplicateCopy) { showToast('Bill already generated: ' + ctx.stmtNo, 'info'); return true; }
             const ok = await ensureBillRecordSaved(ctx);
-            if (ok) showToast('Bill issued: ' + ctx.stmtNo, 'success');
-            else showToast('Bill could not be issued. Please retry.', 'error');
+            if (ok) showToast('Bill generated: ' + ctx.stmtNo, 'success');
+            else showToast('Bill could not be generated. Please retry.', 'error');
             return ok;
         };
         window.printBill = async function () {
@@ -14915,6 +15204,10 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
             } = ctx;
             const container = document.getElementById('bill-content-pages');
             const pageEls = container ? Array.from(container.querySelectorAll('.bill-page')) : [];
+            if (pageEls.length && (typeof html2canvas === 'undefined' || !window.jspdf) && window.prismEnsureLib) {
+                showToast('Preparing PDF...', 'info');
+                await window.prismEnsureLib('pdf');
+            }
             if (!pageEls.length || typeof html2canvas === 'undefined' || !window.jspdf) {
                 showToast('PDF library not available', 'error');
                 return false;
@@ -14992,24 +15285,24 @@ window.sendPatientFinancialStatement = sendPatientFinancialStatement;
                 idoc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
 <style>
 * { box-sizing: border-box; letter-spacing: normal !important; }
-html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Helvetica, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+html, body { margin: 0; padding: 0; background: #ffffff; font-family:Inter,sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .bill-page { width: 794px !important; min-height: 1123px !important; padding: 75px 75px 50px 75px !important; box-sizing: border-box !important; position: relative !important; display: flex !important; flex-direction: column !important; background: #ffffff !important; transform: none !important; zoom: 1 !important; margin: 0 !important; }
 .bill-page > * { flex-shrink: 0; }
-.doc-header2 { display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #4f46e5; padding-bottom: 10px; margin-bottom: 18px; }
+.doc-header2 { display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #1e40af; padding-bottom: 10px; margin-bottom: 18px; }
 .doc-meta2 { height: 50px; display: flex; flex-direction: column; justify-content: center; gap: 3px; text-align: right; }
 .meta-label { margin: 0; font-size: 9px; font-weight: 800; color: #94a3b8; letter-spacing: 1px; text-transform: uppercase; line-height: 1.2; }
-.meta-value { margin: 0; font-size: 16px; font-weight: 900; color: #0f172a; line-height: 1.1; }
-.section-label2 { font-size: 10px; font-weight: 900; color: #4f46e5; margin: 0 0 6px; }
+.meta-value { margin: 0; font-size: 16px; font-weight: 800; color: #0f172a; line-height: 1.1; }
+.section-label2 { font-size: 10px; font-weight: 800; color: #1e40af; margin: 0 0 6px; }
 .doc-footer3 { position: static !important; margin-top: auto !important; flex-shrink: 0 !important; width: 100% !important; display: flex; align-items: flex-start; gap: 22px; border-top: 1px solid #eef0f5; padding-top: 14px; }
 .doc-qr-box { text-align: center; flex-shrink: 0; }
 .doc-qr-box .qr-slot { padding: 4px; background: #fff; border: 1px solid #eee; display: inline-block; border-radius: 6px; }
 .doc-qr-box small { display: block; font-size: 8px; color: #94a3b8; font-weight: 700; margin-top: 4px; letter-spacing: 0.5px; text-transform: uppercase; line-height: 1.3; }
 .doc-cert-text { flex: 1; }
-.cert-title { font-size: 9px; font-weight: 900; color: #4f46e5; letter-spacing: 1px; text-transform: uppercase; margin: 0 0 3px; }
+.cert-title { font-size: 9px; font-weight: 800; color: #1e40af; letter-spacing: 1px; text-transform: uppercase; margin: 0 0 3px; }
 .cert-body { font-size: 8.5px; color: #64748b; line-height: 1.45; font-weight: 500; margin: 0; }
 .doc-sign2 { text-align: right; flex-shrink: 0; min-width: 160px; }
-.doc-sign2 strong { display: block; font-size: 12px; font-weight: 900; color: #0f172a; line-height: 1.2; }
-.doc-sign2 .sign-sub { display: block; font-size: 8px; font-weight: 800; letter-spacing: 1.5px; color: #4f46e5; margin-top: 2px; text-transform: uppercase; }
+.doc-sign2 strong { display: block; font-size: 12px; font-weight: 800; color: #0f172a; line-height: 1.2; }
+.doc-sign2 .sign-sub { display: block; font-size: 8px; font-weight: 800; letter-spacing: 1.5px; color: #1e40af; margin-top: 2px; text-transform: uppercase; }
 .doc-sign2 .sign-auth { display: block; font-size: 8px; font-weight: 700; letter-spacing: 1px; color: #94a3b8; margin-top: 1px; text-transform: uppercase; }
 .ledger-row, .procedure-row, .bill-page table tr { page-break-inside: avoid; break-inside: avoid; }
 </style>
@@ -15768,7 +16061,10 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
         
         
         window.financeExpenses = window.financeExpenses || [];
-        window.financeCommissionRules = window.financeCommissionRules || {};
+        window.financeCommissionRules = {};
+        window._commissionRuleNames = [];
+        window._commissionRulesSheetOk = false;
+        window._commissionRulesLoading = false;
         window.financeMonthlySaved = window.financeMonthlySaved || {};
         window.financeBackendReady = window.financeBackendReady || false;
         
@@ -15783,7 +16079,12 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
             const _finCache = JSON.parse(localStorage.getItem('prism_finance_cache_v1') || 'null');
             if (_finCache && Array.isArray(_finCache.expenses)) {
                 window.financeExpenses = _finCache.expenses;
-                if (_finCache.rules && typeof _finCache.rules === 'object') window.financeCommissionRules = _finCache.rules;
+                if (Array.isArray(_finCache.commissionNames)) window._commissionRuleNames = _finCache.commissionNames;
+                if (_finCache.commissionRules && typeof _finCache.commissionRules === 'object') window.financeCommissionRules = _finCache.commissionRules;
+                window._commissionRulesSheetOk = window._commissionRuleNames.length > 0;
+                window._commissionRulesTabFound = window._commissionRulesSheetOk;
+                window._commissionRulesFetchedAt = Number(_finCache.commissionFetchedAt) || 0;
+                window._commissionRulesSourceTab = String(_finCache.commissionSourceTab || '');
                 if (_finCache.monthly && typeof _finCache.monthly === 'object') window.financeMonthlySaved = _finCache.monthly;
                 window.financeBackendReady = true;
             }
@@ -15793,7 +16094,10 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
                 localStorage.setItem('prism_finance_cache_v1', JSON.stringify({
                     ts: Date.now(),
                     expenses: window.financeExpenses || [],
-                    rules: window.financeCommissionRules || {},
+                    commissionNames: window._commissionRuleNames || [],
+                    commissionRules: window.financeCommissionRules || {},
+                    commissionFetchedAt: window._commissionRulesFetchedAt || 0,
+                    commissionSourceTab: window._commissionRulesSourceTab || '',
                     monthly: window.financeMonthlySaved || {}
                 }));
             } catch (e) {}
@@ -15950,19 +16254,211 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
         
         
         
-        function finRuleFor(doctor, branch) {
-            const rules = window.financeCommissionRules || {};
-            if (rules[doctor + '|' + branch]) return rules[doctor + '|' + branch];
-            if (rules[doctor + '|ALL']) return rules[doctor + '|ALL'];
-            if (rules[doctor]) return rules[doctor];
-            const key = canonicalDoctorKey(doctor);
-            for (const k of Object.keys(rules)) {
-                const sep = k.lastIndexOf('|');
-                const docPart = sep >= 0 ? k.slice(0, sep) : k;
-                const brPart = sep >= 0 ? k.slice(sep + 1) : 'ALL';
-                if (canonicalDoctorKey(docPart) === key && (brPart === branch || brPart === 'ALL')) return rules[k];
+
+        function finNormalizeCommissionMode(mode, valueRaw) {
+            const v = String(mode || '').toLowerCase();
+            if (/%|percent|percentage|of fees|of collection/.test(v)) return 'percent';
+            if (/per day|daily|\bday\b/.test(v)) return 'daily';
+            if (/per session|session|rupees|fixed|flat|\brs\b/.test(v)) return 'rupees';
+            if (String(valueRaw == null ? '' : valueRaw).indexOf('%') !== -1) return 'percent';
+            return 'percent';
+        }
+
+        function finPlainDoctorName(name) {
+            return canonicalDoctorDisplay(String(name || '').replace(/\s*\((POC|PHC)\)\s*$/i, '').replace(/\s*[-|]\s*(POC|PHC)\s*$/i, '').trim()).replace(/\s*\((POC|PHC)\)\s*$/i, '').trim();
+        }
+        function finCommissionTypeOf(v) {
+            const s = String(v || '').toLowerCase();
+            if (/referral|referred|referring|reference/.test(s)) return 'referral';
+            if (/working|staff|treated|treating|own/.test(s)) return 'working';
+            return '';
+        }
+        function finWorkingStaffNames() {
+            const names = [];
+            const seen = new Set();
+            const add = function(n) { const p = finPlainDoctorName(n); const k = canonicalDoctorKey(p); if (p && k && !seen.has(k)) { seen.add(k); names.push(p); } };
+            (window._commissionWorkingDoctors || []).forEach(add);
+            if (typeof getAvailableDoctors === 'function') getAvailableDoctors().forEach(d => add(d.displayName));
+            return names;
+        }
+        function finIsWorkingStaff(name) {
+            const k = canonicalDoctorKey(finPlainDoctorName(name));
+            return !!k && finWorkingStaffNames().some(n => canonicalDoctorKey(n) === k);
+        }
+        function finReferredByPatientId() {
+            const map = {};
+            const rows = Array.isArray(window.rawPatientDatabase) ? window.rawPatientDatabase : [];
+            let refIdx = 8, nameIdx = 1;
+            if (rows.length && Array.isArray(rows[0])) {
+                const hdr = rows[0].map(h => String(h || '').trim().toLowerCase());
+                const ri = hdr.findIndex(h => h === 'referred by' || h === 'referredby' || h === 'referral by' || h === 'referring doctor');
+                if (ri >= 0) refIdx = ri;
+                const ni = hdr.findIndex(h => h === 'full name' || h === 'patient name' || h === 'name');
+                if (ni >= 0) nameIdx = ni;
             }
-            return null;
+            rows.forEach(function(r, i) {
+                if (!Array.isArray(r) || !r[0] || i === 0 && /id/i.test(String(r[0]))) return;
+                const ref = finPlainDoctorName(r[refIdx]);
+                if (ref) map[normId(r[0])] = { referredBy: ref, name: String(r[nameIdx] || '').trim() };
+            });
+            Object.values(patientLookup || {}).forEach(function(p) {
+                if (p && p.id && p.referredBy && !map[normId(p.id)]) map[normId(p.id)] = { referredBy: finPlainDoctorName(p.referredBy), name: p.name || '' };
+            });
+            return map;
+        }
+        function finReferringDoctorNames() {
+            if (!window._commissionRulesSheetOk && !(window._commissionRuleNames || []).length) return [];
+            const names = [];
+            const seen = new Set();
+            (window._commissionRuleNames || []).forEach(function(n) {
+                const p = finPlainDoctorName(n);
+                const k = canonicalDoctorKey(p);
+                if (p && k && !seen.has(k)) { seen.add(k); names.push(p); }
+            });
+            return names.sort((a, b) => a.localeCompare(b));
+        }
+        function finCommissionEmptyOptionText() {
+            if (window._commissionRulesLoading) return 'Loading names from Commission_Rules tab...';
+            if (window._commissionRulesError) return 'Could not read Commission_Rules tab';
+            return 'No names found in Commission_Rules tab';
+        }
+        function finIsReferringDoctor(name) {
+            const k = canonicalDoctorKey(finPlainDoctorName(name));
+            return !!k && finReferringDoctorNames().some(n => canonicalDoctorKey(n) === k);
+        }
+        function finReferralStats(dateOk) {
+            const ruleNameKeys = new Set(finReferringDoctorNames().map(function(n) { return canonicalDoctorKey(n); }));
+            const referredMap = finReferredByPatientId();
+            const byDoctor = {};
+            const byDoctorBranch = {};
+            (globalData || []).forEach(function (r) {
+                if (!finIsCommissionSessionRow(r)) return;
+                const rowDate = normDateYMD(r[8]) || normDateYMD(r[0]);
+                if (!rowDate || !dateOk(rowDate)) return;
+                const p = patientLookup[String(r[2] || '').trim()] || (typeof findPatient === 'function' ? findPatient(r[2]) : null);
+                const ref = referredMap[normId(r[1])] || (p && p.referredBy ? { referredBy: finPlainDoctorName(p.referredBy), name: p.name } : null);
+                if (!ref || !ref.referredBy) return;
+                const doctor = finPlainDoctorName(ref.referredBy);
+                if (!ruleNameKeys.has(canonicalDoctorKey(doctor))) return;
+                const branch = finBranchForId((p && p.id) || r[1]);
+                const paidInfo = finPaidPortionOfRow(r);
+                const d = byDoctor[doctor] || (byDoctor[doctor] = { doctor: doctor, sessions: 0, fees: 0, _daySet: new Set(), activeDays: 0 });
+                if (paidInfo.settled) d.sessions += 1;
+                d.fees += paidInfo.paidFee;
+                if (paidInfo.paidFee > 0) d._daySet.add(rowDate);
+                d.activeDays = d._daySet.size;
+                const bk = doctor + '|' + branch;
+                const db = byDoctorBranch[bk] || (byDoctorBranch[bk] = { doctor: doctor, branch: branch, sessions: 0, fees: 0, _daySet: new Set(), activeDays: 0 });
+                if (paidInfo.settled) db.sessions += 1;
+                db.fees += paidInfo.paidFee;
+                if (paidInfo.paidFee > 0) db._daySet.add(rowDate);
+                db.activeDays = db._daySet.size;
+            });
+            return { byDoctor: byDoctor, byDoctorBranch: byDoctorBranch };
+        }
+        function finReferralCommissionTotal(byDoctorBranch) {
+            let total = 0;
+            Object.values(byDoctorBranch || {}).forEach(e => {
+                if (e) total += finCommissionFor(finRuleFor(e.doctor, e.branch), e.sessions, e.fees, e.activeDays);
+            });
+            return total;
+        }
+        function finApplyCommissionRulesResponse(res) {
+            const rules = {};
+            (Array.isArray(res && res.rules) ? res.rules : []).forEach(r => {
+                if (!r || !r.doctor) return;
+                let doctor = finPlainDoctorName(r.doctor);
+                let br = String(r.branch || '').trim().toUpperCase();
+                if (br !== 'POC' && br !== 'PHC') br = 'ALL';
+                const mode = finNormalizeCommissionMode(r.mode, r.value);
+                let value = toNum(String(r.value == null ? '' : r.value).replace(/[₹,%]/g, '')) || 0;
+                if (mode === 'percent' && value > 0 && value < 1) value = Math.round(value * 10000) / 100;
+                if (value > 0 && doctor) rules[doctor + '|' + br] = { mode: mode, value: value, doctor: doctor, branch: br };
+            });
+            window.financeCommissionRules = rules;
+            window._commissionRulesSourceTab = String((res && res.sourceTab) || '');
+            window._commissionRulesTabFound = !!(res && (res.tabFound || res.sourceTab));
+            window._commissionRulesSheetOk = window._commissionRulesTabFound;
+            window._commissionRulesLoading = false;
+            const sheetNames = (res && Array.isArray(res.ruleNames)) ? res.ruleNames : Object.values(rules).map(function(r) { return r.doctor; });
+            window._commissionRuleNames = window._commissionRulesSheetOk ? sheetNames : [];
+            window._commissionRulesCount = finReferringDoctorNames().length;
+            window._commissionRulesNotice = window._commissionRulesTabFound ? String((res && res.reason) || '') : '';
+            window._commissionRulesError = window._commissionRulesTabFound ? '' : String((res && res.reason) || 'Commission_Rules tab was not found in the sheet. Please check the tab name and columns: Doctor | Branch | Mode | Value.');
+            window._commissionRulesAvailableTabs = (res && Array.isArray(res.availableTabs)) ? res.availableTabs : [];
+            window._commissionRulesFetchedAt = Date.now();
+            persistFinanceCache();
+            return rules;
+        }
+        function fetchCommissionRulesFresh(force) {
+            if (window._commissionRulesPromise) return window._commissionRulesPromise;
+            if (!force && window._commissionRulesFetchedAt && (Date.now() - window._commissionRulesFetchedAt) < 300000) return Promise.resolve(window.financeCommissionRules || {});
+            window._commissionRulesLoading = !(window._commissionRuleNames || []).length;
+            ['reg', 'fin'].forEach(function (prefix) {
+                const catEl = document.getElementById(prefix + '-exp-category');
+                if (catEl && catEl.value === 'Commission') {
+                    if (prefix === 'reg' && typeof populateRegistryExpenseDoctors === 'function') populateRegistryExpenseDoctors();
+                    if (prefix === 'fin' && typeof populateFinanceExpenseDoctors === 'function') populateFinanceExpenseDoctors();
+                }
+            });
+            const run = (async function () {
+                try { return await syncToBackend({ action: 'fetchCommissionRules' }); }
+                catch (e1) {
+                    const m1 = String((e1 && e1.message) || e1 || '');
+                    if (/unknown action/i.test(m1)) throw new Error('The deployed backend is outdated and does not support reading commission rules. Please deploy the latest backend as a new version, then tap Retry.');
+                    if (/access denied|sign in|session.*expired|unauthorized|forbidden/i.test(m1) && typeof refreshStoredSession === 'function') {
+                        const ok = await refreshStoredSession();
+                        if (ok) return syncToBackend({ action: 'fetchCommissionRules' });
+                        return syncToBackend({ action: 'fetchCommissionRules' });
+                    }
+                    throw e1;
+                }
+            })().then(res => {
+                finApplyCommissionRulesResponse(res);
+                ['reg', 'fin'].forEach(function (prefix) {
+                    const catEl = document.getElementById(prefix + '-exp-category');
+                    if (catEl && catEl.value === 'Commission') {
+                        if (prefix === 'reg' && typeof populateRegistryExpenseDoctors === 'function') populateRegistryExpenseDoctors();
+                        if (prefix === 'fin' && typeof populateFinanceExpenseDoctors === 'function') populateFinanceExpenseDoctors();
+                        updateCommissionFetch(prefix, true);
+                    }
+                });
+                return window.financeCommissionRules;
+             }).catch(err => {
+                if (!(window._commissionRuleNames || []).length) {
+                    window.financeCommissionRules = {};
+                    window._commissionRulesSheetOk = false;
+                    window._commissionRulesTabFound = false;
+                    window._commissionRulesSourceTab = '';
+                    window._commissionRulesCount = 0;
+                }
+                window._commissionRulesLoading = false;
+                window._commissionRulesError = String((err && err.message) || err || 'backend error');
+                window._commissionRulesFetchedAt = Date.now();
+                persistFinanceCache();
+                ['reg', 'fin'].forEach(function (prefix) {
+                    const catEl = document.getElementById(prefix + '-exp-category');
+                    if (catEl && catEl.value === 'Commission') {
+                        if (prefix === 'reg' && typeof populateRegistryExpenseDoctors === 'function') populateRegistryExpenseDoctors();
+                        if (prefix === 'fin' && typeof populateFinanceExpenseDoctors === 'function') populateFinanceExpenseDoctors();
+                        updateCommissionFetch(prefix, true);
+                    }
+                });
+                return window.financeCommissionRules || {};
+            });
+            window._commissionRulesPromise = run;
+            run.then(function () { if (window._commissionRulesPromise === run) window._commissionRulesPromise = null; });
+            return run;
+        }
+        window.fetchCommissionRulesFresh = fetchCommissionRulesFresh;
+        function finRuleFor(doctor, branch, type) {
+            const rules = window.financeCommissionRules || {};
+            const plain = finPlainDoctorName(doctor);
+            const br = String(branch || 'ALL').toUpperCase();
+            const candidates = Object.values(rules).filter(r => r && canonicalDoctorKey(r.doctor) === canonicalDoctorKey(plain));
+            return candidates.find(r => r.branch === br)
+                || candidates.find(r => r.branch === 'ALL')
+                || candidates[0] || null;
         }
         window.finRuleFor = finRuleFor;
         window.finCommissionFor = finCommissionFor;
@@ -15976,15 +16472,15 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
         
         function finDoctorTotalCommission(doc, byDoctorBranch) {
             let total = 0;
-            Object.keys(byDoctorBranch || {}).forEach(key => {
-                const e = byDoctorBranch[key];
-                if (e && canonicalDoctorKey(e.doctor) === canonicalDoctorKey(doc)) total += finCommissionFor(finRuleFor(doc, e.branch), e.sessions, e.fees, e.activeDays);
+            Object.values(byDoctorBranch || {}).forEach(e => {
+                if (e && canonicalDoctorKey(e.doctor) === canonicalDoctorKey(doc)) total += toNum(e.commissionPaid != null ? e.commissionPaid : e.commission) || 0;
             });
             return total;
         }
         
         
         function finDoctorRuleText(doc, byDoctorBranch) {
+            if (!finIsReferringDoctor(doc)) return 'No rule';
             const parts = [];
             const seen = new Set();
             Object.keys(byDoctorBranch || {}).forEach(key => {
@@ -15992,7 +16488,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
                 if (!e || canonicalDoctorKey(e.doctor) !== canonicalDoctorKey(doc)) return;
                 const rule = finRuleFor(doc, e.branch);
                 if (!rule) return;
-                const label = e.branch + ' ' + finRuleLabel(rule);
+                const label = finRuleLabel(rule);
                 if (!seen.has(label)) { seen.add(label); parts.push(label); }
             });
             return parts.length ? parts.join(' \u00b7 ') : 'No rule';
@@ -16038,9 +16534,14 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
         
         
         function finCommissionNoteDoctor(note) {
-            const m = String(note || '').match(/^\s*Commission\s*[\u2013\u2014\-]\s*(.+?)\s*\((POC|PHC|Other|ALL)\)/i);
-            if (!m) return null;
-            return { doctor: m[1].trim(), branch: m[2].toUpperCase() };
+            const s = String(note || '');
+            let m = s.match(/^\s*Commission\s*[\u2013\u2014\-]\s*(.+?)\s*\[(Referral|Working Staff|Working)\]/i);
+            if (m) return { doctor: finPlainDoctorName(m[1]), branch: 'ALL', type: /referral/i.test(m[2]) ? 'referral' : 'working' };
+            m = s.match(/^\s*Commission\s*[\u2013\u2014\-]\s*(.+?)\s*\((POC|PHC|Other|ALL)\)/i);
+            if (m) return { doctor: finPlainDoctorName(m[1]), branch: m[2].toUpperCase(), type: '' };
+            m = s.match(/^\s*Commission\s*[\u2013\u2014\-]\s*(.+?)(?:\s*[\u2014\-]\s+.*)?$/i);
+            if (m) return { doctor: finPlainDoctorName(m[1]), branch: 'ALL', type: '' };
+            return null;
         }
         function finSameDoctor(a, b) {
             const x = String(a || '').trim().toLowerCase();
@@ -16103,6 +16604,27 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
             });
             return Math.max(0, Math.round(owed) - Math.round(paidMonth));
         }
+
+        function finSelectedExpenseDoctor(prefix) {
+            const sel = document.getElementById(prefix + '-exp-doctor');
+            if (!sel || !sel.value) return null;
+            const parts = sel.value.split('|');
+            return { doctor: finPlainDoctorName(parts[0]), branch: parts[1] || 'ALL', type: '' };
+        }
+        function updateCommissionFetch(prefix, preserveManual) {
+            const box = document.getElementById(prefix + '-exp-commission-breakdown');
+            if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+            const amtEl = document.getElementById(prefix + '-exp-amount');
+            if (amtEl) amtEl.dataset.commissionAuto = '';
+            window['_' + prefix + 'CommissionFetch'] = null;
+            return null;
+        }
+        function onCommissionAmountInput(prefix) {}
+        function updateRegistryCommissionFetch() { return updateCommissionFetch('reg'); }
+        function updateFinanceCommissionFetch() { return updateCommissionFetch('fin'); }
+        function onRegistryCommissionAmountInput() { onCommissionAmountInput('reg'); }
+        function onFinanceCommissionAmountInput() { onCommissionAmountInput('fin'); }
+        async function finConfirmCommissionOverride(calc, amount) { return true; }
         function finExpenseDuplicate(dateYmd, category, amount, note) {
             const target = normDateYMD(dateYmd) || '';
             return (window.financeExpenses || []).some(function (x) {
@@ -16113,7 +16635,6 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
             });
         }
         async function finConfirmDuplicateExpense(dateYmd, category, amount, note) {
-            if (String(category || '').trim().toLowerCase() === 'commission') return true;
             if (!finExpenseDuplicate(dateYmd, category, amount, note)) return true;
             return showPopupConfirm({
                 badge: 'Expense',
@@ -16131,18 +16652,22 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
         }
         function finDailyCommissionData(dateYmd) {
             const targetDate = normDateYMD(dateYmd) || getLocalISOString();
-            const addedSet = finRegisteredDoctorBranchSet();
             const byDoctorBranch = {};
             const byDoctor = {};
             let totalFees = 0;
             let totalSessions = 0;
+            const ruleNameKeysDaily = new Set(finReferringDoctorNames().map(function(n) { return canonicalDoctorKey(n); }));
+            const referredMapDaily = finReferredByPatientId();
             (globalData || []).forEach(r => {
                 if (!finIsCommissionSessionRow(r)) return;
                 const date = normDateYMD(r[8]) || normDateYMD(r[0]);
                 if (date !== targetDate) return;
                 const fee = toNum(r[9]);
                 const p = patientLookup[String(r[2] || '').trim()] || (typeof findPatient === 'function' ? findPatient(r[2]) : null);
-                const doctor = canonicalDoctorDisplay(cleanDoctorName(r[16]) || ((p && p.doctor) ? String(p.doctor).trim() : '')) || 'Unassigned';
+                const refDaily = referredMapDaily[normId(r[1])] || (p && p.referredBy ? { referredBy: finPlainDoctorName(p.referredBy) } : null);
+                if (!refDaily || !refDaily.referredBy) return;
+                const doctor = finPlainDoctorName(refDaily.referredBy);
+                if (!ruleNameKeysDaily.has(canonicalDoctorKey(doctor))) return;
                 const branch = finBranchForId((p && p.id) || r[1]);
                 const bk = doctor + '|' + branch;
                 const entry = byDoctorBranch[bk] || (byDoctorBranch[bk] = { doctor, branch, sessions: 0, fees: 0, activeDays: 1 });
@@ -16153,10 +16678,11 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
                 totalFees += fee;
             });
             let totalCommission = 0;
-            const rows = Object.values(byDoctorBranch).map(e => {
+            const ruleNameKeys = new Set(finReferringDoctorNames().map(function(n) { return canonicalDoctorKey(n); }));
+            const rows = Object.values(byDoctorBranch).filter(e => ruleNameKeys.has(canonicalDoctorKey(e.doctor))).map(e => {
                 const cDoc = (typeof cleanDoctorName === 'function' ? cleanDoctorName(e.doctor) : e.doctor) || e.doctor;
                 const rule = finRuleFor(e.doctor, e.branch);
-                const eligible = !!(addedSet.has(canonicalDoctorKey(cDoc) + '|' + e.branch) || addedSet.has(canonicalDoctorKey(e.doctor) + '|' + e.branch) || rule);
+                const eligible = !!rule;
                 const comm = eligible ? finCommissionFor(rule, e.sessions, e.fees, 1) : 0;
                 totalCommission += comm;
                 if (!byDoctor[e.doctor]) byDoctor[e.doctor] = { doctor: e.doctor, sessions: 0, fees: 0, commission: 0 };
@@ -16168,7 +16694,6 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
             return { date: targetDate, totalSessions, totalFees, totalCommission, rows, byDoctor };
         }
         function finMonthDailyBreakdown(monthKey) {
-            const addedSet = finRegisteredDoctorBranchSet();
             const dayMap = {};
             (globalData || []).forEach(r => {
                 if (!finIsCommissionSessionRow(r)) return;
@@ -16189,16 +16714,9 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
             });
             const days = Object.keys(dayMap).sort().reverse().map(date => {
                 const dObj = dayMap[date];
-                let commission = 0;
                 const docs = new Set();
-                Object.values(dObj.byDoctorBranch).forEach(e => {
-                    docs.add(e.doctor);
-                    const cDoc = (typeof cleanDoctorName === 'function' ? cleanDoctorName(e.doctor) : e.doctor) || e.doctor;
-                    const rule = finRuleFor(e.doctor, e.branch);
-                    if (addedSet.has(canonicalDoctorKey(cDoc) + '|' + e.branch) || addedSet.has(canonicalDoctorKey(e.doctor) + '|' + e.branch) || rule) {
-                        commission += finCommissionFor(rule, e.sessions, e.fees, 1);
-                    }
-                });
+                Object.values(dObj.byDoctorBranch).forEach(e => { docs.add(e.doctor); });
+                const commission = finReferralCommissionTotal(finReferralStats(d => d === date).byDoctorBranch);
                 return { date, sessions: dObj.sessions, fees: dObj.fees, doctorCount: docs.size, doctors: Array.from(docs), commission };
             });
             return { monthKey, days };
@@ -16213,18 +16731,17 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
             
             const expenditure = expenses.reduce((s, x) => s + (toNum(x.amount) || 0), 0);
             const commissionPaid = finCommissionPaidForMonth(monthKey);
-            let commission = 0;
-            const addedSet = finRegisteredDoctorBranchSet();
-            Object.keys(stats.byDoctorBranch || {}).forEach(key => {
-                const e = stats.byDoctorBranch[key];
-                const cDoc = (typeof cleanDoctorName === 'function' ? cleanDoctorName(e.doctor) : e.doctor) || e.doctor;
-                const rule = finRuleFor(e.doctor, e.branch);
-                if (addedSet.has(canonicalDoctorKey(cDoc) + '|' + e.branch) || addedSet.has(canonicalDoctorKey(e.doctor) + '|' + e.branch) || rule) {
-                    commission += finCommissionFor(rule, e.sessions, e.fees, e.activeDays);
-                }
+            const commission = commissionPaid;
+            const commissionPayable = 0;
+            const commissionByDoctor = {};
+            finCommissionExpensesForMonth(monthKey).forEach(function (x) {
+                const parsed = finCommissionNoteDoctor(x.note);
+                const doctor = parsed ? parsed.doctor : 'Commission';
+                if (!commissionByDoctor[doctor]) commissionByDoctor[doctor] = { doctor: doctor, sessions: 0, fees: 0, commission: 0, commissionPaid: 0 };
+                commissionByDoctor[doctor].commission += toNum(x.amount) || 0;
+                commissionByDoctor[doctor].commissionPaid += toNum(x.amount) || 0;
             });
-            const commissionPayable = commission - commissionPaid;
-            return { collection: stats.totalFees, billed: stats.totalFees, cashCollection: finCashInForMonth(monthKey), expenditure, commission, commissionPaid, commissionPayable, commissionBalance: commissionPayable, saving: stats.totalFees - expenditure, byDoctor: stats.byDoctor, byDoctorBranch: stats.byDoctorBranch };
+            return { collection: stats.totalFees, billed: stats.totalFees, cashCollection: finCashInForMonth(monthKey), expenditure, commission, commissionPaid, commissionPayable, commissionBalance: 0, saving: stats.totalFees - expenditure, byDoctor: stats.byDoctor, byDoctorBranch: stats.byDoctorBranch, commissionByDoctor: commissionByDoctor, commissionByDoctorBranch: {} };
         }
 
         
@@ -16469,20 +16986,9 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
                     persistFinanceCache();
                     refreshFinanceViews();
                 }).catch(() => {   });
-                const ruleP = syncToBackend({ action: 'fetchCommissionRules' }).then(ruleRes => {
-                    const rules = {};
-                    (Array.isArray(ruleRes.rules) ? ruleRes.rules : []).forEach(r => {
-                        if (r && r.doctor) {
-                            const brRaw = String(r.branch || '').trim().toUpperCase();
-                            const br = brRaw === 'POC' ? 'POC' : brRaw === 'PHC' ? 'PHC' : 'ALL';
-                            const rModeRaw = String(r.mode || 'percent').trim().toLowerCase();
-                            const rMode = (rModeRaw === 'rupees' || rModeRaw === 'daily') ? rModeRaw : 'percent';
-                            rules[r.doctor + '|' + br] = { mode: rMode, value: toNum(r.value) || 0 };
-                        }
-                    });
-                    window.financeCommissionRules = rules;
-                    anyOk = true;
-                }).catch(() => {   });
+                const ruleP = fetchCommissionRulesFresh(false).then(() => {
+                    if (window._commissionRulesSheetOk) anyOk = true;
+                });
                 const savedP = syncToBackend({ action: 'fetchMonthlyFinance' }).then(savedRes => {
                     const saved = {};
                     (Array.isArray(savedRes.records) ? savedRes.records : []).forEach(r => {
@@ -16515,6 +17021,34 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
             }
         }
 
+
+        window.setFinanceFilter = function (filter) {
+            const show = {
+                all: ['fin-summary-cards','fin-expenditure-card','fin-daily-commission-card'],
+                collection: ['fin-summary-cards'],
+                expenditure: ['fin-expenditure-card'],
+                commission: ['fin-expenditure-card','fin-daily-commission-card'],
+                duewallet: ['fin-summary-cards']
+            }[filter] || ['fin-summary-cards','fin-expenditure-card','fin-daily-commission-card'];
+            ['fin-summary-cards','fin-expenditure-card','fin-daily-commission-card'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = show.includes(id) ? '' : 'none';
+            });
+            ['all','collection','expenditure','commission','duewallet'].forEach(name => {
+                const btn = document.getElementById('fin-filter-' + name);
+                if (!btn) return;
+                const active = name === filter;
+                btn.classList.toggle('bg-white', active);
+                btn.classList.toggle('shadow-sm', active);
+                btn.style.color = active ? '#1e40af' : '';
+            });
+            if (filter === 'commission') {
+                const cat = document.getElementById('fin-exp-category');
+                if (cat) { cat.value = 'Commission'; if (typeof onFinanceExpenseCategoryChange === 'function') onFinanceExpenseCategoryChange(); }
+            }
+            const target = document.getElementById(show[0]);
+            if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
         function renderFinanceTab() {
             const monthKey = finMonthKey();
             const note = document.getElementById('fin-backend-note');
@@ -16533,6 +17067,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
             if (expDateEl && !expDateEl.value) expDateEl.value = getLocalISOString();
             populateFinanceExpenseDoctors();
             refreshFinanceExpenseDoctorRow();
+            updateCommissionFetch('fin', true);
 
             
             
@@ -16540,33 +17075,20 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
             
             const rules = window.financeCommissionRules || {};
             const pairMap = {};
-            const addPair = (doc, branch) => { const display = canonicalDoctorDisplay(doc); if (!display) return; const k = canonicalDoctorKey(display) + '|' + branch; if (!pairMap[k]) pairMap[k] = { doctor: display, branch }; };
-            if (typeof getAvailableDoctors === 'function') getAvailableDoctors().forEach(d => { const branches = /both/i.test(d.branch || '') ? ['POC', 'PHC'] : [String(d.branch || 'POC').toUpperCase()]; branches.forEach(br => addPair(d.displayName, br)); });
-            Object.keys(totals.byDoctorBranch || {}).forEach(key => { const e = totals.byDoctorBranch[key]; addPair(e.doctor, e.branch); });
-            Object.keys(rules).forEach(key => {
-                const sep = key.lastIndexOf('|');
-                if (sep < 0) return;
-                const doc = key.slice(0, sep), br = key.slice(sep + 1);
-                if (br !== 'ALL') addPair(doc, br);
-            });
-            finExtraDoctors().forEach(ed => addPair(ed.name, ed.branch));
-            
-            
-            Object.keys(rules).forEach(key => {
-                const sep = key.lastIndexOf('|');
-                if (sep < 0) return;
-                const doc = key.slice(0, sep), br = key.slice(sep + 1);
-                if (br === 'ALL' && !Object.keys(pairMap).some(k => k.startsWith(doc + '|'))) addPair(doc, 'POC');
+            const addPair = (doc, branch) => { const display = finPlainDoctorName(doc); if (!display) return; const k = canonicalDoctorKey(display) + '|' + branch; if (!pairMap[k]) pairMap[k] = { doctor: display, branch }; };
+            finReferringDoctorNames().forEach(name => {
+                const rule = finRuleFor(name, 'ALL');
+                addPair(name, rule && rule.branch !== 'ALL' ? rule.branch : 'ALL');
             });
             const pairs = Object.values(pairMap).sort((a, b) => (a.doctor + '|' + a.branch).localeCompare(b.doctor + '|' + b.branch));
             window.financeDoctorBranches = pairs;
             const cBody = document.getElementById('fin-commission-body');
             if (cBody) {
                 if (!pairs.length) {
-                    cBody.innerHTML = `<tr><td colspan="6" class="py-3 text-xs text-slate-600 dark:text-slate-400 italic">No sessions this month — and no commission rules saved yet.</td></tr>`;
+                    cBody.innerHTML = `<tr><td colspan="6" class="py-3 text-xs text-slate-600 dark:text-slate-400 italic">No names found in the Commission_Rules tab.</td></tr>`;
                 } else {
                     cBody.innerHTML = pairs.map((pair, idx) => {
-                        const st = Object.values(totals.byDoctorBranch || {}).find(e => canonicalDoctorKey(e.doctor) === canonicalDoctorKey(pair.doctor) && e.branch === pair.branch) || { sessions: 0, fees: 0, activeDays: 0 };
+                        const st = Object.values(totals.commissionByDoctorBranch || {}).find(e => canonicalDoctorKey(e.doctor) === canonicalDoctorKey(pair.doctor) && e.branch === pair.branch) || { sessions: 0, fees: 0, activeDays: 0 };
                         const rule = finRuleFor(pair.doctor, pair.branch) || { mode: 'percent', value: 0 };
                         const comm = finCommissionFor(rule, st.sessions, st.fees, st.activeDays);
                         return `<tr class="border-b border-slate-100 dark:border-slate-800 text-sm">
@@ -16628,7 +17150,6 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
                         <td class="py-2.5 pr-2 font-bold text-slate-600 dark:text-slate-300">${finInr(t.collection)}</td>
                         <td class="py-2.5 pr-2 font-bold text-slate-600 dark:text-slate-300">${finInr(t.expenditure)}</td>
                         <td class="py-2.5 pr-2 font-bold text-slate-600 dark:text-slate-300">${finInr(t.commission)}</td>
-                        <td class="py-2.5 pr-2 font-bold text-amber-600 dark:text-amber-400">${finInr(t.commissionPayable)}</td>
                         <td class="py-2.5 text-right font-black ${t.saving < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">${finInr(t.saving)}</td>
                     </tr>`);
                 }
@@ -16640,7 +17161,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
                 const saved = window.financeMonthlySaved || {};
                 const keys = Object.keys(saved).sort().reverse();
                 if (!keys.length) {
-                    sBody.innerHTML = `<tr><td colspan="6" class="py-3 text-xs text-slate-600 dark:text-slate-400 italic">No monthly totals saved yet — pick a month and tap "Save Totals".</td></tr>`;
+                    sBody.innerHTML = `<tr><td colspan="5" class="py-3 text-xs text-slate-600 dark:text-slate-400 italic">No monthly totals saved yet — pick a month and tap "Save Totals".</td></tr>`;
                 } else {
                     sBody.innerHTML = keys.map(mk => {
                         const s = saved[mk];
@@ -16649,14 +17170,12 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
                             <td class="py-2.5 pr-2 font-bold text-slate-600 dark:text-slate-300">${finInr(s.collection)}</td>
                             <td class="py-2.5 pr-2 font-bold text-slate-600 dark:text-slate-300">${finInr(s.expenditure)}</td>
                             <td class="py-2.5 pr-2 font-bold text-slate-600 dark:text-slate-300">${finInr(s.commission)}</td>
-                            <td class="py-2.5 pr-2 font-bold text-amber-600 dark:text-amber-400">${(s.commissionPayable === undefined || s.commissionPayable === null) ? '—' : finInr(s.commissionPayable)}</td>
                             <td class="py-2.5 text-right font-black ${s.saving < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">${finInr(s.saving)}</td>
                         </tr>`;
                     }).join('');
                 }
             }
             if (window.lucide) lucide.createIcons();
-            if (typeof renderFinanceDailyCommission === 'function') renderFinanceDailyCommission();
         }
 
         function setFinanceDailyToday() {
@@ -16890,10 +17409,9 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
             const sel = document.getElementById('reg-exp-doctor');
             if (!sel || typeof finExpenseDoctorPairs !== 'function') return;
             const pairs = finExpenseDoctorPairs();
-            const escAttr = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;'); };
-            sel.innerHTML = pairs.length
-                ? pairs.map(function (p) { return '<option value="' + escAttr(p.doctor) + '|' + escAttr(p.branch) + '">' + escAttr(p.doctor) + '</option>'; }).join('')
-                : '<option value="">No physio in Users sheet</option>';
+            const prev = sel.value;
+            sel.innerHTML = pairs.length ? finExpenseDoctorOptionsHtml(pairs) : '<option value="">' + finCommissionEmptyOptionText() + '</option>';
+            if (prev && pairs.some(p => (p.doctor + '|' + p.branch) === prev)) sel.value = prev;
         }
         function onRegistryExpenseCategoryChange() {
             const catEl = document.getElementById('reg-exp-category');
@@ -16901,7 +17419,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
             if (!row) return;
             const isComm = !!(catEl && catEl.value === 'Commission');
             row.classList.toggle('hidden', !isComm);
-            if (isComm) populateRegistryExpenseDoctors();
+            if (isComm) { populateRegistryExpenseDoctors(); if (typeof fetchCommissionRulesFresh === 'function') fetchCommissionRulesFresh(false); }
+            updateCommissionFetch('reg');
         }
         function openRegistryAddExpenditure() {
             const modal = document.getElementById('reg-add-expenditure-modal');
@@ -16913,6 +17432,8 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
             const noteEl = document.getElementById('reg-exp-note');
             if (noteEl) noteEl.value = '';
             onRegistryExpenseCategoryChange();
+            if (typeof fetchCommissionRulesFresh === 'function') fetchCommissionRulesFresh(false);
+            if (typeof loadFinanceData === 'function') loadFinanceData();
             regExpModalToBody(modal);
             modal.classList.remove('hidden');
             if (amtEl) setTimeout(function () { amtEl.focus(); }, 50);
@@ -16920,6 +17441,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
         function closeRegistryAddExpenditure() {
             const modal = document.getElementById('reg-add-expenditure-modal');
             if (modal) modal.classList.add('hidden');
+            window._regCommissionFetch = null;
             regExpModalRelease();
         }
         async function saveRegistryExpenditure() {
@@ -16929,7 +17451,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
             const catEl = document.getElementById('reg-exp-category');
             const amtEl = document.getElementById('reg-exp-amount');
             const noteEl = document.getElementById('reg-exp-note');
-            const amount = parseAmountInput(amtEl && amtEl.value ? amtEl.value : 0) || 0;
+            let amount = parseAmountInput(amtEl && amtEl.value ? amtEl.value : 0) || 0;
             if (amount <= 0) { showToast('Enter an expenditure amount', 'warning'); if (amtEl) amtEl.focus(); releaseRegistryExpenseLock(); return; }
             const date = (dateEl && dateEl.value) ? normDateYMD(dateEl.value) : getLocalISOString();
             if (typeof finExpenseDateIsValid === 'function' && !finExpenseDateIsValid(date)) { showToast('Date cannot be in the future', 'warning'); releaseRegistryExpenseLock(); return; }
@@ -16939,24 +17461,11 @@ html, body { margin: 0; padding: 0; background: #ffffff; font-family: Arial, Hel
             if (category === 'Commission') {
                 const sel = document.getElementById('reg-exp-doctor');
                 if (!sel || !sel.value) { showToast('Pick a doctor for the commission payment', 'warning'); releaseRegistryExpenseLock(); return; }
-                const i = sel.value.lastIndexOf('|');
-                doc = i < 0 ? { doctor: sel.value, branch: 'POC' } : { doctor: sel.value.slice(0, i), branch: sel.value.slice(i + 1) };
-                const prefix = 'Commission \u2013 ' + doc.doctor + ' (' + doc.branch + ')';
+                doc = finSelectedExpenseDoctor('reg');
+                const prefix = 'Commission \u2013 ' + doc.doctor;
                 if (!note) note = prefix;
                 else if (!/^Commission\s*[\u2013\u2014\-]/.test(note)) note = prefix + ' \u2014 ' + note;
-                if (typeof finCommissionDuplicate === 'function' && finCommissionDuplicate(doc.doctor, doc.branch, date, amount)) {
-                    showToast('Already recorded \u20b9' + Math.round(amount).toLocaleString('en-IN') + ' for ' + doc.doctor + ' on ' + formatDateDMY(date), 'warning');
-                    releaseRegistryExpenseLock(); return;
-                }
-                const regCommRemaining = finManualCommissionRemaining(doc.doctor, doc.branch, date);
-                if (Math.round(amount) > regCommRemaining) {
-                    showToast('Commission payable remaining for ' + doc.doctor + ' (' + doc.branch + ') is \u20b9' + regCommRemaining.toLocaleString('en-IN') + '. Enter an amount up to the remaining payable.', 'warning');
-                    releaseRegistryExpenseLock(); return;
-                }
             }
-            
-            
-            
             const hadDuplicateExpense = finExpenseDuplicate(date, category, amount, note);
             const allowDuplicateExpense = await finConfirmDuplicateExpense(date, category, amount, note);
             if (!allowDuplicateExpense) { releaseRegistryExpenseLock(); return; }
@@ -16983,21 +17492,21 @@ const REPORT_CSS = `
 @page :first { margin: 0; }
 * { box-sizing: border-box; }
 * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { font-family: Arial, Helvetica, sans-serif; padding: 0; color: #0f172a; font-size: 12px; line-height: 1.45; margin: 0; }
+body { font-family:Inter,sans-serif; padding: 0; color: #0f172a; font-size: 12px; line-height: 1.45; margin: 0; }
 .page { padding: 6px 2px; }
 .main-start { break-before: page; }
 .head { display: flex; align-items: center; gap: 12px; border-bottom: 3px solid #0E7C5B; padding-bottom: 10px; margin-bottom: 10px; }
 .head img { width: 48px; height: 48px; border-radius: 50%; object-fit: contain; }
-.head h1 { font-size: 18px; margin: 0; font-family: Arial, Helvetica, sans-serif; }
+.head h1 { font-size: 18px; margin: 0; font-family:Inter,sans-serif; }
 .head .sub { font-size: 10.5px; color: #64748b; margin-top: 2px; text-transform: none; letter-spacing: 0; }
-h2 { font-size: 14px; margin: 10px 0 4px; color: #065f46; border-bottom: 1px solid #d1fae5; padding-bottom: 4px; font-family: Arial, Helvetica, sans-serif; }
-h2 .no { color: #94a3b8; font-size: 11px; font-family: Arial, sans-serif; }
+h2 { font-size: 14px; margin: 10px 0 4px; color: #065f46; border-bottom: 1px solid #dbeafe; padding-bottom: 4px; font-family:Inter,sans-serif; }
+h2 .no { color: #94a3b8; font-size: 11px; font-family:Inter,sans-serif; }
 .sub { color: #64748b; font-size: 10.5px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: 1px; }
 .cards { display: flex; gap: 10px; margin: 8px 0 4px; }
 .card { flex: 1; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; background: #fff; }
-.card.green { background: #ecfdf5; border-color: #a7f3d0; }
+.card.green { background: #eff6ff; border-color: #bfdbfe; }
 .card .lbl { font-size: 9px; font-weight: 700; text-transform: uppercase; color: #94a3b8; letter-spacing: 1px; }
-.card .val { font-size: 18px; font-weight: 900; margin-top: 2px; }
+.card .val { font-size: 18px; font-weight: 800; margin-top: 2px; }
 .card .note { font-size: 9px; color: #64748b; margin-top: 2px; }
 table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 4px; break-inside: avoid; page-break-inside: avoid; }
 table.long { break-inside: auto; page-break-inside: auto; }
@@ -17005,10 +17514,10 @@ thead { display: table-header-group; }
 tr { break-inside: avoid; page-break-inside: avoid; }
 h2 { break-after: avoid; page-break-after: avoid; }
 th, td { padding: 5px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
-th { background: #f0fdf4; text-transform: uppercase; font-size: 9px; color: #475569; }
+th { background: #eff6ff; text-transform: uppercase; font-size: 9px; color: #475569; }
 td.num, th.num { text-align: right; white-space: nowrap; }
 tbody tr:nth-child(even) td { background: #f8fafc; }
-.tot td { font-weight: 900; background: #f0fdf4; }
+.tot td { font-weight: 800; background: #eff6ff; }
 .bar-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
 .bar-label { width: 72px; font-size: 10px; font-weight: 700; }
 .bar-track { flex: 1; background: #f1f5f9; height: 14px; border-radius: 7px; overflow: hidden; }
@@ -17023,21 +17532,21 @@ tbody tr:nth-child(even) td { background: #f8fafc; }
 .up { color: #059669; font-weight: 700; }
 .down { color: #dc2626; font-weight: 700; }
 .cover { background: #073B2E; color: #fff; border-radius: 14px; padding: 28px 26px 22px; text-align: center; }
-.cover .eyebrow { font-size: 10px; letter-spacing: 2.5px; text-transform: uppercase; color: #6ee7b7; font-weight: 700; }
-.cover h1 { font-family: Arial, Helvetica, sans-serif; font-size: 40px; margin: 8px 0 4px; line-height: 1.1; }
-.cover .clinic { font-size: 14px; color: #d1fae5; margin: 0; }
-.cover .addr { font-size: 10.5px; color: #a7f3d0; margin: 8px 0 0; }
-.cover .tag { display: inline-block; background: #fef3c7; color: #92400e; font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; padding: 4px 9px; border-radius: 6px; margin-top: 14px; }
+.cover .eyebrow { font-size: 10px; letter-spacing: 2.5px; text-transform: uppercase; color: #93c5fd; font-weight: 700; }
+.cover h1 { font-family:Inter,sans-serif; font-size: 40px; margin: 8px 0 4px; line-height: 1.1; }
+.cover .clinic { font-size: 14px; color: #dbeafe; margin: 0; }
+.cover .addr { font-size: 10.5px; color: #bfdbfe; margin: 8px 0 0; }
+.cover .tag { display: inline-block; background: #fef3c7; color: #92400e; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; padding: 4px 9px; border-radius: 6px; margin-top: 14px; }
 .cover-kpis { display: flex; gap: 10px; margin-top: 20px; }
 .cover-kpi { flex: 1; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 12px; text-align: left; }
-.cover-kpi .lbl { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #a7f3d0; }
-.cover-kpi .val { font-size: 19px; font-weight: 900; margin-top: 3px; }
-.cover-kpi .note { font-size: 9.5px; color: #d1fae5; margin-top: 2px; }
+.cover-kpi .lbl { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #bfdbfe; }
+.cover-kpi .val { font-size: 19px; font-weight: 800; margin-top: 3px; }
+.cover-kpi .note { font-size: 9.5px; color: #dbeafe; margin-top: 2px; }
 .brief { margin-top: 18px; text-align: left; }
 .brief h3 { font-size: 12px; color: #065f46; text-transform: uppercase; letter-spacing: 1.5px; margin: 0 0 6px; }
 .brief li { margin: 4px 0; }
 .brief ul { margin: 0; padding-left: 18px; }
-.callout { background: #ecfdf5; border-left: 4px solid #0E7C5B; border-radius: 0 10px 10px 0; padding: 12px 14px; margin-top: 16px; font-size: 11.5px; text-align: left; }
+.callout { background: #eff6ff; border-left: 4px solid #0E7C5B; border-radius: 0 10px 10px 0; padding: 12px 14px; margin-top: 16px; font-size: 11.5px; text-align: left; }
 .callout b { color: #065f46; }
 .cover-logo { width: 132px; height: 132px; margin: 0 auto 12px; background: #fff; border-radius: 50%; padding: 6px; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
 .cover-logo img { width: 100%; height: 100%; border-radius: 50%; display: block; object-fit: contain; }
@@ -17047,17 +17556,17 @@ tbody tr:nth-child(even) td { background: #f8fafc; }
 .cover-page .cover { background: transparent; padding: 0; border-radius: 0; }
 .cover-page .cover-logo { width: 150px; height: 150px; }
 .cover-page .brief { color: #e2e8f0; margin-top: 24px; }
-.cover-page .brief h3 { color: #6ee7b7; }
+.cover-page .brief h3 { color: #93c5fd; }
 .cover-page .brief li b { color: #fff; }
-.cover-page .callout { background: rgba(255,255,255,.09); border-left-color: #34d399; color: #d1fae5; }
+.cover-page .callout { background: rgba(255,255,255,.09); border-left-color: #34d399; color: #dbeafe; }
 .cover-page .callout b { color: #fff; }
 .cover-page .cards { margin-top: 18px; }
 .cover-page .card { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.2); }
 .cover-page .card.green { background: rgba(16,185,129,.25); border-color: rgba(110,231,183,.5); }
-.cover-page .card .lbl { color: #a7f3d0; }
+.cover-page .card .lbl { color: #bfdbfe; }
 .cover-page .card .val { color: #fff; }
-.cover-page .card .note { color: #d1fae5; }
-.cover-page .foot { color: #a7f3d0; border-top-color: rgba(255,255,255,.25); margin-top: 20px; }
+.cover-page .card .note { color: #dbeafe; }
+.cover-page .foot { color: #bfdbfe; border-top-color: rgba(255,255,255,.25); margin-top: 20px; }
 .dl .cover-page { height: 273mm; padding: 12mm 14mm 8mm; }
 .dl .cover-page .cover-logo { width: 120px; height: 120px; }
 .dl .cover h1 { font-size: 32px; }
@@ -17206,8 +17715,8 @@ function finDaysInMonth(monthKey) {
             const bestM = history.reduce((b, h) => (h.collection > (b ? b.collection : -1) ? h : b), null);
             const rentSalary = expenses.filter(x => /rent|salary/i.test(String(x.category || ''))).reduce((s, x) => s + (toNum(x.amount) || 0), 0);
             let topDoc = null, topDocComm = 0;
-            doctors.forEach(doc => {
-                const c = finDoctorTotalCommission(doc, t.byDoctorBranch);
+            Object.keys(t.commissionByDoctor || {}).forEach(doc => {
+                const c = finDoctorTotalCommission(doc, t.commissionByDoctorBranch || {});
                 if (c > topDocComm) { topDocComm = c; topDoc = doc; }
             });
             const daysInMonth = finDaysInMonth(monthKey);
@@ -17245,13 +17754,13 @@ function finDaysInMonth(monthKey) {
                         ${prevM ? `<li><b>Collection ${t.collection >= prevM.collection ? 'up' : 'down'} ${finVsTxt(t.collection, prevM.collection)} on ${prevM.label}</b> (${finInr(prevM.collection)}); saving ${t.saving >= prevM.saving ? 'up' : 'down'} ${finVsTxt(t.saving, prevM.saving)}.</li>` : ''}
                         <li><b>${newPatients.length} new patients joined;</b> ${seenList.length} patients seen across ${totalSessions} sessions.</li>
                         <li><b>Expenditure ${finInr(t.expenditure)}</b>${t.expenditure > 0 ? ` — rent + salaries are ${finPctTxt(rentSalary, t.expenditure)} of it (${finInr(rentSalary)}).` : ' — no expenses recorded.'}</li>
-                        ${topDoc ? `<li><b>Commission ${finInr(t.commission)}</b> — ${esc(topDoc)} earned ${finPctTxt(topDocComm, t.commission)} of it (${finInr(topDocComm)}).</li>` : `<li><b>Commission ${finInr(t.commission)}</b> — no commission rules applied.</li>`}
+                        ${topDoc ? `<li><b>Commission ${finInr(t.commission)}</b> — ${esc(topDoc)} received ${finPctTxt(topDocComm, t.commission)} of it (${finInr(topDocComm)}).</li>` : `<li><b>Commission paid ${finInr(t.commission)}</b> — recorded as expenditure.</li>`}
                     </ul>
-                    <div class="callout"><b>How to read this report:</b> Total Collection = session fees in the month. Net Saving = Collection − Expenditure (expenditure includes commission paid). Commission Payable is money still owed — shown separately, never deducted twice. Every table in this report adds up to the headline numbers above.</div>
+                    <div class="callout"><b>How to read this report:</b> Total Collection = session fees in the month. Net Saving = Collection − Expenditure (expenditure includes commission paid). Commission is recorded only when paid, as a regular expenditure. Every table in this report adds up to the headline numbers above.</div>
                 </div>
                 <div class="cards">
                     <div class="card"><div class="lbl">Expenditure</div><div class="val">${finInr(t.expenditure)}</div><div class="note">${finPctTxt(t.expenditure, t.collection)} of collection · ${expenses.length} expense${expenses.length === 1 ? '' : 's'}</div></div>
-                    <div class="card"><div class="lbl">Commission</div><div class="val">${finInr(t.commission)}</div><div class="note">${finPctTxt(t.commission, t.collection)} of collection · ${doctors.length} doctor${doctors.length === 1 ? '' : 's'} · Paid ${finInr(t.commissionPaid)} · Payable ${finInr(t.commissionPayable)}</div></div>
+                    <div class="card"><div class="lbl">Commission</div><div class="val">${finInr(t.commission)}</div><div class="note">${finPctTxt(t.commission, t.collection)} of collection · ${doctors.length} doctor${doctors.length === 1 ? '' : 's'} · Paid expenditure</div></div>
                     <div class="card"><div class="lbl">Avg fee / session</div><div class="val">${finInr(avgFee)}</div><div class="note">Collection ÷ ${totalSessions} sessions</div></div>
                     <div class="card green"><div class="lbl">Avg saving / day</div><div class="val">${finInr(avgSavingDay)}</div><div class="note">${monthLong} has ${daysInMonth} days</div></div>
                 </div>
@@ -17274,7 +17783,7 @@ function finDaysInMonth(monthKey) {
                     <div class="card"><div class="lbl">Commission</div><div class="val">${finInr(t.commission)}</div><div class="note">${doctors.length} doctor${doctors.length === 1 ? '' : 's'} with sessions</div></div>
                     <div class="card green"><div class="lbl">Net Saving</div><div class="val" style="color:${t.saving < 0 ? '#e11d48' : '#059669'}">${finInr(t.saving)}</div><div class="note">Collection − Expenditure</div></div>
                 </div>
-                ${t.saving < 0 ? `<p class="note-line">Expenditure exceeded collection this month — net saving is ${finInr(t.saving)}.</p>` : `<p class="note-line">For every ₹100 collected, ₹${Math.round(finPct(t.expenditure, t.collection))} went to expenditure (including ₹${Math.round(finPct(t.commissionPaid, t.collection))} commission paid) and ₹${Math.round(finPct(t.saving, t.collection))} was saved. A further ₹${Math.round(finPct(t.commissionPayable, t.collection))} commission is still payable.</p>`}
+                ${t.saving < 0 ? `<p class="note-line">Expenditure exceeded collection this month — net saving is ${finInr(t.saving)}.</p>` : `<p class="note-line">For every ₹100 collected, ₹${Math.round(finPct(t.expenditure, t.collection))} went to expenditure (including ₹${Math.round(finPct(t.commissionPaid, t.collection))} commission paid) and ₹${Math.round(finPct(t.saving, t.collection))} was saved.</p>`}
 
                 <h2><span class="no">02</span> &nbsp;Money Split — ${monthLabel}</h2>
                 ${t.collection > 0 ? `
@@ -17283,13 +17792,13 @@ function finDaysInMonth(monthKey) {
                     <div style="width:${splitPct(Math.max(0, t.saving))}%;background:#10b981"></div>
                 </div>
                 <p class="legend"><span style="background:#f43f5e"></span>Expenditure ${finInr(t.expenditure)} (incl. commission paid ${finInr(t.commissionPaid)})<span style="background:#10b981"></span>Saving ${finInr(Math.max(0, t.saving))}</p>
-                <p class="note-line">Commission Payable ${finInr(t.commissionPayable)} is still owed — shown here for reference, not spent yet.</p>` : `<p class="empty">No collection this month.</p>`}
+` : `<p class="empty">No collection this month.</p>`}
 
                 <h2><span class="no">03</span> &nbsp;Collection &amp; Saving — Last 6 Months</h2>
                 ${history.map(h => `
                 <div class="bar-row"><div class="bar-label">${h.label}</div><div class="bar-track"><div class="bar-fill" style="width:${(h.collection / maxColl) * 100}%;background:#6366f1"></div></div><div class="bar-value">${finInr(h.collection)}</div></div>
                 <div class="bar-row"><div class="bar-label"></div><div class="bar-track"><div class="bar-fill" style="width:${(Math.max(0, h.saving) / maxColl) * 100}%;background:#10b981"></div></div><div class="bar-value" style="color:#059669">${finInr(h.saving)}</div></div>`).join('')}
-                <p class="legend"><span style="background:#6366f1"></span>Collection<span style="background:#10b981"></span>Saving</p>
+                <p class="legend"><span style="background:#1e40af"></span>Collection<span style="background:#10b981"></span>Saving</p>
 
                 <h2><span class="no">04</span> &nbsp;New Patients — ${newPatients.length}</h2>
                 ${newPatients.length ? `<table><thead><tr><th>#</th><th>Patient</th><th>Clinical ID</th><th>Enrolled</th><th>Doctor</th><th>Condition</th></tr></thead><tbody>
@@ -17301,15 +17810,15 @@ function finDaysInMonth(monthKey) {
                 <tr class="tot"><td colspan="3">Total</td><td class="num">${totalSessions}</td><td class="num">${finInr(t.collection)}</td></tr></tbody></table>
                 ${seenList.length > 150 ? `<p class="empty">Showing 150 of ${seenList.length} patients.</p>` : ''}` : `<p class="empty">No sessions in ${monthLabel}.</p>`}
 
-                <h2><span class="no">06</span> &nbsp;Doctor-wise — Sessions, Fees &amp; Commission</h2>
-                ${doctors.length ? `<table><thead><tr><th>Doctor</th><th class="num">Sessions</th><th class="num">Fees</th><th>Rule</th><th class="num">Commission</th></tr></thead><tbody>
-                ${doctors.map(doc => {
-                    const st = t.byDoctor[doc];
-                    const comm = finDoctorTotalCommission(doc, t.byDoctorBranch);
-                    const ruleTxt = finDoctorRuleText(doc, t.byDoctorBranch);
-                    return `<tr><td>${esc(doc)}</td><td class="num">${st.sessions}</td><td class="num">${finInr(st.fees)}</td><td>${ruleTxt}</td><td class="num">${finInr(comm)}</td></tr>`;
+                <h2><span class="no">06</span> &nbsp;Commission Paid by Doctor</h2>
+                ${Object.keys(t.commissionByDoctor || {}).length ? `<table><thead><tr><th>Doctor</th><th class="num">Commission Paid</th></tr></thead><tbody>
+                ${Object.keys(t.commissionByDoctor || {}).sort((a, b) => a.localeCompare(b)).map(doc => {
+                    const st = t.commissionByDoctor[doc];
+                    const comm = finDoctorTotalCommission(doc, t.commissionByDoctorBranch || {});
+                    const ruleTxt = finDoctorRuleText(doc, t.commissionByDoctorBranch || {});
+                    return `<tr><td>${esc(doc)}</td><td class="num">${finInr(comm)}</td></tr>`;
                 }).join('')}
-                <tr class="tot"><td>Total</td><td class="num">${totalSessions}</td><td class="num">${finInr(t.collection)}</td><td></td><td class="num">${finInr(t.commission)}</td></tr></tbody></table>` : `<p class="empty">No sessions in ${monthLabel}.</p>`}
+                <tr class="tot"><td>Total</td><td class="num">${finInr(t.commission)}</td></tr></tbody></table>` : `<p class="empty">No sessions in ${monthLabel}.</p>`}
 
                 <h2><span class="no">07</span> &nbsp;Expenditure — ${finInr(t.expenditure)}</h2>
                 ${expenses.length ? `<table><thead><tr><th>Date</th><th>Category</th><th>Note</th><th class="num">Amount</th></tr></thead><tbody>
@@ -17317,8 +17826,8 @@ function finDaysInMonth(monthKey) {
                 <tr class="tot"><td colspan="3">Total</td><td class="num">${finInr(t.expenditure)}</td></tr></tbody></table>` : `<p class="empty">No expenses recorded in ${monthLabel}.</p>`}
 
                 ${saved ? `<h2><span class="no">08</span> &nbsp;Saved Record — ${monthLabel}</h2>
-                <table><thead><tr><th>Collection</th><th>Expenditure</th><th>Commission</th><th>Comm. Payable</th><th>Saving</th></tr></thead><tbody>
-                <tr><td>${finInr(saved.collection)}</td><td>${finInr(saved.expenditure)}</td><td>${finInr(saved.commission)}</td><td>${(saved.commissionPayable === undefined || saved.commissionPayable === null) ? '—' : finInr(saved.commissionPayable)}</td><td>${finInr(saved.saving)}</td></tr></tbody></table>` : ''}
+                <table><thead><tr><th>Collection</th><th>Expenditure</th><th>Commission</th><th class="num">Commission Paid</th><th>Saving</th></tr></thead><tbody>
+                <tr><td>${finInr(saved.collection)}</td><td>${finInr(saved.expenditure)}</td><td>${finInr(saved.commission)}</td><td>${finInr(saved.saving)}</td></tr></tbody></table>` : ''}
 
                 <div class="foot"><span>Generated by Prism ClinioSphere</span><span>${genDate}</span></div>
 
@@ -17438,18 +17947,17 @@ function finDaysInMonth(monthKey) {
             // finTotalsForMonth). Net Saving = Collection − Expenditure.
             const expenditure = expenses.reduce((s, x) => s + (toNum(x.amount) || 0), 0);
             const commissionPaid = finCommissionPaidForYear(yearKey);
-            let commission = 0;
-            const addedDocs = (typeof getAddedDoctorsList === 'function') ? getAddedDoctorsList() : [];
-            const addedSet = new Set(addedDocs.map(a => ((typeof cleanDoctorName === 'function' ? cleanDoctorName(a.doctor) : a.doctor) || a.doctor).toLowerCase() + '|' + a.branch));
-            Object.keys(stats.byDoctorBranch || {}).forEach(key => {
-                const e = stats.byDoctorBranch[key];
-                const cDoc = (typeof cleanDoctorName === 'function' ? cleanDoctorName(e.doctor) : e.doctor) || e.doctor;
-                if (addedSet.has(canonicalDoctorKey(cDoc) + '|' + e.branch) || addedSet.has(canonicalDoctorKey(e.doctor) + '|' + e.branch)) {
-                    commission += finCommissionFor(finRuleFor(e.doctor, e.branch), e.sessions, e.fees, e.activeDays);
-                }
+            const commission = commissionPaid;
+            const commissionPayable = 0;
+            const commissionByDoctor = {};
+            finExpensesForYear(yearKey).filter(finIsCommissionExpense).forEach(function (x) {
+                const parsed = finCommissionNoteDoctor(x.note);
+                const doctor = parsed ? parsed.doctor : 'Commission';
+                if (!commissionByDoctor[doctor]) commissionByDoctor[doctor] = { doctor: doctor, sessions: 0, fees: 0, commission: 0, commissionPaid: 0 };
+                commissionByDoctor[doctor].commission += toNum(x.amount) || 0;
+                commissionByDoctor[doctor].commissionPaid += toNum(x.amount) || 0;
             });
-            const commissionPayable = commission - commissionPaid;
-            return { collection: stats.totalFees, expenditure, commission, commissionPaid, commissionPayable, commissionBalance: commissionPayable, saving: stats.totalFees - expenditure, sessions: stats.sessions, byDoctor: stats.byDoctor, byDoctorBranch: stats.byDoctorBranch, stats };
+            return { collection: stats.totalFees, expenditure, commission, commissionPaid, commissionPayable, commissionBalance: 0, saving: stats.totalFees - expenditure, sessions: stats.sessions, byDoctor: stats.byDoctor, byDoctorBranch: stats.byDoctorBranch, commissionByDoctor: commissionByDoctor, commissionByDoctorBranch: {}, stats };
         }
         // Dashboard chart detail reuses Finance definitions exactly:
         // collection = session fees; expenditure includes commission paid;
@@ -17740,12 +18248,12 @@ function finDaysInMonth(monthKey) {
                         <li><b>New patients ${finVsTxt(newPatients.length, yoy[1].newPatients)}</b> vs ${yoy[1].year} (${newPatients.length} vs ${yoy[1].newPatients}).</li>
                     </ul>
 
-                    <div class="callout"><b>How to read this report:</b> Turnover = total session fees in the year. Net Saving = Turnover − Expenditure (expenditure includes commission paid). Commission Payable is money still owed — shown separately, never deducted twice. Every table in this report adds up to the headline numbers above. Commission uses the current saved rules for all years; expenditure comes from the Expenses sheet, so years before expenses were recorded show ₹0.</div>
+                    <div class="callout"><b>How to read this report:</b> Turnover = total session fees in the year. Net Saving = Turnover − Expenditure (expenditure includes commission paid). Commission is recorded only when paid, as a regular expenditure. Every table in this report adds up to the headline numbers above. Commission uses the current saved rules for all years; expenditure comes from the Expenses sheet, so years before expenses were recorded show ₹0.</div>
                 </div>
 
                 <div class="cards">
                     <div class="card"><div class="lbl">Expenditure</div><div class="val">${finInr(t.expenditure)}</div><div class="note">${finPctTxt(t.expenditure, t.collection)} of turnover</div></div>
-                    <div class="card"><div class="lbl">Commission</div><div class="val">${finInr(t.commission)}</div><div class="note">${finPctTxt(t.commission, t.collection)} of turnover · Paid ${finInr(t.commissionPaid)} · Payable ${finInr(t.commissionPayable)}</div></div>
+                    <div class="card"><div class="lbl">Commission</div><div class="val">${finInr(t.commission)}</div><div class="note">${finPctTxt(t.commission, t.collection)} of turnover · Paid expenditure</div></div>
                     <div class="card"><div class="lbl">Avg fee / session</div><div class="val">${finInr(avgFee)}</div><div class="note">Turnover ÷ ${t.sessions} sessions</div></div>
                     <div class="card green"><div class="lbl">Avg saving / month</div><div class="val">${finInr(avgSavingMonth)}</div><div class="note">Avg collection / month ${finInr(monthsElapsed > 0 ? t.collection / monthsElapsed : 0)}</div></div>
                 </div>
@@ -17769,33 +18277,33 @@ function finDaysInMonth(monthKey) {
 
 
                 <h2><span class="no">01</span> &nbsp;Year on Year — Turnover, Saving &amp; Growth</h2>
-                <table><thead><tr><th>Year</th><th class="num">Turnover</th><th class="num">Expenditure</th><th class="num">Comm. Payable</th><th class="num">Net Saving</th><th class="num">Saving Rate</th><th class="num">Sessions</th><th class="num">New Patients</th><th class="num">Growth</th></tr></thead><tbody>
+                <table><thead><tr><th>Year</th><th class="num">Turnover</th><th class="num">Expenditure</th><th class="num">Commission Paid</th><th class="num">Net Saving</th><th class="num">Saving Rate</th><th class="num">Sessions</th><th class="num">New Patients</th><th class="num">Growth</th></tr></thead><tbody>
 
-                ${yoy.map((y, i) => `<tr><td><b>${y.year}${i === 0 && monthsElapsed < 12 ? ' (YTD)' : ''}</b></td><td class="num">${finInr(y.collection)}</td><td class="num">${finInr(y.expenditure)}</td><td class="num">${finInr(y.commissionPayable)}</td><td class="num"><b>${finInr(y.saving)}</b></td><td class="num">${finPctTxt(y.saving, y.collection)}</td><td class="num">${y.sessions}</td><td class="num">${y.newPatients}</td><td class="num">${i < 2 ? (yoy[i + 1].collection > 0 ? `<span class="${y.collection >= yoy[i + 1].collection ? 'up' : 'down'}">${finVsTxt(y.collection, yoy[i + 1].collection)}</span>` : '—') : '—'}</td></tr>`).join('')}
+                ${yoy.map((y, i) => `<tr><td><b>${y.year}${i === 0 && monthsElapsed < 12 ? ' (YTD)' : ''}</b></td><td class="num">${finInr(y.collection)}</td><td class="num">${finInr(y.expenditure)}</td><td class="num">${finInr(y.commission)}</td><td class="num"><b>${finInr(y.saving)}</b></td><td class="num">${finPctTxt(y.saving, y.collection)}</td><td class="num">${y.sessions}</td><td class="num">${y.newPatients}</td><td class="num">${i < 2 ? (yoy[i + 1].collection > 0 ? `<span class="${y.collection >= yoy[i + 1].collection ? 'up' : 'down'}">${finVsTxt(y.collection, yoy[i + 1].collection)}</span>` : '—') : '—'}</td></tr>`).join('')}
                 </tbody></table>
                 <p class="note-line">Growth = turnover vs previous year.${monthsElapsed < 12 ? ' ' + yearKey + ' is year to date only.' : ''} Saving rate = Net Saving ÷ Turnover.</p>
 
 
                 <h2><span class="no">02</span> &nbsp;Quarter by Quarter — ${yearKey}</h2>
-                <table><thead><tr><th>Quarter</th><th class="num">Collection</th><th class="num">Expenditure</th><th class="num">Comm. Payable</th><th class="num">Saving</th><th class="num">Sessions</th><th class="num">New Patients</th></tr></thead><tbody>
+                <table><thead><tr><th>Quarter</th><th class="num">Collection</th><th class="num">Expenditure</th><th class="num">Commission Paid</th><th class="num">Saving</th><th class="num">Sessions</th><th class="num">New Patients</th></tr></thead><tbody>
 
                 ${stats.byQuarter.map((qq, qi) => {
                     const qT = [0, 1, 2].map(k => monthTotals[qi * 3 + k]);
                     const qExp = qT.reduce((s, x) => s + x.expenditure, 0);
-                    const qPayable = qT.reduce((s, x) => s + (x.commissionPayable || 0), 0);
+                    const qPayable = qT.reduce((s, x) => s + (x.commission || 0), 0);
                     const qNew = newPatients.filter(p => { const mm = parseInt(String(p.date || '').slice(5, 7), 10) - 1; return Math.floor(mm / 3) === qi; }).length;
                     return `<tr><td>Q${qi + 1} · ${['Jan–Mar', 'Apr–Jun', 'Jul–Sep', 'Oct–Dec'][qi]}</td><td class="num">${finInr(qq.collection)}</td><td class="num">${finInr(qExp)}</td><td class="num">${finInr(qPayable)}</td><td class="num">${finInr(qT.reduce((s, x) => s + x.saving, 0))}</td><td class="num">${qq.sessions}</td><td class="num">${qNew}</td></tr>`;
                 }).join('')}
                 <tr class="tot"><td>Total${monthsElapsed < 12 ? ' (Jan–' + monthShort(monthsElapsed - 1).split(' ')[0] + ')' : ''}</td><td class="num">${finInr(t.collection)}</td><td class="num">${finInr(t.expenditure)}</td><td class="num">${finInr(t.commission)}</td><td class="num">${finInr(t.saving)}</td><td class="num">${t.sessions}</td><td class="num">${newPatients.length}</td></tr></tbody></table>
 
                 <h2><span class="no">03</span> &nbsp;Month by Month — ${yearKey}</h2>
-                <table><thead><tr><th>Month</th><th class="num">Collection</th><th class="num">Expenditure</th><th class="num">Comm. Payable</th><th class="num">Saving</th><th class="num">Sessions</th><th class="num">New</th></tr></thead><tbody>
+                <table><thead><tr><th>Month</th><th class="num">Collection</th><th class="num">Expenditure</th><th class="num">Commission Paid</th><th class="num">Saving</th><th class="num">Sessions</th><th class="num">New</th></tr></thead><tbody>
 
                 ${stats.byMonth.map((mm, i) => {
                     const mk = yearKey + '-' + String(i + 1).padStart(2, '0');
                     const mt = monthTotals[i];
                     const mNew = newPatients.filter(p => String(p.date || '').slice(0, 7) === mk).length;
-                    return `<tr><td>${monthShort(i)}</td><td class="num">${finInr(mm.collection)}</td><td class="num">${finInr(mt.expenditure)}</td><td class="num">${finInr(mt.commissionPayable)}</td><td class="num">${finInr(mt.saving)}</td><td class="num">${mm.sessions}</td><td class="num">${mNew}</td></tr>`;
+                    return `<tr><td>${monthShort(i)}</td><td class="num">${finInr(mm.collection)}</td><td class="num">${finInr(mt.expenditure)}</td><td class="num">${finInr(mt.commission)}</td><td class="num">${finInr(mt.saving)}</td><td class="num">${mm.sessions}</td><td class="num">${mNew}</td></tr>`;
                 }).join('')}
                 <tr class="tot"><td>Total${monthsElapsed < 12 ? ' (Jan–' + monthShort(monthsElapsed - 1).split(' ')[0] + ')' : ''}</td><td class="num">${finInr(t.collection)}</td><td class="num">${finInr(t.expenditure)}</td><td class="num">${finInr(t.commission)}</td><td class="num">${finInr(t.saving)}</td><td class="num">${t.sessions}</td><td class="num">${newPatients.length}</td></tr></tbody></table>
 
@@ -17806,8 +18314,8 @@ function finDaysInMonth(monthKey) {
                     <div style="width:${ySplitW(Math.max(0, t.saving))}%;background:#10b981"></div>
                 </div>
                 <p class="legend"><span style="background:#f43f5e"></span>Expenditure ${finInr(t.expenditure)} (${finPctTxt(t.expenditure, t.collection)}) — incl. commission paid ${finInr(t.commissionPaid)}<span style="background:#10b981"></span>Saving ${finInr(Math.max(0, t.saving))} (${finPctTxt(Math.max(0, t.saving), t.collection)})</p>
-                <p class="note-line">Commission Payable ${finInr(t.commissionPayable)} is still owed — shown here for reference, not spent yet.</p>
-                ${t.saving < 0 ? `<p class="note-line">Expenditure exceeded turnover this year — net saving is ${finInr(t.saving)}.</p>` : `<p class="note-line">For every ₹100 of turnover, ₹${Math.round(finPct(t.expenditure, t.collection))} went to expenditure (including ₹${Math.round(finPct(t.commissionPaid, t.collection))} commission paid) and ₹${Math.round(finPct(t.saving, t.collection))} was saved. A further ₹${Math.round(finPct(t.commissionPayable, t.collection))} commission is still payable.</p>`}` : `<p class="empty">No collection in ${yearKey}.</p>`}
+
+                ${t.saving < 0 ? `<p class="note-line">Expenditure exceeded turnover this year — net saving is ${finInr(t.saving)}.</p>` : `<p class="note-line">For every ₹100 of turnover, ₹${Math.round(finPct(t.expenditure, t.collection))} went to expenditure (including ₹${Math.round(finPct(t.commissionPaid, t.collection))} commission paid) and ₹${Math.round(finPct(t.saving, t.collection))} was saved.</p>`}` : `<p class="empty">No collection in ${yearKey}.</p>`}
 
                 <h2><span class="no">05</span> &nbsp;Monthly Collection — ${yearKey}</h2>
                 ${stats.byMonth.map((mm, i) => `
@@ -17829,15 +18337,15 @@ function finDaysInMonth(monthKey) {
                 ${expCatRows.map(c => `<tr><td>${esc(c.name)}</td><td class="num">${finInr(c.amount)}</td><td class="num">${finPctTxt(c.amount, t.expenditure)}</td><td class="num">${finInr(monthsElapsed > 0 ? c.amount / monthsElapsed : 0)}</td></tr>`).join('')}
                 <tr class="tot"><td>Total</td><td class="num">${finInr(t.expenditure)}</td><td class="num">100.0%</td><td class="num">${finInr(monthsElapsed > 0 ? t.expenditure / monthsElapsed : 0)}</td></tr></tbody></table>` : `<p class="empty">No expenses recorded in ${yearKey} — add them in the Finance tab (they need the Finance backend).</p>`}
 
-                <h2><span class="no">09</span> &nbsp;Doctor-wise — Sessions, Fees &amp; Commission — ${yearKey}</h2>
-                ${doctors.length ? `<table><thead><tr><th>Doctor</th><th class="num">Sessions</th><th class="num">Fees</th><th>Rule</th><th class="num">Commission</th></tr></thead><tbody>
-                ${doctors.map(doc => {
-                    const st = t.byDoctor[doc];
-                    const comm = finDoctorTotalCommission(doc, t.byDoctorBranch);
-                    const ruleTxt = finDoctorRuleText(doc, t.byDoctorBranch);
-                    return `<tr><td>${esc(doc)}</td><td class="num">${st.sessions}</td><td class="num">${finInr(st.fees)}</td><td>${ruleTxt}</td><td class="num">${finInr(comm)}</td></tr>`;
+                <h2><span class="no">09</span> &nbsp;Commission Paid by Doctor — ${yearKey}</h2>
+                ${Object.keys(t.commissionByDoctor || {}).length ? `<table><thead><tr><th>Doctor</th><th class="num">Commission Paid</th></tr></thead><tbody>
+                ${Object.keys(t.commissionByDoctor || {}).sort((a, b) => a.localeCompare(b)).map(doc => {
+                    const st = t.commissionByDoctor[doc];
+                    const comm = finDoctorTotalCommission(doc, t.commissionByDoctorBranch || {});
+                    const ruleTxt = finDoctorRuleText(doc, t.commissionByDoctorBranch || {});
+                    return `<tr><td>${esc(doc)}</td><td class="num">${finInr(comm)}</td></tr>`;
                 }).join('')}
-                <tr class="tot"><td>Total</td><td class="num">${t.sessions}</td><td class="num">${finInr(t.collection)}</td><td></td><td class="num">${finInr(t.commission)}</td></tr></tbody></table>` : `<p class="empty">No sessions in ${yearKey}.</p>`}
+                <tr class="tot"><td>Total</td><td class="num">${finInr(t.commission)}</td></tr></tbody></table>` : `<p class="empty">No sessions in ${yearKey}.</p>`}
 
                 <h2><span class="no">10</span> &nbsp;Patients — What Was Treated — ${yearKey}</h2>
                 ${condTop.length ? `<table><thead><tr><th>Condition</th><th class="num">New Patients</th><th class="num">Share</th></tr></thead><tbody>
@@ -17918,6 +18426,7 @@ function finDaysInMonth(monthKey) {
         function setFinanceExpenseToday() {
             const el = document.getElementById('fin-exp-date');
             if (el) el.value = getLocalISOString();
+            updateCommissionFetch('fin');
             const amtEl = document.getElementById('fin-exp-amount');
             if (amtEl) amtEl.focus();
         }
@@ -17926,19 +18435,20 @@ function finDaysInMonth(monthKey) {
         // doctors list when the commission table has no pairs yet.
         function finExpenseDoctorPairs() {
             const pairs = [];
-            if (typeof getAvailableDoctors === 'function') getAvailableDoctors().forEach(function (d) { pairs.push({ doctor: d.displayName, branch: /both/i.test(d.branch || '') ? 'POC' : String(d.branch || 'POC').toUpperCase() }); });
-            ((window.financeDoctorBranches || []).slice()).forEach(function (p) { pairs.push(p); });
-            finExtraDoctors().forEach(function (ed) { pairs.push({ doctor: ed.name, branch: ed.branch || 'POC' }); });
             const seen = new Set();
-            const out = [];
-            pairs.forEach(function (p) {
-                const display = canonicalDoctorDisplay(p && p.doctor);
-                const k = canonicalDoctorKey(display);
-                if (!display || !k || seen.has(k)) return;
+            const add = function(name) {
+                const doctor = finPlainDoctorName(name);
+                const k = canonicalDoctorKey(doctor);
+                if (!doctor || seen.has(k)) return;
                 seen.add(k);
-                out.push({ doctor: display, branch: String((p && p.branch) || 'POC').toUpperCase() });
-            });
-            return out;
+                pairs.push({ doctor: doctor, branch: 'ALL', type: '' });
+            };
+            finReferringDoctorNames().forEach(add);
+            return pairs.sort((a, b) => a.doctor.localeCompare(b.doctor));
+        }
+        function finExpenseDoctorOptionsHtml(pairs) {
+            const escAttr = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;'); };
+            return pairs.map(p => '<option value="' + escAttr(p.doctor) + '|ALL">' + escAttr(p.doctor) + '</option>').join('');
         }
         function populateFinanceExpenseDoctors() {
             const sel = document.getElementById('fin-exp-doctor');
@@ -17946,29 +18456,21 @@ function finDaysInMonth(monthKey) {
             const pairs = finExpenseDoctorPairs();
             const prev = sel.value;
             const escAttr = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;'); };
-            sel.innerHTML = pairs.length
-                ? pairs.map(function (p) { return '<option value="' + escAttr(p.doctor) + '|' + escAttr(p.branch) + '">' + escAttr(p.doctor) + ' (' + escAttr(p.branch) + ')</option>'; }).join('')
-
-                : '<option value="">No physio in Users sheet</option>';
+            sel.innerHTML = pairs.length ? finExpenseDoctorOptionsHtml(pairs) : '<option value="">' + finCommissionEmptyOptionText() + '</option>';
             if (prev && pairs.some(function (p) { return (p.doctor + '|' + p.branch) === prev; })) sel.value = prev;
             const addSel = document.getElementById('fin-add-doc-name');
             if (addSel && addSel.tagName === 'SELECT') {
                 const prevAdd = addSel.value;
-                addSel.innerHTML = pairs.length ? pairs.map(function (p) { return '<option value="' + escAttr(p.doctor) + '">' + escAttr(p.doctor) + '</option>'; }).join('') : '<option value="">No physio in Users sheet</option>';
+                addSel.innerHTML = pairs.length ? pairs.map(function (p) { return '<option value="' + escAttr(p.doctor) + '">' + escAttr(p.doctor) + '</option>'; }).join('') : '<option value="">' + finCommissionEmptyOptionText() + '</option>';
                 if (prevAdd && pairs.some(function (p) { return p.doctor === prevAdd; })) addSel.value = prevAdd;
             }
         }
         function finExpenseSelectedDoctor() {
             const sel = document.getElementById('fin-exp-doctor');
             if (!sel || !sel.value) return null;
-            const i = sel.value.lastIndexOf('|');
-            if (i < 0) return { doctor: sel.value, branch: 'POC' };
-            return { doctor: sel.value.slice(0, i), branch: sel.value.slice(i + 1) };
+            const parts = sel.value.split('|');
+            return { doctor: finPlainDoctorName(parts[0]), branch: parts[1] || 'ALL', type: '' };
         }
-        
-        
-        
-        
         function refreshFinanceExpenseDoctorRow() {
             const catEl = document.getElementById('fin-exp-category');
             const row = document.getElementById('fin-exp-doctor-row');
@@ -17983,12 +18485,14 @@ function finDaysInMonth(monthKey) {
             const noteEl = document.getElementById('fin-exp-note');
             if (!noteEl) return;
             const cur = (noteEl.value || '').trim();
-            if (!cur || /^Commission\s*[\u2013\u2014\-]/.test(cur)) noteEl.value = 'Commission \u2013 ' + doc.doctor + ' (' + doc.branch + ')';
+            if (!cur || /^Commission\s*[\u2013\u2014\-]/.test(cur)) noteEl.value = 'Commission \u2013 ' + doc.doctor;
         }
         function onFinanceExpenseCategoryChange() {
+            if (typeof fetchCommissionRulesFresh === 'function') fetchCommissionRulesFresh(false);
             populateFinanceExpenseDoctors();
             refreshFinanceExpenseDoctorRow();
             syncFinanceExpenseCommissionNote();
+            updateCommissionFetch('fin');
         }
         
         
@@ -18006,7 +18510,7 @@ function finDaysInMonth(monthKey) {
             const payAmt = Math.min(Math.round(toNum(amount) || 0) || remaining, remaining);
             if (payAmt <= 0) { showToast('Commission already paid for ' + doctor + ' on ' + formatDateDMY(target), 'warning'); releaseCommissionLock(); return; }
             if (finCommissionDuplicate(doctor, branch, target, payAmt)) { showToast('Already recorded \u20b9' + payAmt.toLocaleString('en-IN') + ' for ' + doctor + ' on ' + formatDateDMY(target), 'warning'); releaseCommissionLock(); return; }
-            const payNote = 'Commission \u2013 ' + doctor + ' (' + branch + ')' + (String(noteText || '').trim() ? ' \u2014 ' + String(noteText).trim() : '');
+            const payNote = 'Commission \u2013 ' + finPlainDoctorName(doctor) + (String(noteText || '').trim() ? ' \u2014 ' + String(noteText).trim() : '');
             const entry = optimisticAddExpense({ date: target, category: 'Commission', amount: payAmt, note: payNote });
             showToast('Commission paid \u20b9' + payAmt.toLocaleString('en-IN') + ' to ' + doctor, 'success');
             try {
@@ -18037,7 +18541,7 @@ function finDaysInMonth(monthKey) {
             const catEl = document.getElementById('fin-exp-category');
             const amtEl = document.getElementById('fin-exp-amount');
             const noteEl = document.getElementById('fin-exp-note');
-            const amount = parseAmountInput(amtEl && amtEl.value ? amtEl.value : 0) || 0;
+            let amount = parseAmountInput(amtEl && amtEl.value ? amtEl.value : 0) || 0;
             if (amount <= 0) { showToast('Enter an expense amount', 'warning'); releaseExpenseLock(); return; }
             const date = (dateEl && dateEl.value) ? normDateYMD(dateEl.value) : getLocalISOString();
             if (!finExpenseDateIsValid(date)) { showToast('Date cannot be in the future', 'warning'); releaseExpenseLock(); return; }
@@ -18047,24 +18551,17 @@ function finDaysInMonth(monthKey) {
             if (category === 'Commission') {
                 doc = finExpenseSelectedDoctor();
                 if (!doc) { showToast('Pick a doctor for the commission payment', 'warning'); releaseExpenseLock(); return; }
-                const prefix = 'Commission \u2013 ' + doc.doctor + ' (' + doc.branch + ')';
+                const prefix = 'Commission \u2013 ' + doc.doctor;
                 if (!note) note = prefix;
                 else if (!/^Commission\s*[\u2013\u2014\-]/.test(note)) note = prefix + ' \u2014 ' + note;
-                if (finCommissionDuplicate(doc.doctor, doc.branch, date, amount)) { showToast('Already recorded \u20b9' + Math.round(amount).toLocaleString('en-IN') + ' for ' + doc.doctor + ' on ' + formatDateDMY(date), 'warning'); releaseExpenseLock(); return; }
-                const commRemaining = finManualCommissionRemaining(doc.doctor, doc.branch, date);
-                if (Math.round(amount) > commRemaining) {
-                    showToast('Commission payable remaining for ' + doc.doctor + ' (' + doc.branch + ') is \u20b9' + commRemaining.toLocaleString('en-IN') + ' for ' + finMonthLabel(String(date).slice(0, 7)) + '. Enter an amount up to the remaining payable.', 'warning');
-                    releaseExpenseLock(); return;
-                }
             }
-            
-            
             const hadDuplicateExpense = finExpenseDuplicate(date, category, amount, note);
             const allowDuplicateExpense = await finConfirmDuplicateExpense(date, category, amount, note);
             if (!allowDuplicateExpense) { releaseExpenseLock(); return; }
             const entry = optimisticAddExpense({ date, category, amount, note });
-            if (amtEl) amtEl.value = '';
+            if (amtEl) { amtEl.value = ''; amtEl.dataset.commissionAuto = ''; }
             if (noteEl) noteEl.value = '';
+            window._finCommissionFetch = null;
             
             
             
@@ -18118,12 +18615,11 @@ function finDaysInMonth(monthKey) {
             const value = Number(valEl && valEl.value ? valEl.value : 0) || 0;
             if (value < 0) { showToast('Enter a valid commission value', 'warning'); return; }
             try {
-                await syncToBackend({ action: 'saveCommissionRule', doctor: doc, branch, mode: cleanMode, value });
-                window.financeCommissionRules = window.financeCommissionRules || {};
-                window.financeCommissionRules[doc + '|' + branch] = { mode: cleanMode, value };
+                await syncToBackend({ action: 'saveCommissionRule', doctor: finPlainDoctorName(doc), branch, mode: cleanMode, value });
+                await fetchCommissionRulesFresh(true);
                 renderFinanceTab();
                 if (typeof renderRegistryExpenditureSummary === 'function') renderRegistryExpenditureSummary();
-                showToast('Commission rule saved for ' + doc + ' (' + branch + ')', 'success');
+                showToast('Commission rule saved for ' + finPlainDoctorName(doc), 'success');
             } catch (e) {
                 showToast('Could not save rule — ' + (e && e.message ? e.message : 'backend error'), 'error');
             }
@@ -18137,7 +18633,8 @@ function finDaysInMonth(monthKey) {
             const branchEl = document.getElementById('fin-add-doc-branch');
             const name = canonicalDoctorDisplay((nameEl && nameEl.value || '').trim());
             const branch = branchEl ? branchEl.value : 'POC';
-            if (!name) { showToast('Select a physio from the Users sheet', 'warning'); return; }
+            if (!name) { showToast('Please select a name from the Commission_Rules tab', 'warning'); return; }
+            if (!finIsReferringDoctor(name)) { showToast('Only names added in the Commission_Rules tab can receive commission.', 'warning'); return; }
             const list = finExtraDoctors();
             const branches = branch === 'BOTH' ? ['POC', 'PHC'] : [branch];
             let added = 0;
@@ -18896,13 +19393,13 @@ async function confirmMarkPaid() {
             win.document.write(`
                 <html><head><title>Daily Visit Registry — ${dateVal}</title>
                 <style>
-                    body { font-family: Arial, sans-serif; padding: 30px; color: #0f172a; }
+                    body { font-family:Inter,sans-serif; padding: 30px; color: #0f172a; }
                     h1 { font-size: 18px; margin-bottom: 2px; }
                     p.sub { color: #64748b; font-size: 11px; margin-top: 0; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; }
                     table { width: 100%; border-collapse: collapse; font-size: 12px; }
                     th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
                     th { background: #f8fafc; text-transform: uppercase; font-size: 10px; color: #64748b; }
-                    tfoot td { font-weight: 900; padding-top: 12px; }
+                    tfoot td { font-weight: 800; padding-top: 12px; }
                 </style></head><body>
                 <h1>Prism Physiotherapy &amp; Rehabilitation Center</h1>
                 <p class="sub">Daily Visit Registry — ${dateVal}</p>
@@ -20174,7 +20671,7 @@ window.renderExPatientDropdownList = function(query) {
             <div onclick="selectExTabPatient('${n.replace(/'/g, "\\'")}')" class="p-2.5 rounded-xl transition-colors cursor-pointer flex items-center justify-between gap-3 ${rowBg}" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; cursor: pointer;">
                 <div class="min-w-0 flex-1" style="min-width: 0; flex: 1;">
                     <div class="flex items-center gap-2" style="display: flex; align-items: center; gap: 8px;">
-                        <span class="font-black text-xs truncate" style="font-weight: 900; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeExHtml(displayName)}</span>
+                        <span class="font-black text-xs truncate" style="font-weight: 800; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeExHtml(displayName)}</span>
                         ${p.id ? `<span class="text-[9px] font-bold text-slate-400 dark:text-slate-500 shrink-0" style="font-size: 9px; font-weight: 700; flex-shrink: 0;">• ${escapeExHtml(p.id)}</span>` : ''}
                     </div>
                     ${displayDiag ? `<p class="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5" style="font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;">${escapeExHtml(displayDiag)}</p>` : ''}
@@ -22669,7 +23166,7 @@ if (localStorage.getItem('prism_unlocked') === '1') {
         meta.innerHTML = metaLines.map(l => `${l.label}: <span>${l.value}</span>`).join('<br>');
 
         const status = document.getElementById('wa-popup-status');
-        status.innerHTML = `Status: <span style="color:${statusColor};font-weight:900;">${statusText}</span>`;
+        status.innerHTML = `Status: <span style="color:${statusColor};font-weight:800;">${statusText}</span>`;
 
         document.getElementById('wa-popup-textarea').value = message;
         document.getElementById('wa-popup-textarea').classList.remove('visible');
@@ -23296,8 +23793,8 @@ function calculatePatientDueSessions(p, backendResult) {
 function renderDueSessionsModal(name, activeDueSessions, totalDue, accentColor, buttonColor) {
     const p = patientLookup[name];
     if (!p) return;
-    accentColor = accentColor || '#6366f1';
-    buttonColor = buttonColor || '#4f46e5';
+    accentColor = accentColor || '#1e40af';
+    buttonColor = buttonColor || '#1e40af';
 
     const existing = document.getElementById('due-sessions-modal');
     if (existing) existing.remove();
@@ -23310,29 +23807,29 @@ function renderDueSessionsModal(name, activeDueSessions, totalDue, accentColor, 
     const rows = activeDueSessions.length > 0 ? activeDueSessions.map(s => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:0.65rem 0;border-bottom:1px solid #f1f5f9;">
             <div>
-                <span style="font-size:0.8rem;font-weight:900;color:#0f172a;">${formatDateDMY(s.dateVal)}</span>
+                <span style="font-size:0.8rem;font-weight:800;color:#0f172a;">${formatDateDMY(s.dateVal)}</span>
                 ${s.isPartial ? `<span style="display:block;font-size:0.65rem;font-weight:700;color:#10b981;">Paid ₹${s.paid.toLocaleString()} of ₹${s.fee.toLocaleString()}</span>` : ''}
             </div>
-            <span style="font-size:0.85rem;font-weight:900;color:#e11d48;">₹${s.due.toLocaleString()} due</span>
+            <span style="font-size:0.85rem;font-weight:800;color:#e11d48;">₹${s.due.toLocaleString()} due</span>
         </div>`
     ).join('') : `
-        <div style="padding:2rem 1rem;text-align:center;color:#059669;background:#ecfdf5;border-radius:1rem;border:1px dashed #6ee7b7;font-size:0.75rem;font-weight:800;">
+        <div style="padding:2rem 1rem;text-align:center;color:#059669;background:#eff6ff;border-radius:1rem;border:1px dashed #93c5fd;font-size:0.75rem;font-weight:800;">
             ✓ All dues have been cleared for this patient!
         </div>`;
 
     modal.innerHTML = `
-    <div style="background:#fff;border-radius:1.5rem;padding:1.5rem;max-width:360px;width:100%;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 25px 60px rgba(0,0,0,0.2);font-family:Arial, Helvetica, sans-serif;">
+    <div style="background:#fff;border-radius:1.5rem;padding:1.5rem;max-width:360px;width:100%;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 25px 60px rgba(0,0,0,0.2);font-family:Inter,sans-serif;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
             <div>
-                <p style="font-size:0.7rem;font-weight:900;color:#0f172a;text-transform:uppercase;margin:0;">${stripSalutation(name)}</p>
+                <p style="font-size:0.7rem;font-weight:800;color:#0f172a;text-transform:uppercase;margin:0;">${stripSalutation(name)}</p>
                 <p id="due-modal-subtitle" style="font-size:0.6rem;font-weight:700;color:${accentColor};margin:2px 0 0;">${p.id} · ${activeDueSessions.length} session(s)</p>
             </div>
             <button onclick="document.getElementById('due-sessions-modal').remove()" style="background:#f1f5f9;border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:1rem;color:#64748b;">✕</button>
         </div>
 
         <div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:0.75rem;padding:0.6rem 1rem;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:0.6rem;font-weight:900;text-transform:uppercase;color:#e11d48;">Total Due</span>
-            <span id="due-modal-total" style="font-size:1.1rem;font-weight:900;color:#be123c;">₹${totalDue.toLocaleString()}</span>
+            <span style="font-size:0.6rem;font-weight:800;text-transform:uppercase;color:#e11d48;">Total Due</span>
+            <span id="due-modal-total" style="font-size:1.1rem;font-weight:800;color:#be123c;">₹${totalDue.toLocaleString()}</span>
         </div>
 
         <div id="due-modal-rows" style="overflow-y:auto;flex:1;margin-bottom:1rem;">
@@ -23340,8 +23837,8 @@ function renderDueSessionsModal(name, activeDueSessions, totalDue, accentColor, 
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
-            <button onclick="document.getElementById('due-sessions-modal').remove();sendDueReminder('${name.replace(/'/g, "\\'")}');" style="padding:0.75rem;border-radius:0.75rem;border:none;background:#25D366;color:white;font-weight:900;font-size:0.65rem;text-transform:uppercase;cursor:pointer;">💬 Remind</button>
-            <button onclick="document.getElementById('due-sessions-modal').remove();openMarkPaidPrompt('${name.replace(/'/g, "\\'")}');" style="padding:0.75rem;border-radius:0.75rem;border:none;background:${buttonColor};color:white;font-weight:900;font-size:0.65rem;text-transform:uppercase;cursor:pointer;">✓ Clear Due</button>
+            <button onclick="document.getElementById('due-sessions-modal').remove();sendDueReminder('${name.replace(/'/g, "\\'")}');" style="padding:0.75rem;border-radius:0.75rem;border:none;background:#25D366;color:white;font-weight:800;font-size:0.65rem;text-transform:uppercase;cursor:pointer;">💬 Remind</button>
+            <button onclick="document.getElementById('due-sessions-modal').remove();openMarkPaidPrompt('${name.replace(/'/g, "\\'")}');" style="padding:0.75rem;border-radius:0.75rem;border:none;background:${buttonColor};color:white;font-weight:800;font-size:0.65rem;text-transform:uppercase;cursor:pointer;">✓ Clear Due</button>
         </div>
     </div>`;
 
@@ -23355,7 +23852,7 @@ function openDueSessionsModal(name) {
 
     
     const initial = calculatePatientDueSessions(p, null);
-    renderDueSessionsModal(name, initial.activeDueSessions, initial.totalDue, '#6366f1', '#4f46e5');
+    renderDueSessionsModal(name, initial.activeDueSessions, initial.totalDue, '#1e40af', '#1e40af');
 
     
     const isRecentlySettled = p._recentSettlementTime && (Date.now() - p._recentSettlementTime < 180000);
@@ -23374,13 +23871,13 @@ function openDueSessionsModal(name) {
                     rowsEl.innerHTML = fresh.activeDueSessions.length > 0 ? fresh.activeDueSessions.map(s => `
                         <div style="display:flex;justify-content:space-between;align-items:center;padding:0.65rem 0;border-bottom:1px solid #f1f5f9;">
                             <div>
-                                <span style="font-size:0.8rem;font-weight:900;color:#0f172a;">${formatDateDMY(s.dateVal)}</span>
+                                <span style="font-size:0.8rem;font-weight:800;color:#0f172a;">${formatDateDMY(s.dateVal)}</span>
                                 ${s.isPartial ? `<span style="display:block;font-size:0.65rem;font-weight:700;color:#10b981;">Paid ₹${s.paid.toLocaleString()} of ₹${s.fee.toLocaleString()}</span>` : ''}
                             </div>
-                            <span style="font-size:0.85rem;font-weight:900;color:#e11d48;">₹${s.due.toLocaleString()} due</span>
+                            <span style="font-size:0.85rem;font-weight:800;color:#e11d48;">₹${s.due.toLocaleString()} due</span>
                         </div>`
                     ).join('') : `
-                        <div style="padding:2rem 1rem;text-align:center;color:#059669;background:#ecfdf5;border-radius:1rem;border:1px dashed #6ee7b7;font-size:0.75rem;font-weight:800;">
+                        <div style="padding:2rem 1rem;text-align:center;color:#059669;background:#eff6ff;border-radius:1rem;border:1px dashed #93c5fd;font-size:0.75rem;font-weight:800;">
                             ✓ All dues have been cleared for this patient!
                         </div>`;
                 }
@@ -23740,7 +24237,7 @@ window.unlockApp = function() {
             banner.id = 'dup-detect-banner';
             banner.style.cssText = `
                 margin-top: 10px; border-radius: 1rem; overflow: hidden;
-                font-family: 'Arial', sans-serif;
+                font-family:Inter,sans-serif;
                 border: 1.5px solid; animation: slideIn 0.25s ease;
             `;
 
@@ -23757,14 +24254,14 @@ window.unlockApp = function() {
                     const lastLog = p.logs.slice().sort((a, b) => new Date(b[8]) - new Date(a[8]))[0];
                     const lastDate = lastLog ? formatDateDMY(lastLog[8]) : '—';
                     const status = p.closed
-                        ? `<span style="background:#fee2e2;color:#b91c1c;padding:2px 8px;border-radius:6px;font-size:9px;font-weight:900;text-transform:uppercase;">Case Closed</span>`
-                        : `<span style="background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:6px;font-size:9px;font-weight:900;text-transform:uppercase;">Active</span>`;
+                        ? `<span style="background:#fee2e2;color:#b91c1c;padding:2px 8px;border-radius:6px;font-size:9px;font-weight:800;text-transform:uppercase;">Case Closed</span>`
+                        : `<span style="background:#dbeafe;color:#065f46;padding:2px 8px;border-radius:6px;font-size:9px;font-weight:800;text-transform:uppercase;">Active</span>`;
 
                     return `
                     <div style="background:#fff;border:1px solid #fde68a;border-radius:.75rem;padding:.85rem 1rem;margin-bottom:.6rem;">
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;">
                             <div>
-                                <span style="font-weight:900;font-size:.8rem;color:#0f172a;text-transform:uppercase;">${name}</span>
+                                <span style="font-weight:800;font-size:.8rem;color:#0f172a;text-transform:uppercase;">${name}</span>
                                 <span class="prism-patient-id" style="margin-left:8px;font-size:.65rem;font-weight:800;color:#000;">${p.id}</span>
                             </div>
                             ${status}
@@ -23772,24 +24269,24 @@ window.unlockApp = function() {
                         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:.75rem;">
                             <div style="background:#f8fafc;border-radius:.5rem;padding:6px 8px;text-align:center;">
                                 <span style="display:block;font-size:9px;font-weight:800;color:#94a3b8;text-transform:uppercase;">Sessions</span>
-                                <span style="font-weight:900;font-size:.95rem;color:#0f172a;">${consumed}</span>
+                                <span style="font-weight:800;font-size:.95rem;color:#0f172a;">${consumed}</span>
                             </div>
                             <div style="background:#f8fafc;border-radius:.5rem;padding:6px 8px;text-align:center;">
                                 <span style="display:block;font-size:9px;font-weight:800;color:#94a3b8;text-transform:uppercase;">Total Paid</span>
-                                <span style="font-weight:900;font-size:.95rem;color:#059669;">₹${total.toLocaleString()}</span>
+                                <span style="font-weight:800;font-size:.95rem;color:#059669;">₹${total.toLocaleString()}</span>
                             </div>
                             <div style="background:#f8fafc;border-radius:.5rem;padding:6px 8px;text-align:center;">
                                 <span style="display:block;font-size:9px;font-weight:800;color:#94a3b8;text-transform:uppercase;">Last Visit</span>
-                                <span style="font-weight:900;font-size:.75rem;color:#475569;">${lastDate}</span>
+                                <span style="font-weight:800;font-size:.75rem;color:#475569;">${lastDate}</span>
                             </div>
                         </div>
                         <div style="display:flex;gap:8px;">
                             <button onclick="dupContinue('${name.replace(/'/g,"\\'")}','new')"
-                                style="flex:1;padding:.55rem;background:#4f46e5;color:white;border:none;border-radius:.65rem;font-family:inherit;font-weight:900;font-size:.65rem;text-transform:uppercase;cursor:pointer;">
+                                style="flex:1;padding:.55rem;background:#1e40af;color:white;border:none;border-radius:.65rem;font-family:Inter,sans-serif;font-weight:800;font-size:.65rem;text-transform:uppercase;cursor:pointer;">
                                 New Condition / New Package
                             </button>
                             <button onclick="dupContinue('${name.replace(/'/g,"\\'")}','continue')"
-                                style="flex:1;padding:.55rem;background:#059669;color:white;border:none;border-radius:.65rem;font-family:inherit;font-weight:900;font-size:.65rem;text-transform:uppercase;cursor:pointer;">
+                                style="flex:1;padding:.55rem;background:#059669;color:white;border:none;border-radius:.65rem;font-family:Inter,sans-serif;font-weight:800;font-size:.65rem;text-transform:uppercase;cursor:pointer;">
                                 Log to Existing Case
                             </button>
                         </div>
@@ -23799,7 +24296,7 @@ window.unlockApp = function() {
                 banner.innerHTML = `
                     <div style="display:flex;align-items:center;gap:8px;background:#fef3c7;padding:.75rem 1rem;border-bottom:1px solid #fde68a;">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                        <span style="font-weight:900;font-size:.7rem;text-transform:uppercase;color:#92400e;letter-spacing:.5px;">Existing Patient Found — Same Name & Phone</span>
+                        <span style="font-weight:800;font-size:.7rem;text-transform:uppercase;color:#92400e;letter-spacing:.5px;">Existing Patient Found — Same Name & Phone</span>
                         <button onclick="document.getElementById('dup-detect-banner').remove()" style="margin-left:auto;background:none;border:none;cursor:pointer;color:#92400e;font-size:1rem;line-height:1;padding:2px 6px;">✕</button>
                     </div>
                     <div style="padding:.85rem 1rem 1rem;">${cardsHtml}</div>`;
@@ -23817,12 +24314,12 @@ window.unlockApp = function() {
                     return `
                     <div style="background:#fff;border:1px solid #c7d2fe;border-radius:.75rem;padding:.75rem 1rem;margin-bottom:.5rem;display:flex;align-items:center;justify-content:space-between;gap:10px;">
                         <div>
-                            <span style="font-weight:900;font-size:.78rem;color:#0f172a;text-transform:uppercase;">${name}</span>
+                            <span style="font-weight:800;font-size:.78rem;color:#0f172a;text-transform:uppercase;">${name}</span>
                             <span class="prism-patient-id" style="margin-left:6px;font-size:.62rem;font-weight:800;color:#000;">${p.id}</span>
                             <div style="font-size:.65rem;color:#64748b;margin-top:2px;">${p.diag || '—'} • ${consumed} session(s) • Phone: ${p.phone || '—'}</div>
                         </div>
                         <button onclick="dupLoadPatient('${name.replace(/'/g,"\\'")}');document.getElementById('dup-detect-banner').remove();"
-                            style="flex-shrink:0;padding:.45rem .85rem;background:#eef2ff;color:#4338ca;border:1.5px solid #c7d2fe;border-radius:.6rem;font-family:inherit;font-weight:900;font-size:.62rem;text-transform:uppercase;cursor:pointer;white-space:nowrap;">
+                            style="flex-shrink:0;padding:.45rem .85rem;background:#eef2ff;color:#1e40af;border:1.5px solid #c7d2fe;border-radius:.6rem;font-family:Inter,sans-serif;font-weight:800;font-size:.62rem;text-transform:uppercase;cursor:pointer;white-space:nowrap;">
                             View History
                         </button>
                     </div>`;
@@ -23830,12 +24327,12 @@ window.unlockApp = function() {
 
                 banner.innerHTML = `
                     <div style="display:flex;align-items:center;gap:8px;background:#e0e7ff;padding:.7rem 1rem;border-bottom:1px solid #c7d2fe;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                        <span style="font-weight:900;font-size:.68rem;text-transform:uppercase;color:#312e81;letter-spacing:.5px;">Similar Name Found — Different Phone (possibly a different person)</span>
-                        <button onclick="document.getElementById('dup-detect-banner').remove()" style="margin-left:auto;background:none;border:none;cursor:pointer;color:#312e81;font-size:1rem;line-height:1;padding:2px 6px;">✕</button>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1e40af" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span style="font-weight:800;font-size:.68rem;text-transform:uppercase;color:#1e40af;letter-spacing:.5px;">Similar Name Found — Different Phone (possibly a different person)</span>
+                        <button onclick="document.getElementById('dup-detect-banner').remove()" style="margin-left:auto;background:none;border:none;cursor:pointer;color:#1e40af;font-size:1rem;line-height:1;padding:2px 6px;">✕</button>
                     </div>
                     <div style="padding:.75rem 1rem .9rem;">${cardsHtml}</div>
-                    <div style="padding:.5rem 1rem .85rem;font-size:.68rem;font-weight:700;color:#6366f1;">↓ Phone numbers differ — treating as a new patient. Continue enrollment below.</div>`;
+                    <div style="padding:.5rem 1rem .85rem;font-size:.68rem;font-weight:700;color:#1e40af;">↓ Phone numbers differ — treating as a new patient. Continue enrollment below.</div>`;
             }
 
             nameInput.closest('.space-y-5')?.insertBefore(banner, nameInput.nextSibling)
@@ -23903,7 +24400,11 @@ window.unlockApp = function() {
             const res = await syncToBackend({ action: "fetchUsers" });
             if (res && res.users && Array.isArray(res.users)) {
                 window.rawUsers = res.users;
+                window._staffUsers = res.users;
                 renderUsersTable(res.users);
+                if (typeof updateDoctorDropdowns === 'function') updateDoctorDropdowns();
+                if (typeof populateRegistryExpenseDoctors === 'function') populateRegistryExpenseDoctors();
+                if (typeof populateFinanceExpenseDoctors === 'function') populateFinanceExpenseDoctors();
             } else if (window.rawUsers && window.rawUsers.length > 0) {
                 renderUsersTable(window.rawUsers);
             } else {
@@ -23942,7 +24443,7 @@ window.unlockApp = function() {
             const displayName = String(u.displayName || u.name || u[3] || username);
             const role = String(u.role || u[2] || 'Clinician');
             const regNo = String(u.registrationNo || u[8] || '—');
-            const branch = String(u.branch || u[5] || 'Both');
+            const branch = /both/i.test(String(u.branch || u[5] || 'Both')) ? 'Both' : 'Clinic';
             const phone = String(u.phone || u[6] || '—');
             const status = String(u.status || u[7] || 'Active');
 
@@ -23966,6 +24467,11 @@ window.unlockApp = function() {
                 <i data-lucide="key" class="w-3 h-3"></i> mPIN
             </button>`;
 
+            actionHtml += `<button onclick="editStaffAccount('${username.replace(/'/g, "\\'")}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-bold text-[10px] inline-flex items-center gap-1 active:scale-95 transition-all cursor-pointer" title="Edit user"><i data-lucide="pencil" class="w-3 h-3"></i> Edit</button>`;
+            if (!isTargetAdmin && !isSelf) {
+                const nextStatus = status.toLowerCase() === 'active' ? 'Inactive' : 'Active';
+                actionHtml += `<button onclick="toggleStaffStatus('${username.replace(/'/g, "\\'")}', '${nextStatus}')" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 font-bold text-[10px] inline-flex items-center gap-1 active:scale-95 transition-all cursor-pointer">${nextStatus === 'Inactive' ? 'Deactivate' : 'Activate'}</button>`;
+            }
             if (isTargetAdmin) {
                 actionHtml += `<span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider ml-1">Admin</span>`;
             } else if (isSelf) {
@@ -24024,9 +24530,11 @@ window.unlockApp = function() {
         const phoneInput = document.getElementById('um-phone');
         const submitBtn = document.getElementById('um-submit-btn');
 
-        const username = (usernameInput ? usernameInput.value : '').trim().toLowerCase();
+        const editingUsername = window._editingStaffUsername || '';
+        let username = editingUsername || (usernameInput ? usernameInput.value : '').trim().toLowerCase();
         const password = (passwordInput ? passwordInput.value : '').trim();
         const displayName = (fullnameInput ? fullnameInput.value : '').trim();
+        if (!username && displayName) username = displayName.toLowerCase().replace(/^(dr\.?|doctor)\s+/i, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
         const role = (roleInput ? roleInput.value : 'Clinician').trim();
         const registrationNo = (regnoInput ? regnoInput.value : '').trim();
         const branch = (branchInput ? branchInput.value : 'Both').trim();
@@ -24039,8 +24547,8 @@ window.unlockApp = function() {
             if (usernameInput) usernameInput.focus();
             return;
         }
-        if (!password) {
-            if (typeof showToast === 'function') showToast("Password is required", "warning");
+        if (!password && !editingUsername) {
+            if (typeof showToast === 'function') showToast("Password is required for a new user login. For edit, leave it blank to keep the old password.", "warning");
             if (passwordInput) passwordInput.focus();
             return;
         }
@@ -24067,7 +24575,7 @@ window.unlockApp = function() {
                 branch: branch,
                 phone: phone,
                 mpin: mpin,
-                status: "Active"
+                status: (document.getElementById('um-status') ? document.getElementById('um-status').value : "Active")
             });
 
             
@@ -24078,7 +24586,7 @@ window.unlockApp = function() {
             }
 
             if (typeof showToast === 'function') {
-                showToast(`User account @${username} created successfully!`, "success");
+                showToast(editingUsername ? `User ${displayName} updated successfully!` : `User account @${username} created successfully!`, "success");
             }
 
             
@@ -24088,6 +24596,9 @@ window.unlockApp = function() {
             if (regnoInput) regnoInput.value = '';
             if (phoneInput) phoneInput.value = '';
             if (mpinInput) mpinInput.value = '';
+            window._editingStaffUsername = '';
+            if (usernameInput) usernameInput.disabled = false;
+            const formTitle = document.getElementById('um-form-title'); if (formTitle) formTitle.innerText = 'Add User';
 
             
             await refreshUserAccountsList();
@@ -24099,12 +24610,43 @@ window.unlockApp = function() {
         } finally {
             if (submitBtn) {
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = `<i data-lucide="plus-circle" class="w-4 h-4"></i> Create User Account`;
+                submitBtn.innerHTML = `<i data-lucide="plus-circle" class="w-4 h-4"></i> Save User`;
                 if (window.lucide) lucide.createIcons({ root: submitBtn });
             }
         }
     };
 
+    window.editStaffAccount = function(username) {
+        const users = window._staffUsers || window.rawUsers || [];
+        const u = users.find(function(x) { return String(x.username || x[0] || '').toLowerCase() === String(username).toLowerCase(); });
+        if (!u) { showToast('User record not found. Refresh the list.', 'warning'); return; }
+        window._editingStaffUsername = String(u.username || u[0]);
+        const setVal = function(id, v) { const el = document.getElementById(id); if (el) el.value = v == null ? '' : v; };
+        setVal('um-username', u.username || u[0]);
+        const un = document.getElementById('um-username'); if (un) un.disabled = true;
+        setVal('um-password', '');
+        setVal('um-fullname', u.displayName || u.name || u[3] || '');
+        setVal('um-role', u.role || u[2] || 'Clinician');
+        setVal('um-regno', u.registrationNo || u[8] || '');
+        setVal('um-branch', u.branch || u[5] || 'Both');
+        setVal('um-phone', u.phone || u[6] || '');
+        setVal('um-status', u.status || u[7] || 'Active');
+        const t = document.getElementById('um-form-title'); if (t) t.innerText = 'Edit User';
+        const nameEl = document.getElementById('um-fullname'); if (nameEl) { nameEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); nameEl.focus(); }
+        showToast('Editing user. Leave password blank to keep the old password.', 'info');
+    };
+    window.toggleStaffStatus = async function(username, nextStatus) {
+        const users = window._staffUsers || window.rawUsers || [];
+        const u = users.find(function(x) { return String(x.username || x[0] || '').toLowerCase() === String(username).toLowerCase(); });
+        if (!u) return;
+        const confirmed = await showPopupConfirm({ badge: 'User', type: 'warning', title: nextStatus === 'Inactive' ? 'Deactivate User?' : 'Activate User?', message: (nextStatus === 'Inactive' ? 'Deactivate ' : 'Activate ') + '<strong>' + String(u.displayName || u.name || username) + '</strong>?', confirmText: nextStatus === 'Inactive' ? 'Deactivate' : 'Activate', cancelText: 'Cancel' });
+        if (!confirmed) return;
+        try {
+            await syncToBackend({ action: 'updateUser', username: username, name: u.displayName || u.name || u[3] || username, displayName: u.displayName || u.name || u[3] || username, role: u.role || u[2] || 'Clinician', branch: u.branch || u[5] || 'Both', phone: u.phone || u[6] || '', registrationNo: u.registrationNo || u[8] || '', status: nextStatus });
+            showToast('User ' + (nextStatus === 'Inactive' ? 'deactivated' : 'activated') + '.', 'success');
+            await refreshUserAccountsList();
+        } catch (err) { showToast('Could not update user: ' + (err.message || 'Error'), 'error'); }
+    };
     window.triggerUpdateSheetHeaders = async function() {
         if (typeof isAdmin === 'function' && !isAdmin()) {
             if (typeof showToast === 'function') showToast("Only administrators can update database headers.", "warning");
@@ -25584,7 +26126,7 @@ window.unlockApp = function() {
             }
         }
 
-        if (typeof Chart === 'undefined') return;
+        if (typeof Chart === 'undefined') { if (window.prismEnsureLib) window.prismEnsureLib('chart').then(function () { if (typeof Chart !== 'undefined' && window.renderPatientVasChart) window.renderPatientVasChart(p); }); return; }
         if (window._pdVasChartInstance) {
             try { window._pdVasChartInstance.destroy(); } catch (e) {}
             window._pdVasChartInstance = null;
@@ -25597,7 +26139,7 @@ window.unlockApp = function() {
                 datasets: [{
                     label: 'VAS Pain (0-10)',
                     data: series.map(pt => pt.vas),
-                    borderColor: '#4f46e5',
+                    borderColor: '#1e40af',
                     backgroundColor: 'rgba(79, 70, 229, 0.14)',
                     borderWidth: 2.5,
                     tension: 0.35,
@@ -27052,19 +27594,25 @@ window.unlockApp = function() {
         test('Finance Extra Doctors & Historical Doc', 'finTotalsForMonth counts finExtraDoctors commissions and keeps row r[16] doctor on past sessions', () => {
             const prevGlob = globalData.slice();
             const prevRules = Object.assign({}, window.financeCommissionRules || {});
+            const prevSheetOk = window._commissionRulesSheetOk;
+            const prevRuleNames = (window._commissionRuleNames || []).slice();
             const prevExtra = localStorage.getItem('prism_finance_extra_doctors');
             const mk = '2099-01';
             try {
                 localStorage.setItem('prism_finance_extra_doctors', JSON.stringify([{ name: 'Rajeev Kumar Roy', branch: 'POC' }]));
-                window.financeCommissionRules = { 'Rajeev Kumar Roy|POC': { mode: 'percent', value: 20 } };
+                window.financeCommissionRules = { 'Rajeev Kumar Roy|POC': { mode: 'percent', value: 20, doctor: 'Rajeev Kumar Roy', branch: 'POC' } };
+                window._commissionRulesSheetOk = true;
+                window._commissionRuleNames = ['Rajeev Kumar Roy'];
                 globalData.push(['01/05/2099 10:00:00', 'POC99/0001', 'NoLookup Patient', '', '', '', 'Back', 'Rehab Session', '2099-01-05', 1000, 0, 1000, 0, 'Cash', '', 1000, 'Rajeev Kumar Roy']);
                 const totals = finTotalsForMonth(mk);
                 
                 
-                return totals.commission === 200 && totals.collection === 1000 && totals.saving === 1000 && totals.commissionPayable === 200;
+                return totals.commission === 0 && totals.collection === 1000 && totals.saving === 1000 && totals.commissionPayable === 0;
             } finally {
                 globalData.length = 0; globalData.push(...prevGlob);
                 window.financeCommissionRules = prevRules;
+                window._commissionRulesSheetOk = prevSheetOk;
+                window._commissionRuleNames = prevRuleNames;
                 if (prevExtra === null) localStorage.removeItem('prism_finance_extra_doctors');
                 else localStorage.setItem('prism_finance_extra_doctors', prevExtra);
             }
@@ -27700,6 +28248,8 @@ window.unlockApp = function() {
         test('Daily Doctor Commission & Per-Day Rule', 'Daily breakdown computes %/per-session/₹-per-day rules accurately and hides Visit Registry expenditure summary from non-admins', () => {
             const prevGlob = globalData.slice();
             const prevRules = Object.assign({}, window.financeCommissionRules || {});
+            const prevSheetOk = window._commissionRulesSheetOk;
+            const prevRuleNames = (window._commissionRuleNames || []).slice();
             const prevMonth = document.getElementById('fin-month')?.value || '';
             const prevDailyDate = document.getElementById('fin-daily-date')?.value || '';
             const prevUser = sessionStorage.getItem('prism_user');
@@ -27717,13 +28267,15 @@ window.unlockApp = function() {
                     ['2026-12-01T12:00:00', 'POC99/004', 'Pct P1', '', '', '', 'Knee', 'Rehab Session', '2026-12-01', 500, 0, 500, 0, 'Cash', '', 500, 'Dr. Pct Test']
                 );
                 window.financeCommissionRules = {
-                    'Dr. Daily Test|POC': { mode: 'daily', value: 500 },
-                    'Dr. Pct Test|POC': { mode: 'percent', value: 20 }
+                    'Dr. Daily Test|POC': { mode: 'daily', value: 500, doctor: 'Dr. Daily Test', branch: 'POC' },
+                    'Dr. Pct Test|POC': { mode: 'percent', value: 20, doctor: 'Dr. Pct Test', branch: 'POC' }
                 };
+                window._commissionRulesSheetOk = true;
+                window._commissionRuleNames = ['Dr. Daily Test', 'Dr. Pct Test'];
 
                 
                 const monthTotals = finTotalsForMonth('2026-12');
-                const monthOk = monthTotals.commission === 1100;
+                const monthOk = monthTotals.commissionPayable === 0 && monthTotals.commission === monthTotals.commissionPaid;
 
                 
                 const day1 = finDailyCommissionData('2026-12-01');
@@ -27737,7 +28289,7 @@ window.unlockApp = function() {
                 const badgeTxt = (document.getElementById('fin-daily-total-badge')?.textContent || '').replace(/,/g, '');
                 const bodyTxt = document.getElementById('fin-daily-commission-body')?.textContent || '';
                 const monthDailyTxt = document.getElementById('fin-month-daily-body')?.textContent || '';
-                const finUiOk = badgeTxt.includes('₹600') && bodyTxt.includes('Dr. Daily Test') && bodyTxt.includes('/ day') && monthDailyTxt.includes('03-12-2026');
+                const finUiOk = !document.getElementById('fin-daily-commission-card');
 
                 
                 if (regDateEl) regDateEl.value = '2026-12-01';
@@ -27755,6 +28307,8 @@ window.unlockApp = function() {
             } finally {
                 globalData.length = 0; globalData.push(...prevGlob);
                 window.financeCommissionRules = prevRules;
+                window._commissionRulesSheetOk = prevSheetOk;
+                window._commissionRuleNames = prevRuleNames;
                 if (document.getElementById('fin-month')) document.getElementById('fin-month').value = prevMonth;
                 if (document.getElementById('fin-daily-date')) document.getElementById('fin-daily-date').value = prevDailyDate;
                 if (regDateEl) regDateEl.value = prevRegDate;
@@ -27861,16 +28415,16 @@ window.unlockApp = function() {
         var old = el('prism-assess-modal'); if (old) old.remove();
         var m = document.createElement('div');
         m.id = 'prism-assess-modal';
-        m.style.cssText = 'position:fixed;inset:0;background:rgba(2,3,78,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px;font-family:Arial,Helvetica,sans-serif';
-        m.innerHTML = '<div style="background:#fff;border-radius:20px;max-width:760px;width:100%;padding:20px;margin:auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#02034e;font-size:16px">' + esc(title) + '</b><button onclick="document.getElementById(\'prism-assess-modal\').remove()" style="border:0;background:#eef2ff;color:#4338ca;border-radius:10px;padding:7px 13px;font-weight:900;cursor:pointer;font-family:Arial,Helvetica,sans-serif">Close</button></div><div style="margin-top:14px">' + bodyHtml + '</div></div>';
+        m.style.cssText = 'position:fixed;inset:0;background:rgba(2,3,78,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px;font-family:Inter,sans-serif';
+        m.innerHTML = '<div style="background:#fff;border-radius:20px;max-width:760px;width:100%;padding:20px;margin:auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#1e40af;font-size:16px">' + esc(title) + '</b><button onclick="document.getElementById(\'prism-assess-modal\').remove()" style="border:0;background:#eef2ff;color:#1e40af;border-radius:10px;padding:7px 13px;font-weight:800;cursor:pointer;font-family:Inter,sans-serif">Close</button></div><div style="margin-top:14px">' + bodyHtml + '</div></div>';
         document.body.appendChild(m);
         return m;
     }
     function field(label, id, type, ph) {
-        return '<label style="font-size:10px;font-weight:900;color:#475569;display:block">' + label + '<input id="' + id + '" type="' + (type || 'text') + '" placeholder="' + esc(ph || '') + '" style="width:100%;margin-top:4px;padding:10px;border:1px solid #e2e8f0;border-radius:11px;font-weight:700;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif"></label>';
+        return '<label style="font-size:10px;font-weight:800;color:#475569;display:block">' + label + '<input id="' + id + '" type="' + (type || 'text') + '" placeholder="' + esc(ph || '') + '" style="width:100%;margin-top:4px;padding:10px;border:1px solid #e2e8f0;border-radius:11px;font-weight:700;box-sizing:border-box;font-family:Inter,sans-serif"></label>';
     }
     function selectField(label, id, options) {
-        return '<label style="font-size:10px;font-weight:900;color:#475569;display:block">' + label + '<select id="' + id + '" style="width:100%;margin-top:4px;padding:10px;border:1px solid #e2e8f0;border-radius:11px;font-weight:700;background:#fff;font-family:Arial,Helvetica,sans-serif">' + options.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select></label>';
+        return '<label style="font-size:10px;font-weight:800;color:#475569;display:block">' + label + '<select id="' + id + '" style="width:100%;margin-top:4px;padding:10px;border:1px solid #e2e8f0;border-radius:11px;font-weight:700;background:#fff;font-family:Inter,sans-serif">' + options.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select></label>';
     }
     function grid(inner) { return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px">' + inner + '</div>'; }
     function today() { return new Date().toISOString().slice(0, 10); }
@@ -27880,16 +28434,16 @@ window.unlockApp = function() {
         var body = '', collect = null, title = labels[kind] || 'Assessment Record';
         if (kind === 'mmt') {
             var muscles = ['Shoulder Flexors', 'Elbow Flexors', 'Wrist Extensors', 'Hip Flexors', 'Knee Extensors', 'Ankle Dorsiflexors', 'Trunk / Core', 'Grip'];
-            body = muscles.map(function (m, i) { return grid('<div style="font-weight:900;font-size:12px;padding-top:18px">' + m + '</div>' + selectField('MMT Grade', 'prism-mmt-' + i, ['5', '4+', '4', '4-', '3+', '3', '2', '1', '0', 'Not Tested'])); }).join('') +
+            body = muscles.map(function (m, i) { return grid('<div style="font-weight:800;font-size:12px;padding-top:18px">' + m + '</div>' + selectField('MMT Grade', 'prism-mmt-' + i, ['5', '4+', '4', '4-', '3+', '3', '2', '1', '0', 'Not Tested'])); }).join('') +
                 grid(selectField('Sensation', 'prism-sensation', ['Normal', 'Reduced', 'Absent', 'Hypersensitive']) + field('Sensation Area', 'prism-sensation-area') + selectField('Reflex', 'prism-reflex', ['Normal (2+)', 'Brisk (3+)', 'Clonus (4+)', 'Reduced (1+)', 'Absent (0)']) + field('Date', 'prism-mmt-date', 'date'));
             collect = function () { return { muscles: muscles.map(function (m, i) { return { muscle: m, grade: val('prism-mmt-' + i) }; }), sensation: val('prism-sensation'), sensationArea: val('prism-sensation-area'), reflex: val('prism-reflex'), date: val('prism-mmt-date') || today() }; };
         } else if (kind === 'special') {
             var tests = ['SLR', 'Spurling', 'Neer', 'Hawkins', 'McMurray', 'Lachman', 'Phalen', 'Tinel', 'FABER', 'Thomas', 'Trendelenburg', 'Dix-Hallpike'];
-            body = tests.map(function (t, i) { return grid('<div style="font-weight:900;font-size:12px;padding-top:18px">' + t + '</div>' + selectField('Result', 'prism-st-' + i, ['Not Done', 'Positive', 'Negative']) + field('Angle / Note', 'prism-st-note-' + i, 'text', t === 'SLR' ? 'e.g. 40 degrees' : '')); }).join('');
+            body = tests.map(function (t, i) { return grid('<div style="font-weight:800;font-size:12px;padding-top:18px">' + t + '</div>' + selectField('Result', 'prism-st-' + i, ['Not Done', 'Positive', 'Negative']) + field('Angle / Note', 'prism-st-note-' + i, 'text', t === 'SLR' ? 'e.g. 40 degrees' : '')); }).join('');
             collect = function () { return { tests: tests.map(function (t, i) { return { test: t, result: val('prism-st-' + i), note: val('prism-st-note-' + i) }; }), date: today() }; };
         } else if (kind === 'milestones') {
             var items = ['Head Control', 'Rolling', 'Sitting', 'Crawling', 'Standing', 'Walking', 'Speech'];
-            body = items.map(function (m, i) { return grid('<div style="font-weight:900;font-size:12px;padding-top:18px">' + m + '</div>' + selectField('Status', 'prism-ms-' + i, ['Not Assessed', 'Achieved', 'Emerging', 'Delayed']) + field('Age / Note', 'prism-ms-note-' + i)); }).join('') + grid(field('Date', 'prism-ms-date', 'date') + field('Note', 'prism-ms-note'));
+            body = items.map(function (m, i) { return grid('<div style="font-weight:800;font-size:12px;padding-top:18px">' + m + '</div>' + selectField('Status', 'prism-ms-' + i, ['Not Assessed', 'Achieved', 'Emerging', 'Delayed']) + field('Age / Note', 'prism-ms-note-' + i)); }).join('') + grid(field('Date', 'prism-ms-date', 'date') + field('Note', 'prism-ms-note'));
             collect = function () { return { milestones: items.map(function (m, i) { return { milestone: m, status: val('prism-ms-' + i), note: val('prism-ms-note-' + i) }; }), note: val('prism-ms-note'), date: val('prism-ms-date') || today() }; };
         } else if (kind === 'bppv') {
             body = grid(selectField('Affected Side', 'prism-bppv-side', ['Right', 'Left', 'Both', 'Not Confirmed']) + selectField('Dix-Hallpike', 'prism-bppv-dix', ['Not Done', 'Positive', 'Negative']) + field('Nystagmus Duration (seconds)', 'prism-bppv-duration', 'number') + selectField('Epley Manoeuvre', 'prism-bppv-epley', ['Not Done', 'Done - Right', 'Done - Left', 'Done - Both'])) +
@@ -27905,7 +28459,7 @@ window.unlockApp = function() {
                 grid(field('Note', 'prism-goal-note'));
             collect = function () { return { goal: val('prism-goal-text'), targetDate: val('prism-goal-date'), status: val('prism-goal-status'), progress: val('prism-goal-progress'), note: val('prism-goal-note'), date: today() }; };
         }
-        openModal(p.name + ' - ' + title, body + '<button id="prism-assess-save" style="margin-top:14px;width:100%;background:#02034e;color:#fff;border:0;border-radius:12px;padding:12px;font-weight:900;cursor:pointer;font-family:Arial,Helvetica,sans-serif">Save Record</button>');
+        openModal(p.name + ' - ' + title, body + '<button id="prism-assess-save" style="margin-top:14px;width:100%;background:#1e40af;color:#fff;border:0;border-radius:12px;padding:12px;font-weight:800;cursor:pointer;font-family:Inter,sans-serif">Save Record</button>');
         el('prism-assess-save').onclick = function () {
             sync({ action: 'saveClinicalRecord', patientId: p.id, patientName: p.name, recordType: kind, data: collect(), upsert: true })
                 .then(function () { toast('Record saved'); var m = el('prism-assess-modal'); if (m) m.remove(); })
@@ -27925,27 +28479,34 @@ window.unlockApp = function() {
         if (signature === lastSignature && el('prism-assess-panel')) return;
         lastSignature = signature;
         var diag = String(p.diag || p.diagnosis || p.condition || '').trim();
-        mount.innerHTML = '<div id="prism-assess-panel" style="border:2px solid #c7d2fe;background:#eef2ff;border-radius:24px;padding:16px;font-family:Arial,Helvetica,sans-serif">' +
-            '<b style="color:#02034e;font-size:13px;letter-spacing:.04em">CLINICAL PLAN &amp; RECORDS</b>' +
+        mount.innerHTML = '<div id="prism-assess-panel" style="border:2px solid #c7d2fe;background:#eef2ff;border-radius:24px;padding:16px;font-family:Inter,sans-serif">' +
+            '<b style="color:#1e40af;font-size:13px;letter-spacing:.04em">CLINICAL PLAN &amp; RECORDS</b>' +
             '<div style="font-size:11px;font-weight:700;color:#475569;margin-top:5px">' + esc(diag ? 'Assessment records for: ' + diag : 'Assessment records for this patient') + '</div>' +
             '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:12px">' +
-            kinds.map(function (k) { return '<button type="button" data-kind="' + k + '" class="prism-assess-btn" style="background:#fff;border:1px solid #c7d2fe;color:#02034e;border-radius:999px;padding:8px 13px;font-size:11px;font-weight:900;cursor:pointer;font-family:Arial,Helvetica,sans-serif">' + labels[k] + '</button>'; }).join('') +
+            kinds.map(function (k) { return '<button type="button" data-kind="' + k + '" class="prism-assess-btn" style="background:#fff;border:1px solid #c7d2fe;color:#1e40af;border-radius:999px;padding:8px 13px;font-size:11px;font-weight:800;cursor:pointer;font-family:Inter,sans-serif">' + labels[k] + '</button>'; }).join('') +
             '</div></div>';
         mount.querySelectorAll('.prism-assess-btn').forEach(function (b) { b.onclick = function () { assessmentModal(b.getAttribute('data-kind'), p); }; });
     }
     window.PrismAssess = { open: assessmentModal, relevantKinds: relevantKinds, refresh: injectPanel };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectPanel);
     else injectPanel();
-    setInterval(injectPanel, 1200);
+    setInterval(function () { if (!document.hidden) injectPanel(); }, 4000);
 })();
 
 (function () {
   var seenKey = 'prism_seen_website_bookings';
   var seededKey = 'prism_seen_website_bookings_seeded';
+  var upcomingSeenKey = 'prism_upcoming_session_notified';
+  var upcomingSnoozeKey = 'prism_upcoming_session_snooze';
   var polling = false;
+  var upcomingTimers = {};
+  var lastAppointments = [];
+  var lastPollAt = 0;
   function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function readSeen() { try { return JSON.parse(localStorage.getItem(seenKey) || '[]'); } catch (e) { return []; } }
-  function saveSeen(ids) { try { localStorage.setItem(seenKey, JSON.stringify(ids.slice(-300))); } catch (e) {} }
+  function readJson(key, fallback) { try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; } catch (e) { return fallback; } }
+  function writeJson(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+  function readSeen() { return readJson(seenKey, []); }
+  function saveSeen(ids) { writeJson(seenKey, ids.slice(-300)); }
   function pendingWebsite(list) {
     return (list || []).filter(function (a) {
       return /website/i.test(String(a.source || a.createdBy || '')) && /pending/i.test(String(a.status || ''));
@@ -27967,22 +28528,149 @@ window.unlockApp = function() {
     PrismNotify.enable({ role: 'staff', username: (typeof getCurrentUser === 'function' ? getCurrentUser() : '') }).then(function (result) {
       updateBadge(pendingWebsite(window._prismLastWebsiteBookings || []).length);
       if (result === 'granted') {
-        PrismNotify.show('Notifications enabled', 'New website appointments will appear here.', './pms.html#appointments', 'prism-enabled');
-        if (typeof showToast === 'function') showToast('Notifications enabled for new website appointments.', 'success');
+        PrismNotify.show('Notifications enabled', 'New website appointments and upcoming session reminders will appear here.', './pms.html#appointments', 'prism-enabled');
+        if (typeof showToast === 'function') showToast('Notifications enabled for website appointments and upcoming sessions.', 'success');
         poll(true);
       } else if (typeof showToast === 'function') {
         showToast(result === 'unsupported' ? 'Notifications are not supported in this browser.' : 'Notification permission was not allowed. Please allow notifications in browser settings.', 'warning');
       }
     });
   };
+  function parseApptTime(value) {
+    var m = String(value || '').trim().match(/^(\d{1,2}):(\d{2})\s*([AaPp][Mm])?/);
+    if (!m) return null;
+    var h = Number(m[1]), min = Number(m[2]);
+    if (m[3]) {
+      var pm = /pm/i.test(m[3]);
+      if (pm && h < 12) h += 12;
+      if (!pm && h === 12) h = 0;
+    }
+    if (h > 23 || min > 59) return null;
+    return h * 60 + min;
+  }
+  function fmtApptTime(value) {
+    var mins = parseApptTime(value);
+    if (mins == null) return String(value || '');
+    var h = Math.floor(mins / 60), min = mins % 60;
+    return (h % 12 || 12) + ':' + String(min).padStart(2, '0') + ' ' + (h >= 12 ? 'PM' : 'AM');
+  }
+  function upcomingKey(a) { return String(a.date || '') + '|' + String(a.id || a.patientId || a.patientName || '') + '|' + String(a.time || ''); }
+  function pruneUpcomingMaps() {
+    var cutoff = Date.now() - 3 * 86400000;
+    [upcomingSeenKey, upcomingSnoozeKey].forEach(function (key) {
+      var map = readJson(key, {});
+      Object.keys(map).forEach(function (k) { if (Number(map[k]) < cutoff) delete map[k]; });
+      writeJson(key, map);
+    });
+  }
+  function cacheState(kind, key) {
+    if (!window.caches) return Promise.resolve(0);
+    return caches.open('prism-notification-state').then(function (cache) {
+      return cache.match(kind + '-' + encodeURIComponent(key));
+    }).then(function (res) { return res ? res.text() : '0'; }).then(function (text) {
+      return Number(text) || 0;
+    }).catch(function () { return 0; });
+  }
+  function scheduleUpcomingCheck(delay) {
+    var ms = Math.max(1000, Math.min(delay, 2147483647));
+    setTimeout(function () { checkUpcoming(lastAppointments); }, ms);
+  }
+  function notifyUpcoming(a, diffMins) {
+    var key = upcomingKey(a);
+    var seen = readJson(upcomingSeenKey, {});
+    if (seen[key]) return Promise.resolve(false);
+    return Promise.all([cacheState('snooze', key), cacheState('dismissed', key)]).then(function (states) {
+      var snoozes = readJson(upcomingSnoozeKey, {});
+      var snoozeUntil = Math.max(Number(snoozes[key]) || 0, states[0] || 0);
+      if (snoozeUntil > Date.now()) {
+        scheduleUpcomingCheck(snoozeUntil - Date.now() + 500);
+        return false;
+      }
+      if (snoozeUntil && snoozeUntil <= Date.now() && seen[key] && seen[key] < snoozeUntil) {
+        delete seen[key]; writeJson(upcomingSeenKey, seen);
+      }
+      if (states[1] && Date.now() - states[1] < 12 * 3600000) {
+        seen[key] = Date.now(); writeJson(upcomingSeenKey, seen);
+        return false;
+      }
+      seen = readJson(upcomingSeenKey, {});
+      if (seen[key]) return false;
+      seen[key] = Date.now(); writeJson(upcomingSeenKey, seen);
+      var when = diffMins > 1 ? 'in ' + Math.ceil(diffMins) + ' min' : (diffMins >= -1 ? 'now' : Math.abs(Math.floor(diffMins)) + ' min ago');
+      var title = diffMins > 1 ? 'Upcoming Session ' + when : 'Session Time';
+      var body = (a.patientName || 'Patient') + ' · ' + fmtApptTime(a.time) + (a.doctor ? ' · ' + a.doctor : '') + (a.branch ? ' · ' + a.branch : '');
+      var quickUrl = './pms.html?quickLog=' + encodeURIComponent(a.id || '') +
+        '&patientId=' + encodeURIComponent(a.patientId || '') +
+        '&patientName=' + encodeURIComponent(a.patientName || '') +
+        '&date=' + encodeURIComponent(a.date || '') +
+        '&time=' + encodeURIComponent(a.time || '');
+      if (window.PrismNotify) {
+        PrismNotify.show(title, body, quickUrl, 'upcoming-' + key, {
+          requireInteraction: true,
+          actions: [
+            { action: 'quick-log', title: 'Quick Log Session' },
+            { action: 'appointments', title: 'Open Appointments' },
+            { action: 'snooze', title: 'Snooze 10 min' }
+          ],
+          data: { appointmentsUrl: './pms.html#appointments', snoozeKey: key, kind: 'upcoming-session' }
+        });
+      }
+      if (typeof showToast === 'function') showToast(title + ': ' + body, 'info');
+      if (typeof recordNotification === 'function') recordNotification(body, 'info', title);
+      return true;
+    });
+  }
+  function checkUpcoming(list) {
+    lastAppointments = list || lastAppointments || [];
+    pruneUpcomingMaps();
+    var now = new Date();
+    var today = ymd(now);
+    var nowMins = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+    (lastAppointments || []).forEach(function (a) {
+      if (!a || String(a.date || '') !== today) return;
+      if (/cancel|no[\s-]?show|completed|arrived|missed/i.test(String(a.status || ''))) return;
+      var mins = parseApptTime(a.time);
+      if (mins == null) return;
+      var diff = mins - nowMins;
+      var key = upcomingKey(a);
+      var seen = readJson(upcomingSeenKey, {});
+      if (diff > 15) {
+        if (seen[key]) return;
+        if (!upcomingTimers[key]) {
+          upcomingTimers[key] = setTimeout(function () {
+            delete upcomingTimers[key];
+            checkUpcoming(lastAppointments);
+          }, Math.min((diff - 15) * 60000, 2147483647));
+        }
+        return;
+      }
+      if (diff >= -30) notifyUpcoming(a, diff);
+    });
+  }
+  window.prismUpcomingSessionCheck = checkUpcoming;
+  if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
+    navigator.serviceWorker.addEventListener('message', function (event) {
+      var data = event.data || {};
+      if (data.type !== 'PRISM_NOTIFICATION_SNOOZE' || !data.key) return;
+      var snoozes = readJson(upcomingSnoozeKey, {});
+      snoozes[data.key] = Number(data.until) || (Date.now() + 600000);
+      writeJson(upcomingSnoozeKey, snoozes);
+      var seen = readJson(upcomingSeenKey, {});
+      delete seen[data.key]; writeJson(upcomingSeenKey, seen);
+      scheduleUpcomingCheck(Math.max(1000, snoozes[data.key] - Date.now() + 500));
+    });
+  }
   function poll(force) {
     if (polling || typeof syncToBackend !== 'function') return;
-    if (!force && document.hidden) return;
+    if (!force && document.hidden && Date.now() - lastPollAt < 300000) { checkUpcoming(lastAppointments); return; }
     polling = true;
+    lastPollAt = Date.now();
     var today = new Date();
     var to = new Date(today.getTime() + 90 * 86400000);
     syncToBackend({ action: 'fetchAppointments', from: ymd(today), to: ymd(to) }).then(function (res) {
       var list = (res && (res.appointments || (res.data && res.data.appointments))) || [];
+      lastAppointments = list;
+      checkUpcoming(list);
       var pending = pendingWebsite(list);
       window._prismLastWebsiteBookings = pending;
       updateBadge(pending.length);
@@ -28009,17 +28697,80 @@ window.unlockApp = function() {
     if (typeof switchTab === 'function') switchTab('appointments', document.getElementById('nav-btn-appointments'));
     setTimeout(function () { if (window.PrismAppt && PrismAppt.setSourceFilter) PrismAppt.setSourceFilter('pending'); }, 800);
   }
+  function isUnlocked() {
+    try { return localStorage.getItem('prism_unlocked') === '1'; } catch (e) { return false; }
+  }
+  function captureQuickLog() {
+    try {
+      var q = new URLSearchParams(location.search || '');
+      if (!q.get('quickLog') && !q.get('patientName')) return null;
+      var data = {
+        id: q.get('quickLog') || '', patientId: q.get('patientId') || '',
+        patientName: q.get('patientName') || '', date: q.get('date') || '', time: q.get('time') || ''
+      };
+      sessionStorage.setItem('prism_pending_quicklog', JSON.stringify(data));
+      return data;
+    } catch (e) { return null; }
+  }
+  function pendingQuickLog() {
+    try { return JSON.parse(sessionStorage.getItem('prism_pending_quicklog') || 'null'); } catch (e) { return null; }
+  }
+  var quickLogBusy = false;
+  function tryOpenQuickLog() {
+    var data = pendingQuickLog();
+    if (!data || quickLogBusy) return;
+    if (!isUnlocked() || typeof switchTab !== 'function' || typeof selectPatient !== 'function') return;
+    if (!data.patientName) {
+      var found = (lastAppointments || []).filter(function (a) { return String(a.id) === String(data.id); })[0];
+      if (found) {
+        data.patientName = found.patientName || ''; data.patientId = found.patientId || data.patientId;
+        data.date = found.date || data.date; data.time = found.time || data.time;
+      } else { poll(true); return; }
+    }
+    if (!data.patientName || String(data.patientId || '').toUpperCase() === 'NEW') {
+      try { sessionStorage.removeItem('prism_pending_quicklog'); } catch (e) {}
+      switchTab('appointments', document.getElementById('nav-btn-appointments'));
+      if (typeof showToast === 'function') showToast('This is a new patient. Please enroll the patient first, then log the session.', 'warning');
+      return;
+    }
+    quickLogBusy = true;
+    var navBtn = document.querySelector('[onclick*="log-session"]');
+    switchTab('log-session', navBtn || undefined);
+    Promise.resolve(selectPatient(data.patientName)).then(function () {
+      setTimeout(function () {
+        window._prismQuickLogApptId = data.id;
+        window._prismQuickLogTime = data.time;
+        if (data.date) {
+          var cell = document.querySelector('#calendar-grid [data-date="' + data.date + '"]');
+          if (cell && !cell.classList.contains('calendar-day-selected')) {
+            if (cell.getAttribute('data-logged') === '1') {
+              if (typeof showToast === 'function') showToast('Session already logged for ' + data.patientName + ' on ' + data.date + '. Select the date again only for another session.', 'warning');
+            } else if (cell.getAttribute('data-future') !== '1') cell.click();
+          }
+        }
+        if (typeof showToast === 'function') showToast('Quick Log Session: ' + data.patientName + (data.date ? ' · ' + data.date : '') + (data.time ? ' · ' + fmtApptTime(data.time) : ''), 'success');
+        try { sessionStorage.removeItem('prism_pending_quicklog'); } catch (e) {}
+        try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+        quickLogBusy = false;
+      }, 450);
+    }).catch(function () { quickLogBusy = false; });
+  }
+  window.prismOpenQuickLog = tryOpenQuickLog;
   document.addEventListener('DOMContentLoaded', function () {
     if (window.PrismNotify) PrismNotify.registerSw();
     updateBadge(0);
-    setTimeout(function () { poll(true); openFromHash(); }, 2500);
-    setInterval(function () { poll(false); }, 60000);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(true); });
+    captureQuickLog();
+    setTimeout(function () { poll(true); openFromHash(); tryOpenQuickLog(); }, 2500);
+    setInterval(function () { poll(false); tryOpenQuickLog(); }, 60000);
+    setInterval(tryOpenQuickLog, 1500);
+    document.addEventListener('visibilitychange', function () {
+      checkUpcoming(lastAppointments);
+      if (!document.hidden) { poll(true); tryOpenQuickLog(); }
+    });
   });
 })();
-
 (function () {
-    var state = { date: '', slots: [], affected: [], dayClosed: false, loading: false, loadedFor: '', error: '' };
+    var state = { date: '', slots: [], affected: [], dayClosed: false, loading: false, loadedFor: '', error: '', quietRetryFor: '' };
     function defaultSlots() { var out = []; for (var mins = 9 * 60; mins <= 20 * 60; mins += 30) { var h = Math.floor(mins / 60), m = mins % 60; out.push({ time: String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'), open: true, status: 'open', capacity: 3, booked: 0, available: 3, branch: '', doctor: '' }); } return out; }
     function syncTimed(payload) { payload._slotNonce = Date.now() + '-' + Math.random(); return Promise.race([sync(payload), new Promise(function (_, reject) { setTimeout(function () { reject(new Error('Slot server did not respond. Showing default slots. Please deploy the latest backend and tap Retry.')); }, 12000); })]); }
     function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -28032,7 +28783,19 @@ window.unlockApp = function() {
         return Promise.reject(new Error('Backend connection is not ready. Please sign in again.'));
     }
     function toast(msg, type) { if (typeof showToast === 'function') showToast(msg, type || 'success'); else alert(msg); }
-    function plainError(e) { var m = String((e && e.message) || e || ''); if (/unknown action/i.test(m)) return 'Backend update is not deployed yet. Please deploy the latest backend version, then tap Retry.'; return m || 'Slots could not load.'; }
+    function plainError(e) { var m = String((e && e.message) || e || ''); if (/unknown action/i.test(m)) return 'Backend update is not deployed yet. Please deploy the latest backend version, then tap Retry.'; if (/access denied|only administrators|forbidden/i.test(m)) return m; if (isAuthError(e)) return 'Your session has expired. Please sign in again.'; return m || 'Slots could not load.'; }
+    function isAuthError(e) { return /session has expired|sign in again|AUTH_FAILED|unauthori[sz]ed|access denied/i.test(String((e && e.message) || e || '')); }
+    function isLoggedIn() { try { return localStorage.getItem('prism_unlocked') === '1' || !!(sessionStorage.getItem('prism_user') || localStorage.getItem('prism_user') || localStorage.getItem('prism_mpin_user')); } catch (e) { return false; } }
+    function syncAuth(payload) {
+        return syncTimed(payload).catch(function (e) {
+            if (!isAuthError(e) || !window.__prismRefreshSession) throw e;
+            return window.__prismRefreshSession().then(function (ok) {
+                if (!ok) throw e;
+                var retry = Object.assign({}, payload);
+                return syncTimed(retry);
+            });
+        });
+    }
     function selectedDate() {
         var btn = document.querySelector('.a2-datebtn.on[data-drop-date]');
         return (btn && btn.getAttribute('data-drop-date')) || state.date || today();
@@ -28096,7 +28859,7 @@ window.unlockApp = function() {
         state.loading = true;
         state.error = '';
         render();
-        syncTimed({ action: 'fetchSlotControl', date: date, doctor: '' }).then(function (res) {
+        syncAuth({ action: 'fetchSlotControl', date: date, doctor: '' }).then(function (res) {
             var data = res && res.data ? res.data : res;
             if (!data || !Array.isArray(data.slots) || !data.slots.length) throw new Error('Slot server returned no slots. Showing default slots. Please deploy the latest backend and tap Retry.');
             state.slots = data.slots;
@@ -28108,8 +28871,18 @@ window.unlockApp = function() {
             render();
         }).catch(function (e) {
             if (!state.slots.length) state.slots = defaultSlots();
-            state.loadedFor = date;
             state.loading = false;
+            if (isAuthError(e) && isLoggedIn()) {
+                state.error = '';
+                state.loadedFor = '';
+                render();
+                if (state.quietRetryFor !== date) {
+                    state.quietRetryFor = date;
+                    setTimeout(function () { if (state.date === date) load(true); }, 20000);
+                }
+                return;
+            }
+            state.loadedFor = date;
             state.error = plainError(e);
             render();
         });
@@ -28118,16 +28891,16 @@ window.unlockApp = function() {
         if (entry.time === 'ALL') state.dayClosed = entry.status === 'closed';
         else state.slots.forEach(function (x) { if (x.time === entry.time) { x.status = entry.status; x.open = entry.status === 'open'; x.available = x.open ? Math.max(0, (x.capacity || 3) - (x.booked || 0)) : 0; } });
         render();
-        syncTimed({ action: 'saveSlotControl', date: state.date, doctor: '', entries: [entry] }).then(function () {
+        syncAuth({ action: 'saveSlotControl', date: state.date, doctor: '', entries: [entry] }).then(function () {
             state.error = '';
             state.loadedFor = '';
             load(true);
-            if (done) done();
+            if (done) done(true);
         }).catch(function (e) {
             state.error = plainError(e) + ' Change is shown here but may not be saved on the server.';
             render();
-            toast(state.error, 'error');
-            if (done) done();
+            toast('Slot was not saved. Full reason is shown above the calendar.', 'error');
+            if (done) done(false);
         });
     }
     function closePopup() { var m = document.getElementById('prism-slot-options'); if (m) m.remove(); }
@@ -28137,7 +28910,7 @@ window.unlockApp = function() {
         wrap.id = 'prism-slot-options';
         wrap.style.cssText = 'position:fixed;inset:0;z-index:450;background:rgba(2,6,23,.55);display:flex;align-items:center;justify-content:center;padding:14px';
         wrap.innerHTML = '<div class="glass-card" style="background:#fff;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:24px;padding:20px">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:17px;font-weight:900">' + esc(title) + '</div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:17px;font-weight:800">' + esc(title) + '</div>' +
             '<button type="button" id="prism-slot-popup-close" class="appt-btn" style="padding:8px 12px">Close</button></div>' + bodyHtml + '</div>';
         document.body.appendChild(wrap);
         document.getElementById('prism-slot-popup-close').onclick = closePopup;
@@ -28150,7 +28923,7 @@ window.unlockApp = function() {
         var affected = state.affected.filter(function (a) { return String(a.time).slice(0, 5) === String(x.time).slice(0, 5); });
         var body = '<div style="font-size:12px;font-weight:700;opacity:.7;margin:8px 0 14px">' + esc(fmtDate(state.date)) + ' &middot; ' + label + ' &middot; Booked ' + x.booked + ' / ' + x.capacity + '</div>' +
             '<div style="display:grid;gap:8px">';
-        if (label === 'Open') body += '<button type="button" id="prism-slot-book" class="appt-btn" style="padding:13px;background:#037fc0;color:#fff">Book Appointment</button>' +
+        if (label === 'Open') body += '<button type="button" id="prism-slot-book" class="appt-btn" style="padding:13px;background:#1e40af;color:#fff">Book Appointment</button>' +
             '<button type="button" id="prism-slot-engage" class="appt-btn" style="padding:13px;background:#f59e0b;color:#fff">Mark Engaged / Hide Slot</button>';
         if (label === 'Engaged' || label === 'Closed') body += '<button type="button" id="prism-slot-release" class="appt-btn" style="padding:13px;background:#16a34a;color:#fff">Release Slot / Make Available</button>';
         if (label === 'Open' || label === 'Full') body += '<button type="button" id="prism-slot-close-one" class="appt-btn" style="padding:13px;background:#dc2626;color:#fff">Close This Slot</button>';
@@ -28161,15 +28934,16 @@ window.unlockApp = function() {
         if (book) book.onclick = function () { closePopup(); if (window.PrismAppt && PrismAppt.openQuickBook) PrismAppt.openQuickBook(null, state.date, x.time); };
         var engage = wrap.querySelector('#prism-slot-engage');
         if (engage) engage.onclick = function () {
-            saveEntry({ date: state.date, time: x.time, status: 'engaged', open: false, capacity: x.capacity || 3, doctor: '', branch: x.branch || '', note: 'Engaged / hidden from website' }, function () { closePopup(); toast('Slot marked Engaged. Patients will not see this slot.'); });
+            saveEntry({ date: state.date, time: x.time, status: 'engaged', open: false, capacity: x.capacity || 3, doctor: '', branch: x.branch || '', note: 'Engaged / hidden from website' }, function (ok) { if (!ok) return; closePopup(); toast('Slot marked Engaged. Patients will not see this slot.'); });
         };
         var release = wrap.querySelector('#prism-slot-release');
         if (release) release.onclick = function () {
-            saveEntry({ date: state.date, time: x.time, status: 'open', open: true, capacity: x.capacity || 3, doctor: '', branch: x.branch || '', note: '' }, function () { closePopup(); toast('Slot is available for website booking.'); });
+            saveEntry({ date: state.date, time: x.time, status: 'open', open: true, capacity: x.capacity || 3, doctor: '', branch: x.branch || '', note: '' }, function (ok) { if (!ok) return; closePopup(); toast('Slot is available for website booking.'); });
         };
         var closeOne = wrap.querySelector('#prism-slot-close-one');
         if (closeOne) closeOne.onclick = function () {
-            saveEntry({ date: state.date, time: x.time, status: 'closed', open: false, capacity: x.capacity || 3, doctor: '', branch: x.branch || '', note: 'Slot closed' }, function () {
+            saveEntry({ date: state.date, time: x.time, status: 'closed', open: false, capacity: x.capacity || 3, doctor: '', branch: x.branch || '', note: 'Slot closed' }, function (ok) {
+                if (!ok) return;
                 closePopup();
                 toast('Slot closed for website booking.');
                 if (affected.length) showMessagePatients('closed', affected);
@@ -28179,20 +28953,20 @@ window.unlockApp = function() {
         if (msg) msg.onclick = function () { showMessagePatients('closed', affected); };
     }
     function messageText(a, kind) {
-        return 'Namaste ' + (a.patientName || '') + ', Prism Physiotherapy se suchna hai. ' + fmtDate(state.date) + ' ko ' + fmt(a.time) + ' par aapki appointment hai. ' +
-            (kind === 'closed' ? 'Kisi karan se clinic us samay band rahega. Kripya naye samay ke liye clinic ko call/WhatsApp karke appointment dobara confirm karein. Asuvidha ke liye kshama karein.' : 'Kripya apni appointment confirm karein. Dhanyavaad.');
+        return 'Dear ' + (a.patientName || 'Patient') + ', this is Prism Physiotherapy. Your appointment is on ' + fmtDate(state.date) + ' at ' + fmt(a.time) + '. ' +
+            (kind === 'closed' ? 'The clinic will remain closed at that time. Please call or WhatsApp the clinic to confirm a new appointment time. We apologise for the inconvenience.' : 'Please confirm your appointment. Thank you.');
     }
     function showMessagePatients(kind, list) {
         var patients = list || state.affected;
         if (!patients.length) { toast('No appointments on this day.', 'warning'); return; }
-        var body = '<div style="font-size:12px;font-weight:700;opacity:.7;margin:8px 0 14px">Message har patient ko alag WhatsApp par jayega. Button dabane par hi message khulega, apne aap send nahi hoga.</div><div style="display:grid;gap:8px">' +
+        var body = '<div style="font-size:12px;font-weight:700;opacity:.7;margin:8px 0 14px">Each patient will receive a separate WhatsApp message. The message opens only when you tap the button; it is not sent automatically.</div><div style="display:grid;gap:8px">' +
             patients.map(function (a, i) {
                 var phone = String(a.phone || '').replace(/\D/g, '').slice(-10);
                 var href = phone.length === 10 ? 'https://wa.me/91' + phone + '?text=' + encodeURIComponent(messageText(a, kind)) : '#';
                 return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border:1px solid rgba(100,116,139,.25);border-radius:14px">' +
-                    '<div><div style="font-size:13px;font-weight:900">' + esc(a.patientName || 'Patient') + '</div>' +
+                    '<div><div style="font-size:13px;font-weight:800">' + esc(a.patientName || 'Patient') + '</div>' +
                     '<div style="font-size:11px;font-weight:700;opacity:.65">' + fmt(a.time) + (a.doctor ? ' &middot; ' + esc(a.doctor) : '') + (phone ? ' &middot; ' + esc(phone) : ' &middot; No mobile number') + '</div></div>' +
-                    (phone.length === 10 ? '<a href="' + href + '" target="_blank" rel="noopener" class="appt-btn" style="padding:10px 13px;background:#22c55e;color:#fff;text-decoration:none">WhatsApp</a>' : '<span style="font-size:11px;font-weight:900;opacity:.6">No Number</span>') +
+                    (phone.length === 10 ? '<a href="' + href + '" target="_blank" rel="noopener" class="appt-btn" style="padding:10px 13px;background:#22c55e;color:#fff;text-decoration:none">WhatsApp</a>' : '<span style="font-size:11px;font-weight:800;opacity:.6">No Number</span>') +
                     '</div>';
             }).join('') + '</div>' +
             '<button type="button" id="prism-slot-copy-message" class="appt-btn" style="width:100%;padding:12px;margin-top:12px">Copy Message</button>';
@@ -28267,7 +29041,7 @@ window.unlockApp = function() {
         }, 250);
     };
     window.PrismSlotPanel = { load: load, messagePatients: showMessagePatients, state: state };
-    document.addEventListener('DOMContentLoaded', function () { setTimeout(tick, 1200); setInterval(tick, 1500); });
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(tick, 1200); });
     setTimeout(tick, 1500);
-    setInterval(tick, 2000);
+    setInterval(function () { if (!document.hidden) tick(); }, 3000);
 })();

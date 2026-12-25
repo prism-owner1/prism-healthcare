@@ -183,13 +183,13 @@ function arrow(now, before) {
   return (pct >= 0 ? '▲ ' : '▼ ') + Math.abs(pct) + '% vs last month';
 }
 function card(label, value, sub) {
-  return '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;min-width:0"><div style="font-size:10px;font-weight:900;letter-spacing:.06em;color:#64748b;text-transform:uppercase">' + esc(label) + '</div><div style="font-size:24px;font-weight:900;color:#02034e;margin-top:4px">' + esc(value) + '</div>' + (sub ? '<div style="font-size:11px;font-weight:700;color:#64748b;margin-top:2px">' + esc(sub) + '</div>' : '') + '</div>';
+  return '<div style="background:#fff;border:1px solid #dbeafe;border-top:4px solid #1e40af;border-radius:16px;padding:14px;min-width:0;box-shadow:0 6px 18px rgba(30,64,175,.08)"><div style="font-size:10px;font-weight:800;letter-spacing:.06em;color:#64748b;text-transform:uppercase">' + esc(label) + '</div><div style="font-size:24px;font-weight:800;color:#1e40af;margin-top:4px">' + esc(value) + '</div>' + (sub ? '<div style="font-size:11px;font-weight:700;color:#64748b;margin-top:2px">' + esc(sub) + '</div>' : '') + '</div>';
 }
 function table(title, rows) {
   if (!rows.length) return '';
-  var html = '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px"><h3 style="margin:0 0 10px;font-size:13px;font-weight:900;color:#02034e;text-transform:uppercase;letter-spacing:.05em">' + esc(title) + '</h3>';
+  var html = '<div style="background:#fff;border:1px solid #dbeafe;border-radius:16px;padding:16px;box-shadow:0 6px 18px rgba(30,64,175,.06)"><h3 style="margin:0 0 10px;font-size:13px;font-weight:800;color:#1e40af;text-transform:uppercase;letter-spacing:.05em">' + esc(title) + '</h3>';
   rows.forEach(function (row) {
-    html += '<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #f1f5f9;font-size:13px"><span style="font-weight:700;color:#334155">' + esc(row[0]) + '</span><b style="color:#02034e;white-space:nowrap">' + esc(row[1]) + '</b></div>';
+    html += '<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #f1f5f9;font-size:13px"><span style="font-weight:700;color:#334155">' + esc(row[0]) + '</span><b style="color:#1e40af;white-space:nowrap">' + esc(row[1]) + '</b></div>';
   });
   return html + '</div>';
 }
@@ -197,10 +197,10 @@ function bars(title, map) {
   var keys = Object.keys(map).sort().slice(-6);
   if (!keys.length) return '';
   var max = Math.max.apply(null, keys.map(function (k) { return map[k]; }).concat([1]));
-  var html = '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px"><h3 style="margin:0 0 12px;font-size:13px;font-weight:900;color:#02034e;text-transform:uppercase;letter-spacing:.05em">' + esc(title) + '</h3><div style="display:flex;align-items:flex-end;gap:10px;height:120px">';
+  var html = '<div style="background:#fff;border:1px solid #dbeafe;border-radius:16px;padding:16px;box-shadow:0 6px 18px rgba(30,64,175,.06)"><h3 style="margin:0 0 12px;font-size:13px;font-weight:800;color:#1e40af;text-transform:uppercase;letter-spacing:.05em">' + esc(title) + '</h3><div style="display:flex;align-items:flex-end;gap:10px;height:120px">';
   keys.forEach(function (k) {
     var h = Math.max(4, Math.round(map[k] * 100 / max));
-    html += '<div style="flex:1;text-align:center"><div style="font-size:10px;font-weight:900;color:#02034e">' + esc(map[k] >= 1000 ? money(map[k]) : map[k]) + '</div><div style="height:' + h + 'px;background:#0284c7;border-radius:8px 8px 0 0;margin-top:4px"></div><div style="font-size:10px;font-weight:700;color:#64748b;margin-top:4px">' + esc(k) + '</div></div>';
+    html += '<div style="flex:1;text-align:center"><div style="font-size:10px;font-weight:800;color:#1e40af">' + esc(map[k] >= 1000 ? money(map[k]) : map[k]) + '</div><div style="height:' + h + 'px;background:#1e40af;border-radius:8px 8px 0 0;margin-top:4px"></div><div style="font-size:10px;font-weight:700;color:#64748b;margin-top:4px">' + esc(k) + '</div></div>';
   });
   return html + '</div></div>';
 }
@@ -228,52 +228,138 @@ function answerQuestion(q, r) {
   if (q.indexOf('diagnos') >= 0 || q.indexOf('condition') >= 0) { var t = topList(r.diagnoses, 3); return 'Top diagnoses are ' + t.map(function (x) { return x.name + ' (' + x.count + ')'; }).join(', ') + '.'; }
   return summaryText(r);
 }
+function pct(part, total) { return total ? Math.round(part * 100 / total) + '%' : '0%'; }
+function monthName(key) {
+  var names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var parts = String(key || '').split('-');
+  return (names[Number(parts[1]) - 1] || '') + ' ' + (parts[0] || '');
+}
+function section(title, inner) {
+  return '<section style="background:#fff;border:1px solid #dbeafe;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 6px 18px rgba(30,64,175,.06);page-break-inside:avoid">' +
+    '<h2 style="margin:0 0 12px;font-size:14px;font-weight:800;color:#1e40af;text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid #dbeafe;padding-bottom:8px">' + esc(title) + '</h2>' + inner + '</section>';
+}
+function dataTable(headers, rows) {
+  if (!rows.length) return '<p style="font-size:13px;color:#64748b;font-weight:600;margin:0">No data recorded for this period.</p>';
+  var html = '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;min-width:420px"><thead><tr>';
+  headers.forEach(function (h, i) {
+    html += '<th style="text-align:' + (i === 0 ? 'left' : 'right') + ';padding:8px 10px;background:#1e40af;color:#fff;font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.04em">' + esc(h) + '</th>';
+  });
+  html += '</tr></thead><tbody>';
+  rows.forEach(function (row, ri) {
+    html += '<tr style="background:' + (ri % 2 ? '#f8fafc' : '#fff') + '">';
+    row.forEach(function (cell, i) {
+      html += '<td style="text-align:' + (i === 0 ? 'left' : 'right') + ';padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#334155;font-weight:' + (i === 0 ? '700' : '800') + '">' + esc(cell) + '</td>';
+    });
+    html += '</tr>';
+  });
+  return html + '</tbody></table></div>';
+}
+function findings(r) {
+  var out = [];
+  var net = r.collectionMonth - r.expenseMonth;
+  out.push('Net position for ' + monthName(r.monthKey) + ' is ' + money(net) + ' after expenses of ' + money(r.expenseMonth) + ' against collection of ' + money(r.collectionMonth) + '.');
+  if (r.collectionLastMonth) out.push('Collection is ' + arrow(r.collectionMonth, r.collectionLastMonth).replace(' vs last month', '') + ' compared with last month (' + money(r.collectionLastMonth) + ').');
+  out.push(r.newThisMonth + ' new patients were registered this month' + (r.newLastMonth ? ' against ' + r.newLastMonth + ' last month.' : '.'));
+  if (r.totalDue > 0) out.push('Outstanding due of ' + money(r.totalDue) + ' across ' + r.topDue.length + ' patients requires follow-up' + (r.topDue[0] ? '; the highest single due is ' + money(r.topDue[0].due) + ' (' + r.topDue[0].name + ').' : '.'));
+  else out.push('No outstanding patient due is recorded.');
+  if (r.inactive.length) out.push(r.inactive.length + ' active patients have not visited for 15 or more days and should be contacted.');
+  if (r.packageEnding.length) out.push(r.packageEnding.length + ' patients have 3 or fewer package sessions remaining; renewal discussion is advised.');
+  var topDiag = topList(r.diagnoses, 1)[0];
+  if (topDiag) out.push('The most common recorded diagnosis is ' + topDiag.name + ' (' + topDiag.count + ' patients, ' + pct(topDiag.count, r.total) + ' of all patients).');
+  return out;
+}
 function render(r) {
   var grid = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0';
-  var html = '<div id="prism-insights-print" style="font-family:Arial,Helvetica,sans-serif;color:#0f172a">';
-  html += '<div style="background:#02034e;color:#fff;border-radius:18px;padding:18px"><div style="font-size:22px;font-weight:900">Clinic Insights</div><p style="margin:8px 0 0;font-size:14px;line-height:1.6">' + esc(summaryText(r)) + '</p></div>';
+  var now = new Date();
+  var generated = now.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  var net = r.collectionMonth - r.expenseMonth;
+  var html = '<div id="prism-insights-print" style="font-family:Inter,system-ui,-apple-system,sans-serif;color:#0f172a">';
+  html += '<header style="background:linear-gradient(135deg,#1e40af,#172f7d);color:#fff;border-radius:18px;padding:22px;box-shadow:0 12px 28px rgba(30,64,175,.22)">' +
+    '<div style="font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#bfdbfe">Prism Physiotherapy</div>' +
+    '<div style="font-size:26px;font-weight:800;margin-top:4px">Clinic Performance Report</div>' +
+    '<div style="font-size:13px;font-weight:700;color:#dbeafe;margin-top:6px">Reporting period: ' + esc(monthName(r.monthKey)) + ' &nbsp;·&nbsp; Generated on ' + esc(generated) + ' &nbsp;·&nbsp; For management review</div></header>';
+  html += section('Executive Summary',
+    '<p style="font-size:14px;line-height:1.7;color:#334155;margin:0 0 10px">' + esc(summaryText(r)) + '</p>' +
+    '<ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.7;color:#334155;font-weight:600">' +
+    findings(r).map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>');
   html += '<div style="' + grid + '">' +
     card('Total Patients', r.total, r.active + ' active · ' + r.closed + ' closed') +
     card('New This Month', r.newThisMonth, arrow(r.newThisMonth, r.newLastMonth)) +
-    card('POC Branch', r.branch.POC || 0, money(r.branchCollectionMonth.POC || 0) + ' this month') +
-    card('PHC Branch', r.branch.PHC || 0, money(r.branchCollectionMonth.PHC || 0) + ' this month') +
-    card('Collection Today', money(r.collectionToday), r.sessionsToday + ' sessions today') +
     card('Collection This Month', money(r.collectionMonth), arrow(r.collectionMonth, r.collectionLastMonth)) +
-    card('Cash / UPI This Month', money(r.cashMonth) + ' / ' + money(r.upiMonth), '') +
+    card('Net After Expense', money(net), 'Expense ' + money(r.expenseMonth)) +
+    card('Sessions This Month', r.sessionsMonth, r.sessionsToday + ' sessions today') +
     card('Total Due', money(r.totalDue), r.topDue.length + ' patients with due') +
-    card('In Wallets', money(r.walletTotal), '') +
-    card('Sessions This Month', r.sessionsMonth, '') +
-    card('Average Revenue / Patient', money(r.avgRevenue), '') +
-    card('Renewal Rate', r.renewalRate + '%', r.renewals + ' of ' + r.packagePatients + ' package patients') +
+    card('In Wallets', money(r.walletTotal), 'Patient wallet balance') +
+    card('Average Revenue / Patient', money(r.avgRevenue), 'All time, per registered patient') +
     '</div>';
+  html += section('Financial Performance', dataTable(['Item', 'Amount'], [
+    ['Collection today', money(r.collectionToday)],
+    ['Collection this week', money(r.collectionWeek)],
+    ['Collection this month', money(r.collectionMonth)],
+    ['Collection last month', money(r.collectionLastMonth)],
+    ['Cash received this month', money(r.cashMonth)],
+    ['UPI received this month', money(r.upiMonth)],
+    ['Expense this month', money(r.expenseMonth)],
+    ['Net after expense', money(net)],
+    ['Refunds this month', money(r.refundMonth)],
+    ['Outstanding patient due', money(r.totalDue)],
+    ['Patient wallet balance', money(r.walletTotal)]
+  ]));
+  var branchRows = ['POC', 'PHC', 'Other'].filter(function (b) { return (r.branch[b] || 0) > 0; }).map(function (b) {
+    return [b === 'Other' ? 'Other / Not recorded' : b + ' Branch', r.branch[b] || 0, pct(r.branch[b] || 0, r.total), money(r.branchCollectionMonth[b] || 0), pct(r.branchCollectionMonth[b] || 0, r.collectionMonth)];
+  });
+  html += section('Branch Performance', dataTable(['Branch', 'Patients', 'Patient Share', 'Collection This Month', 'Collection Share'], branchRows));
+  var docNames = {};
+  Object.keys(r.doctorPatients).forEach(function (k) { docNames[k] = 1; });
+  Object.keys(r.doctorSessionsMonth).forEach(function (k) { docNames[k] = 1; });
+  Object.keys(r.doctorCollectionMonth).forEach(function (k) { docNames[k] = 1; });
+  var docRows = Object.keys(docNames).map(function (name) {
+    var sessions = r.doctorSessionsMonth[name] || 0;
+    var collection = r.doctorCollectionMonth[name] || 0;
+    return [name, r.doctorPatients[name] || 0, sessions, money(collection), sessions ? money(collection / sessions) : '—'];
+  }).sort(function (a, b) { return b[2] - a[2]; });
+  html += section('Doctor Performance', dataTable(['Doctor', 'Patients', 'Sessions This Month', 'Collection This Month', 'Collection / Session'], docRows));
   html += '<div style="' + grid + '">' +
-    table('Doctor Wise Patients', topList(r.doctorPatients).map(function (x) { return [x.name, x.count]; })) +
-    table('Top Diagnoses', topList(r.diagnoses).map(function (x) { return [x.name, x.count]; })) +
+    table('Top Diagnoses', topList(r.diagnoses).map(function (x) { return [x.name, x.count + ' (' + pct(x.count, r.total) + ')']; })) +
     table('Age Groups', topList(r.ageGroups, 6).map(function (x) { return [x.name, x.count]; })) +
     table('Gender', topList(r.gender, 4).map(function (x) { return [x.name, x.count]; })) +
-    table('Doctor Sessions This Month', topList(r.doctorSessionsMonth).map(function (x) { return [x.name, x.count]; })) +
-    table('Doctor Collection This Month', topList(r.doctorCollectionMonth).map(function (x) { return [x.name, money(x.count)]; })) +
     table('Popular Packages', topList(r.packageSizes, 6).map(function (x) { return [x.name, x.count]; })) +
     table('Busiest Days', topList(r.dayCounts, 7).map(function (x) { return [x.name, x.count + ' sessions']; })) +
     table('Busiest Time Slots', topList(r.slotCounts, 6).map(function (x) { return [x.name, x.count + ' sessions']; })) +
     '</div>';
   html += '<div style="' + grid + '">' + bars('New Patients By Month', r.monthPatients) + bars('Collection By Month', r.monthCollection) + '</div>';
-  html += '<div style="' + grid + '">' +
-    table('Highest Due Patients', r.topDue.slice(0, 10).map(function (x) { return [x.name + ' (' + x.id + ')', money(x.due)]; })) +
-    table('Not Visited 15+ Days', r.inactive.slice(0, 10).map(function (x) { return [x.name + ' (' + x.id + ')', x.days + ' days']; })) +
-    table('Package Ending Soon', r.packageEnding.slice(0, 10).map(function (x) { return [x.name + ' (' + x.id + ')', x.remaining + ' left']; })) +
-    table('Money Check', [['Expense this month', money(r.expenseMonth)], ['Collection minus expense', money(r.collectionMonth - r.expenseMonth)], ['Refund this month', money(r.refundMonth)], ['Inquiries', r.inquiriesTotal], ['Inquiries confirmed', r.inquiriesConfirmed], ['Appointments recorded', r.apptTotal], ['Attended', r.apptAttended], ['No show', r.apptNoShow]]) +
-    '</div>';
+  var actions = [];
+  r.topDue.slice(0, 10).forEach(function (x) { actions.push(['High', x.name + ' (' + x.id + ')', 'Outstanding due', money(x.due)]); });
+  r.packageEnding.slice(0, 10).forEach(function (x) { actions.push(['Medium', x.name + ' (' + x.id + ')', 'Package ending', x.remaining + ' sessions left']); });
+  r.inactive.slice(0, 10).forEach(function (x) { actions.push(['Medium', x.name + ' (' + x.id + ')', 'Follow-up due', x.days + ' days since last visit']); });
+  html += section('Action List — Due, Package and Follow-up', dataTable(['Priority', 'Patient', 'Action Required', 'Detail'], actions));
+  html += section('Operations Summary', dataTable(['Item', 'Count'], [
+    ['Package patients', r.packagePatients],
+    ['Package renewals', r.renewals],
+    ['Renewal rate', r.renewalRate + '%'],
+    ['Inquiries recorded', r.inquiriesTotal],
+    ['Inquiries confirmed', r.inquiriesConfirmed],
+    ['Appointments recorded', r.apptTotal],
+    ['Appointments attended', r.apptAttended],
+    ['No-show appointments', r.apptNoShow]
+  ]));
   if (r.alerts.length) {
-    html += '<div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:16px;padding:16px;margin:14px 0"><h3 style="margin:0 0 8px;font-size:13px;font-weight:900;color:#9f1239;text-transform:uppercase">Alerts</h3>' +
+    html += '<div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:16px;padding:16px;margin:14px 0;page-break-inside:avoid"><h3 style="margin:0 0 8px;font-size:13px;font-weight:800;color:#9f1239;text-transform:uppercase">Data Alerts</h3>' +
       r.alerts.slice(0, 20).map(function (a) { return '<div style="font-size:13px;font-weight:700;color:#881337;padding:4px 0">' + esc(a) + '</div>'; }).join('') + '</div>';
   }
-  html += '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin:14px 0"><h3 style="margin:0 0 10px;font-size:13px;font-weight:900;color:#02034e;text-transform:uppercase">Ask a Question</h3>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="prism-insights-q" placeholder="Example: PHC patients, highest due, collection this month" style="flex:1;min-width:220px;padding:12px;border:1px solid #cbd5e1;border-radius:12px;font-family:Arial;font-size:14px">' +
-    '<button id="prism-insights-ask" style="background:#02034e;color:#fff;border:0;border-radius:12px;padding:12px 20px;font-weight:900;cursor:pointer;font-family:Arial">Ask</button></div>' +
+  html += '<div id="prism-insights-ask-box" style="background:#fff;border:1px solid #dbeafe;border-radius:16px;padding:16px;box-shadow:0 6px 18px rgba(30,64,175,.06);margin:14px 0"><h3 style="margin:0 0 10px;font-size:13px;font-weight:800;color:#1e40af;text-transform:uppercase">Ask a Question</h3>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="prism-insights-q" placeholder="Example: PHC patients, highest due, collection this month" style="flex:1;min-width:220px;padding:12px;border:1px solid #cbd5e1;border-radius:12px;font-family:Inter,system-ui,-apple-system,sans-serif;font-size:14px">' +
+    '<button id="prism-insights-ask" style="background:#1e40af;color:#fff;border:0;border-radius:12px;padding:12px 20px;font-weight:800;cursor:pointer;font-family:Inter,system-ui,-apple-system,sans-serif">Ask</button></div>' +
     '<p id="prism-insights-answer" style="font-size:14px;font-weight:700;color:#334155;line-height:1.6"></p></div>';
+  html += '<footer style="font-size:11.5px;color:#64748b;font-weight:600;line-height:1.6;padding:4px 2px 10px">Source: Prism PMS records loaded at the time of generation. Figures are calculated from patient, session, payment and expense entries available in the system. Please verify any figure against the clinic register before external use.</footer>';
   html += '</div>';
   return html;
+}
+function reportDocument(r) {
+  var body = render(r).replace(/<div id="prism-insights-ask-box"[\s\S]*?<\/div><footer/, '<footer');
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Prism Physiotherapy — Clinic Performance Report — ' + esc(monthName(r.monthKey)) + '</title>' +
+    '<style>@page{size:A4;margin:14mm}body{margin:0;padding:24px;background:#f8fafc;font-family:Inter,system-ui,-apple-system,sans-serif}' +
+    '@media print{body{background:#fff;padding:0}section,header{box-shadow:none!important}}</style></head><body>' + body + '</body></html>';
 }
 function collectPatients() {
   var src = (typeof window !== 'undefined' && window.patientLookup) || {};
@@ -289,22 +375,30 @@ function open() {
   });
   var overlay = document.createElement('div');
   overlay.id = 'prism-insights-overlay';
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.65);overflow:auto;padding:16px;font-family:Arial,Helvetica,sans-serif';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.65);overflow:auto;padding:16px;font-family:Inter,system-ui,-apple-system,sans-serif';
   overlay.innerHTML = '<div style="max-width:1180px;margin:0 auto;background:#f8fafc;border-radius:22px;padding:18px">' +
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">' +
-    '<div style="font-size:20px;font-weight:900;color:#02034e">Insights</div>' +
-    '<div style="display:flex;gap:8px"><button id="prism-insights-download" style="background:#0284c7;color:#fff;border:0;border-radius:12px;padding:10px 16px;font-weight:900;cursor:pointer;font-family:Arial">Download Summary</button>' +
-    '<button id="prism-insights-print-btn" style="background:#16a34a;color:#fff;border:0;border-radius:12px;padding:10px 16px;font-weight:900;cursor:pointer;font-family:Arial">Print</button>' +
-    '<button id="prism-insights-close" style="background:#dc2626;color:#fff;border:0;border-radius:12px;padding:10px 16px;font-weight:900;cursor:pointer;font-family:Arial">Close</button></div></div>' +
+    '<div style="font-size:20px;font-weight:800;color:#1e40af">Insights — Formal Report</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="prism-insights-download" style="background:#1e40af;color:#fff;border:0;border-radius:12px;padding:10px 16px;font-weight:800;cursor:pointer;font-family:Inter,system-ui,-apple-system,sans-serif">Download Report</button>' +
+    '<button id="prism-insights-print-btn" style="background:#16a34a;color:#fff;border:0;border-radius:12px;padding:10px 16px;font-weight:800;cursor:pointer;font-family:Inter,system-ui,-apple-system,sans-serif">Print Report</button>' +
+    '<button id="prism-insights-close" aria-label="Close Insights" style="background:#dc2626;color:#fff;border:0;border-radius:12px;padding:10px 16px;font-weight:800;cursor:pointer;font-family:Inter,system-ui,-apple-system,sans-serif">Close &times;</button></div></div>' +
     render(r) + '</div>';
   document.body.appendChild(overlay);
   document.getElementById('prism-insights-close').onclick = function () { overlay.remove(); };
-  document.getElementById('prism-insights-print-btn').onclick = function () { window.print(); };
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) overlay.remove(); });
+  document.getElementById('prism-insights-print-btn').onclick = function () {
+    var w = window.open('', '_blank');
+    if (!w) { window.print(); return; }
+    w.document.write(reportDocument(r));
+    w.document.close();
+    w.focus();
+    setTimeout(function () { w.print(); }, 350);
+  };
   document.getElementById('prism-insights-download').onclick = function () {
-    var blob = new Blob([summaryText(r)], { type: 'text/plain' });
+    var blob = new Blob([reportDocument(r)], { type: 'text/html' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'clinic-insights-summary.txt';
+    a.download = 'prism-clinic-performance-report-' + r.monthKey + '.html';
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -315,8 +409,9 @@ function open() {
   input.onkeydown = function (e) { if (e.key === 'Enter') doAsk(); };
 }
 if (typeof window !== 'undefined') {
-  window.PrismInsights = { open: open, compute: compute, answerQuestion: answerQuestion, summaryText: summaryText };
+  window.PrismInsights = { open: open, compute: compute, answerQuestion: answerQuestion, summaryText: summaryText, render: render, reportDocument: reportDocument };
   window.openPrismInsights = open;
+  window.openInsights = open;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { compute: compute, answerQuestion: answerQuestion, summaryText: summaryText, branchOf: branchOf };
+if (typeof module !== 'undefined' && module.exports) module.exports = { compute: compute, answerQuestion: answerQuestion, summaryText: summaryText, branchOf: branchOf, render: render, reportDocument: reportDocument };
 })();

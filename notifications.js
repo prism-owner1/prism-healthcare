@@ -43,9 +43,14 @@
       return result;
     }).catch(function () { return permission(); });
   }
-  function show(title, body, url, tag) {
+  function show(title, body, url, tag, extra) {
     if (!supported() || Notification.permission !== 'granted') return Promise.resolve(false);
-    var options = { body: body || '', tag: tag || 'prism-notification', renotify: true, data: { url: url || location.href } };
+    extra = extra || {};
+    var options = { body: body || '', tag: tag || 'prism-notification', renotify: true, requireInteraction: !!extra.requireInteraction, data: Object.assign({ url: url || location.href }, extra.data || {}) };
+    if (extra.actions && extra.actions.length) {
+      var max = (typeof Notification !== 'undefined' && Notification.maxActions) ? Notification.maxActions : extra.actions.length;
+      options.actions = extra.actions.slice(0, Math.max(1, max));
+    }
     return registerSw().then(function (reg) {
       if (reg && reg.showNotification) return reg.showNotification(title, options).then(function () { return true; });
       var n = new Notification(title, options);
